@@ -1,0 +1,1516 @@
+[
+  {
+    "id": "pg_algo_01",
+    "lang": "postgres",
+    "category": "algo",
+    "fn_name": "dag_dependency_depths",
+    "title": "Recursive CTE DAG dependency resolution with cycle detection",
+    "signature": "dag_dependency_depths(node_id, min_depth, max_depth, is_cyclic, root_count)",
+    "canonical": {
+      "goal": "Resolve every node in a directed dependency graph using PostgreSQL recursive CTEs with array path cycle detection, computing shortest and longest simple-path root depths, cycle membership, and distinct reaching root count.",
+      "inputs": {
+        "schema": "CREATE TABLE nodes(node_id TEXT PRIMARY KEY);\nCREATE TABLE edges(parent_id TEXT NOT NULL, child_id TEXT NOT NULL, PRIMARY KEY (parent_id, child_id));"
+      },
+      "outputs": "Return columns (node_id, min_depth, max_depth, is_cyclic, root_count) with types (TEXT, INT, INT, BOOLEAN, INT) in that order. Order by COALESCE(min_depth, 2147483647) ASC, is_cyclic ASC, node_id ASC.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "For root identification",
+          "act": "treat any node in nodes with in-degree 0 (no row in edges with child_id = node_id) as a root at depth 0. Every edge connects existing nodes."
+        },
+        {
+          "id": "R2",
+          "cond": "For root-based depth traversal",
+          "act": "walk directed simple paths starting from every root with path = ARRAY[node_id] and depth = 0, stepping along edges while NOT (child_id = ANY(path))."
+        },
+        {
+          "id": "R3",
+          "cond": "For min_depth, max_depth, and root_count",
+          "act": "aggregate all simple root paths reaching each node to compute MIN(depth)::INT, MAX(depth)::INT, and COUNT(DISTINCT root_id)::INT. For nodes unreachable from any root, emit NULL for min_depth and max_depth and 0 for root_count."
+        },
+        {
+          "id": "R4",
+          "cond": "For cycle membership (is_cyclic)",
+          "act": "emit BOOLEAN TRUE if there exists a non-empty directed path from node_id back to node_id (including self-loops and disconnected cycles unreachable from any root), and FALSE otherwise."
+        },
+        {
+          "id": "R5",
+          "cond": "For output rows",
+          "act": "emit exactly one row per node in nodes, including isolated nodes and disconnected cyclic components."
+        }
+      ],
+      "invariants": [
+        "Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database."
+      ],
+      "edge_cases": [
+        "Self-loops count as directed cycles (is_cyclic = TRUE) and give the node in-degree >= 1 so it is not a root.",
+        "Nodes downstream of a disconnected cycle with no root have NULL depths, root_count = 0, and is_cyclic = FALSE.",
+        "Empty tables return zero rows. Graphs have at most 20 nodes."
+      ],
+      "complexity": "Handle arbitrary valid rows cleanly using idiomatic PostgreSQL 16 SQL.",
+      "forbidden": [
+        "unbounded recursion without path array cycle guards",
+        "marking nodes downstream of a cycle as cyclic when they cannot return to themselves",
+        "omitting unreachable or isolated nodes"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO nodes VALUES ('R1'),('R2'),('A'),('B'),('C'); INSERT INTO edges VALUES ('R1','A'),('A','C'),('R1','C'),('R2','B'),('B','C');",
+          "out": "[[\"R1\",0,0,false,1],[\"R2\",0,0,false,1],[\"A\",1,1,false,1],[\"B\",1,1,false,1],[\"C\",1,2,false,2]]"
+        }
+      ]
+    },
+    "english_prose": "Resolve every node in a directed dependency graph using PostgreSQL recursive CTEs with array path cycle detection, computing shortest and longest simple-path root depths, cycle membership, and distinct reaching root count. The result signature is `dag_dependency_depths(node_id, min_depth, max_depth, is_cyclic, root_count)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE nodes(node_id TEXT PRIMARY KEY);\nCREATE TABLE edges(parent_id TEXT NOT NULL, child_id TEXT NOT NULL, PRIMARY KEY (parent_id, child_id));\n\nFor root identification, treat any node in nodes with in-degree 0 (no row in edges with child_id = node_id) as a root at depth 0. Every edge connects existing nodes. For root-based depth traversal, walk directed simple paths starting from every root with path = ARRAY[node_id] and depth = 0, stepping along edges while NOT (child_id = ANY(path)). For min_depth, max_depth, and root_count, aggregate all simple root paths reaching each node to compute MIN(depth)::INT, MAX(depth)::INT, and COUNT(DISTINCT root_id)::INT. For nodes unreachable from any root, emit NULL for min_depth and max_depth and 0 for root_count. For cycle membership (is_cyclic), emit BOOLEAN TRUE if there exists a non-empty directed path from node_id back to node_id (including self-loops and disconnected cycles unreachable from any root), and FALSE otherwise. For output rows, emit exactly one row per node in nodes, including isolated nodes and disconnected cyclic components. Self-loops count as directed cycles (is_cyclic = TRUE) and give the node in-degree >= 1 so it is not a root. Nodes downstream of a disconnected cycle with no root have NULL depths, root_count = 0, and is_cyclic = FALSE. Empty tables return zero rows. Graphs have at most 20 nodes. Return columns (node_id, min_depth, max_depth, is_cyclic, root_count) with types (TEXT, INT, INT, BOOLEAN, INT) in that order. Order by COALESCE(min_depth, 2147483647) ASC, is_cyclic ASC, node_id ASC. Avoid unbounded recursion without path array cycle guards, marking nodes downstream of a cycle as cyclic when they cannot return to themselves, omitting unreachable or isolated nodes.\n\nFor example, given INSERT INTO nodes VALUES ('R1'),('R2'),('A'),('B'),('C'); INSERT INTO edges VALUES ('R1','A'),('A','C'),('R1','C'),('R2','B'),('B','C'); the ordered rows are [[\"R1\",0,0,false,1],[\"R2\",0,0,false,1],[\"A\",1,1,false,1],[\"B\",1,1,false,1],[\"C\",1,2,false,2]].",
+    "english_prompt": "Resolve every node in a directed dependency graph using PostgreSQL recursive CTEs with array path cycle detection, computing shortest and longest simple-path root depths, cycle membership, and distinct reaching root count. The result signature is `dag_dependency_depths(node_id, min_depth, max_depth, is_cyclic, root_count)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE nodes(node_id TEXT PRIMARY KEY);\nCREATE TABLE edges(parent_id TEXT NOT NULL, child_id TEXT NOT NULL, PRIMARY KEY (parent_id, child_id));\n\nFor root identification, treat any node in nodes with in-degree 0 (no row in edges with child_id = node_id) as a root at depth 0. Every edge connects existing nodes. For root-based depth traversal, walk directed simple paths starting from every root with path = ARRAY[node_id] and depth = 0, stepping along edges while NOT (child_id = ANY(path)). For min_depth, max_depth, and root_count, aggregate all simple root paths reaching each node to compute MIN(depth)::INT, MAX(depth)::INT, and COUNT(DISTINCT root_id)::INT. For nodes unreachable from any root, emit NULL for min_depth and max_depth and 0 for root_count. For cycle membership (is_cyclic), emit BOOLEAN TRUE if there exists a non-empty directed path from node_id back to node_id (including self-loops and disconnected cycles unreachable from any root), and FALSE otherwise. For output rows, emit exactly one row per node in nodes, including isolated nodes and disconnected cyclic components. Self-loops count as directed cycles (is_cyclic = TRUE) and give the node in-degree >= 1 so it is not a root. Nodes downstream of a disconnected cycle with no root have NULL depths, root_count = 0, and is_cyclic = FALSE. Empty tables return zero rows. Graphs have at most 20 nodes. Return columns (node_id, min_depth, max_depth, is_cyclic, root_count) with types (TEXT, INT, INT, BOOLEAN, INT) in that order. Order by COALESCE(min_depth, 2147483647) ASC, is_cyclic ASC, node_id ASC. Avoid unbounded recursion without path array cycle guards, marking nodes downstream of a cycle as cyclic when they cannot return to themselves, omitting unreachable or isolated nodes.\n\nFor example, given INSERT INTO nodes VALUES ('R1'),('R2'),('A'),('B'),('C'); INSERT INTO edges VALUES ('R1','A'),('A','C'),('R1','C'),('R2','B'),('B','C'); the ordered rows are [[\"R1\",0,0,false,1],[\"R2\",0,0,false,1],[\"A\",1,1,false,1],[\"B\",1,1,false,1],[\"C\",1,2,false,2]].",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "For root identification",
+        "act": "treat any node in nodes with in-degree 0 (no row in edges with child_id = node_id) as a root at depth 0. Every edge connects existing nodes."
+      },
+      {
+        "id": "R2",
+        "cond": "For root-based depth traversal",
+        "act": "walk directed simple paths starting from every root with path = ARRAY[node_id] and depth = 0, stepping along edges while NOT (child_id = ANY(path))."
+      },
+      {
+        "id": "R3",
+        "cond": "For min_depth, max_depth, and root_count",
+        "act": "aggregate all simple root paths reaching each node to compute MIN(depth)::INT, MAX(depth)::INT, and COUNT(DISTINCT root_id)::INT. For nodes unreachable from any root, emit NULL for min_depth and max_depth and 0 for root_count."
+      },
+      {
+        "id": "R4",
+        "cond": "For cycle membership (is_cyclic)",
+        "act": "emit BOOLEAN TRUE if there exists a non-empty directed path from node_id back to node_id (including self-loops and disconnected cycles unreachable from any root), and FALSE otherwise."
+      },
+      {
+        "id": "R5",
+        "cond": "For output rows",
+        "act": "emit exactly one row per node in nodes, including isolated nodes and disconnected cyclic components."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO nodes VALUES ('R1'),('R2'),('A'),('B'),('C'); INSERT INTO edges VALUES ('R1','A'),('A','C'),('R1','C'),('R2','B'),('B','C');",
+        "out": "[[\"R1\",0,0,false,1],[\"R2\",0,0,false,1],[\"A\",1,1,false,1],[\"B\",1,1,false,1],[\"C\",1,2,false,2]]"
+      }
+    ],
+    "edge_cases": [
+      "Self-loops count as directed cycles (is_cyclic = TRUE) and give the node in-degree >= 1 so it is not a root.",
+      "Nodes downstream of a disconnected cycle with no root have NULL depths, root_count = 0, and is_cyclic = FALSE.",
+      "Empty tables return zero rows. Graphs have at most 20 nodes."
+    ],
+    "anti_patterns": [
+      "unbounded recursion without path array cycle guards",
+      "marking nodes downstream of a cycle as cyclic when they cannot return to themselves",
+      "omitting unreachable or isolated nodes"
+    ],
+    "setup_sql": "CREATE TABLE nodes(node_id TEXT PRIMARY KEY);\nCREATE TABLE edges(parent_id TEXT NOT NULL, child_id TEXT NOT NULL, PRIMARY KEY (parent_id, child_id));",
+    "starter_code": "",
+    "reference_code": "WITH RECURSIVE roots AS (\n  SELECT n.node_id\n  FROM nodes n\n  WHERE NOT EXISTS (SELECT 1 FROM edges e WHERE e.child_id = n.node_id)\n),\nroot_walk AS (\n  SELECT r.node_id AS root_id, r.node_id AS cur_id, 0 AS depth, ARRAY[r.node_id] AS path\n  FROM roots r\n  UNION ALL\n  SELECT rw.root_id, e.child_id, rw.depth + 1, rw.path || e.child_id\n  FROM root_walk rw\n  JOIN edges e ON e.parent_id = rw.cur_id\n  WHERE NOT (e.child_id = ANY(rw.path))\n),\ndepth_agg AS (\n  SELECT cur_id AS node_id,\n         MIN(depth)::INT AS min_depth,\n         MAX(depth)::INT AS max_depth,\n         COUNT(DISTINCT root_id)::INT AS root_count\n  FROM root_walk\n  GROUP BY cur_id\n),\ncycle_walk AS (\n  SELECT e.parent_id AS start_id,\n         e.child_id AS cur_id,\n         ARRAY[e.parent_id, e.child_id] AS path,\n         (e.parent_id = e.child_id) AS hit\n  FROM edges e\n  UNION ALL\n  SELECT cw.start_id,\n         e.child_id,\n         cw.path || e.child_id,\n         (e.child_id = cw.start_id)\n  FROM cycle_walk cw\n  JOIN edges e ON e.parent_id = cw.cur_id\n  WHERE NOT cw.hit\n    AND (e.child_id = cw.start_id OR NOT (e.child_id = ANY(cw.path)))\n),\ncyclic_nodes AS (\n  SELECT DISTINCT start_id AS node_id\n  FROM cycle_walk\n  WHERE hit\n)\nSELECT n.node_id,\n       d.min_depth,\n       d.max_depth,\n       (c.node_id IS NOT NULL) AS is_cyclic,\n       COALESCE(d.root_count, 0)::INT AS root_count\nFROM nodes n\nLEFT JOIN depth_agg d ON d.node_id = n.node_id\nLEFT JOIN cyclic_nodes c ON c.node_id = n.node_id\nORDER BY COALESCE(d.min_depth, 2147483647) ASC, is_cyclic ASC, n.node_id ASC",
+    "reference_solution": "WITH RECURSIVE roots AS (\n  SELECT n.node_id\n  FROM nodes n\n  WHERE NOT EXISTS (SELECT 1 FROM edges e WHERE e.child_id = n.node_id)\n),\nroot_walk AS (\n  SELECT r.node_id AS root_id, r.node_id AS cur_id, 0 AS depth, ARRAY[r.node_id] AS path\n  FROM roots r\n  UNION ALL\n  SELECT rw.root_id, e.child_id, rw.depth + 1, rw.path || e.child_id\n  FROM root_walk rw\n  JOIN edges e ON e.parent_id = rw.cur_id\n  WHERE NOT (e.child_id = ANY(rw.path))\n),\ndepth_agg AS (\n  SELECT cur_id AS node_id,\n         MIN(depth)::INT AS min_depth,\n         MAX(depth)::INT AS max_depth,\n         COUNT(DISTINCT root_id)::INT AS root_count\n  FROM root_walk\n  GROUP BY cur_id\n),\ncycle_walk AS (\n  SELECT e.parent_id AS start_id,\n         e.child_id AS cur_id,\n         ARRAY[e.parent_id, e.child_id] AS path,\n         (e.parent_id = e.child_id) AS hit\n  FROM edges e\n  UNION ALL\n  SELECT cw.start_id,\n         e.child_id,\n         cw.path || e.child_id,\n         (e.child_id = cw.start_id)\n  FROM cycle_walk cw\n  JOIN edges e ON e.parent_id = cw.cur_id\n  WHERE NOT cw.hit\n    AND (e.child_id = cw.start_id OR NOT (e.child_id = ANY(cw.path)))\n),\ncyclic_nodes AS (\n  SELECT DISTINCT start_id AS node_id\n  FROM cycle_walk\n  WHERE hit\n)\nSELECT n.node_id,\n       d.min_depth,\n       d.max_depth,\n       (c.node_id IS NOT NULL) AS is_cyclic,\n       COALESCE(d.root_count, 0)::INT AS root_count\nFROM nodes n\nLEFT JOIN depth_agg d ON d.node_id = n.node_id\nLEFT JOIN cyclic_nodes c ON c.node_id = n.node_id\nORDER BY COALESCE(d.min_depth, 2147483647) ASC, is_cyclic ASC, n.node_id ASC",
+    "test_code": [
+      {
+        "name": "diamond_multi_root",
+        "fixture_sql": "INSERT INTO nodes VALUES ('R1'),('R2'),('A'),('B'),('C');\nINSERT INTO edges VALUES ('R1','A'),('A','C'),('R1','C'),('R2','B'),('B','C');",
+        "expected": [
+          [
+            "R1",
+            0,
+            0,
+            false,
+            1
+          ],
+          [
+            "R2",
+            0,
+            0,
+            false,
+            1
+          ],
+          [
+            "A",
+            1,
+            1,
+            false,
+            1
+          ],
+          [
+            "B",
+            1,
+            1,
+            false,
+            1
+          ],
+          [
+            "C",
+            1,
+            2,
+            false,
+            2
+          ]
+        ]
+      },
+      {
+        "name": "root_into_cycle_and_tail",
+        "fixture_sql": "INSERT INTO nodes VALUES ('R'),('A'),('B'),('T');\nINSERT INTO edges VALUES ('R','A'),('A','B'),('B','A'),('B','T');",
+        "expected": [
+          [
+            "R",
+            0,
+            0,
+            false,
+            1
+          ],
+          [
+            "A",
+            1,
+            1,
+            true,
+            1
+          ],
+          [
+            "B",
+            2,
+            2,
+            true,
+            1
+          ],
+          [
+            "T",
+            3,
+            3,
+            false,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "disconnected_cycle_and_isolated",
+        "fixture_sql": "INSERT INTO nodes VALUES ('I'),('X'),('Y'),('Z');\nINSERT INTO edges VALUES ('X','Y'),('Y','X'),('Y','Z');",
+        "expected": [
+          [
+            "I",
+            0,
+            0,
+            false,
+            1
+          ],
+          [
+            "Z",
+            null,
+            null,
+            false,
+            0
+          ],
+          [
+            "X",
+            null,
+            null,
+            true,
+            0
+          ],
+          [
+            "Y",
+            null,
+            null,
+            true,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "self_loop_and_branch",
+        "fixture_sql": "INSERT INTO nodes VALUES ('R'),('S'),('L');\nINSERT INTO edges VALUES ('R','S'),('S','S'),('L','L');",
+        "expected": [
+          [
+            "R",
+            0,
+            0,
+            false,
+            1
+          ],
+          [
+            "S",
+            1,
+            1,
+            true,
+            1
+          ],
+          [
+            "L",
+            null,
+            null,
+            true,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "overlapping_cycles_deep_dag",
+        "fixture_sql": "INSERT INTO nodes VALUES ('R'),('A'),('B'),('C'),('D');\nINSERT INTO edges VALUES ('R','A'),('A','B'),('B','C'),('C','A'),('C','D'),('R','D');",
+        "expected": [
+          [
+            "R",
+            0,
+            0,
+            false,
+            1
+          ],
+          [
+            "D",
+            1,
+            4,
+            false,
+            1
+          ],
+          [
+            "A",
+            1,
+            1,
+            true,
+            1
+          ],
+          [
+            "B",
+            2,
+            2,
+            true,
+            1
+          ],
+          [
+            "C",
+            3,
+            3,
+            true,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "empty_graph",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "pg_algo_02",
+    "lang": "postgres",
+    "category": "algo",
+    "fn_name": "top_k_per_category",
+    "title": "LATERAL join top-K per group with tie-handling and fallback row",
+    "signature": "top_k_per_category(category_id, category_name, rank_in_cat, item_id, item_name, price_cents, stock_qty)",
+    "canonical": {
+      "goal": "Select up to categories.max_items top active in-stock items per category using PostgreSQL LEFT JOIN LATERAL with deterministic tie-breaking and a fallback default row for categories with zero qualifying items.",
+      "inputs": {
+        "schema": "CREATE TABLE categories(category_id INT PRIMARY KEY, category_name TEXT NOT NULL, max_items INT NOT NULL);\nCREATE TABLE items(item_id INT PRIMARY KEY, category_id INT NOT NULL, item_name TEXT NOT NULL, price_cents INT NOT NULL, stock_qty INT NOT NULL, archived BOOLEAN NOT NULL);"
+      },
+      "outputs": "Return columns (category_id, category_name, rank_in_cat, item_id, item_name, price_cents, stock_qty) with types (INT, TEXT, INT, INT, TEXT, INT, INT) in that order. Order by category_id ASC, rank_in_cat ASC.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "For item eligibility",
+          "act": "keep only items with archived = FALSE and stock_qty > 0."
+        },
+        {
+          "id": "R2",
+          "cond": "For each category",
+          "act": "rank eligible items by price_cents DESC, then stock_qty DESC, then item_id ASC, and select at most GREATEST(categories.max_items, 0) items."
+        },
+        {
+          "id": "R3",
+          "cond": "For rank_in_cat",
+          "act": "assign consecutive 1-based integers 1, 2, ... in that exact ordering for each selected item."
+        },
+        {
+          "id": "R4",
+          "cond": "When a category yields zero qualifying items (or max_items <= 0)",
+          "act": "emit exactly one fallback row with rank_in_cat = 0, item_id = NULL, item_name = 'NONE', price_cents = 0, and stock_qty = 0."
+        }
+      ],
+      "invariants": [
+        "Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database."
+      ],
+      "edge_cases": [
+        "Categories with max_items <= 0 emit the fallback row even if eligible items exist.",
+        "Ties on price_cents and stock_qty are broken deterministically by smallest item_id.",
+        "Empty categories table returns zero rows."
+      ],
+      "complexity": "Handle arbitrary valid rows cleanly using idiomatic PostgreSQL 16 SQL.",
+      "forbidden": [
+        "dropping categories with zero qualifying items via INNER JOIN",
+        "using a hardcoded global LIMIT instead of per-category max_items",
+        "failing to guard negative max_items"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO categories VALUES (1,'Audio',2),(2,'Empty',3); INSERT INTO items VALUES (10,1,'Amp',5000,2,FALSE),(11,1,'DAC',5000,5,FALSE),(12,1,'Cable',5000,5,FALSE);",
+          "out": "[[1,\"Audio\",1,11,\"DAC\",5000,5],[1,\"Audio\",2,12,\"Cable\",5000,5],[2,\"Empty\",0,null,\"NONE\",0,0]]"
+        }
+      ]
+    },
+    "english_prose": "Select up to categories.max_items top active in-stock items per category using PostgreSQL LEFT JOIN LATERAL with deterministic tie-breaking and a fallback default row for categories with zero qualifying items. The result signature is `top_k_per_category(category_id, category_name, rank_in_cat, item_id, item_name, price_cents, stock_qty)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE categories(category_id INT PRIMARY KEY, category_name TEXT NOT NULL, max_items INT NOT NULL);\nCREATE TABLE items(item_id INT PRIMARY KEY, category_id INT NOT NULL, item_name TEXT NOT NULL, price_cents INT NOT NULL, stock_qty INT NOT NULL, archived BOOLEAN NOT NULL);\n\nFor item eligibility, keep only items with archived = FALSE and stock_qty > 0. For each category, rank eligible items by price_cents DESC, then stock_qty DESC, then item_id ASC, and select at most GREATEST(categories.max_items, 0) items. For rank_in_cat, assign consecutive 1-based integers 1, 2, ... in that exact ordering for each selected item. When a category yields zero qualifying items (or max_items <= 0), emit exactly one fallback row with rank_in_cat = 0, item_id = NULL, item_name = 'NONE', price_cents = 0, and stock_qty = 0. Categories with max_items <= 0 emit the fallback row even if eligible items exist. Ties on price_cents and stock_qty are broken deterministically by smallest item_id. Empty categories table returns zero rows. Return columns (category_id, category_name, rank_in_cat, item_id, item_name, price_cents, stock_qty) with types (INT, TEXT, INT, INT, TEXT, INT, INT) in that order. Order by category_id ASC, rank_in_cat ASC. Avoid dropping categories with zero qualifying items via INNER JOIN, using a hardcoded global LIMIT instead of per-category max_items, failing to guard negative max_items.\n\nFor example, given INSERT INTO categories VALUES (1,'Audio',2),(2,'Empty',3); INSERT INTO items VALUES (10,1,'Amp',5000,2,FALSE),(11,1,'DAC',5000,5,FALSE),(12,1,'Cable',5000,5,FALSE); the ordered rows are [[1,\"Audio\",1,11,\"DAC\",5000,5],[1,\"Audio\",2,12,\"Cable\",5000,5],[2,\"Empty\",0,null,\"NONE\",0,0]].",
+    "english_prompt": "Select up to categories.max_items top active in-stock items per category using PostgreSQL LEFT JOIN LATERAL with deterministic tie-breaking and a fallback default row for categories with zero qualifying items. The result signature is `top_k_per_category(category_id, category_name, rank_in_cat, item_id, item_name, price_cents, stock_qty)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE categories(category_id INT PRIMARY KEY, category_name TEXT NOT NULL, max_items INT NOT NULL);\nCREATE TABLE items(item_id INT PRIMARY KEY, category_id INT NOT NULL, item_name TEXT NOT NULL, price_cents INT NOT NULL, stock_qty INT NOT NULL, archived BOOLEAN NOT NULL);\n\nFor item eligibility, keep only items with archived = FALSE and stock_qty > 0. For each category, rank eligible items by price_cents DESC, then stock_qty DESC, then item_id ASC, and select at most GREATEST(categories.max_items, 0) items. For rank_in_cat, assign consecutive 1-based integers 1, 2, ... in that exact ordering for each selected item. When a category yields zero qualifying items (or max_items <= 0), emit exactly one fallback row with rank_in_cat = 0, item_id = NULL, item_name = 'NONE', price_cents = 0, and stock_qty = 0. Categories with max_items <= 0 emit the fallback row even if eligible items exist. Ties on price_cents and stock_qty are broken deterministically by smallest item_id. Empty categories table returns zero rows. Return columns (category_id, category_name, rank_in_cat, item_id, item_name, price_cents, stock_qty) with types (INT, TEXT, INT, INT, TEXT, INT, INT) in that order. Order by category_id ASC, rank_in_cat ASC. Avoid dropping categories with zero qualifying items via INNER JOIN, using a hardcoded global LIMIT instead of per-category max_items, failing to guard negative max_items.\n\nFor example, given INSERT INTO categories VALUES (1,'Audio',2),(2,'Empty',3); INSERT INTO items VALUES (10,1,'Amp',5000,2,FALSE),(11,1,'DAC',5000,5,FALSE),(12,1,'Cable',5000,5,FALSE); the ordered rows are [[1,\"Audio\",1,11,\"DAC\",5000,5],[1,\"Audio\",2,12,\"Cable\",5000,5],[2,\"Empty\",0,null,\"NONE\",0,0]].",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "For item eligibility",
+        "act": "keep only items with archived = FALSE and stock_qty > 0."
+      },
+      {
+        "id": "R2",
+        "cond": "For each category",
+        "act": "rank eligible items by price_cents DESC, then stock_qty DESC, then item_id ASC, and select at most GREATEST(categories.max_items, 0) items."
+      },
+      {
+        "id": "R3",
+        "cond": "For rank_in_cat",
+        "act": "assign consecutive 1-based integers 1, 2, ... in that exact ordering for each selected item."
+      },
+      {
+        "id": "R4",
+        "cond": "When a category yields zero qualifying items (or max_items <= 0)",
+        "act": "emit exactly one fallback row with rank_in_cat = 0, item_id = NULL, item_name = 'NONE', price_cents = 0, and stock_qty = 0."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO categories VALUES (1,'Audio',2),(2,'Empty',3); INSERT INTO items VALUES (10,1,'Amp',5000,2,FALSE),(11,1,'DAC',5000,5,FALSE),(12,1,'Cable',5000,5,FALSE);",
+        "out": "[[1,\"Audio\",1,11,\"DAC\",5000,5],[1,\"Audio\",2,12,\"Cable\",5000,5],[2,\"Empty\",0,null,\"NONE\",0,0]]"
+      }
+    ],
+    "edge_cases": [
+      "Categories with max_items <= 0 emit the fallback row even if eligible items exist.",
+      "Ties on price_cents and stock_qty are broken deterministically by smallest item_id.",
+      "Empty categories table returns zero rows."
+    ],
+    "anti_patterns": [
+      "dropping categories with zero qualifying items via INNER JOIN",
+      "using a hardcoded global LIMIT instead of per-category max_items",
+      "failing to guard negative max_items"
+    ],
+    "setup_sql": "CREATE TABLE categories(category_id INT PRIMARY KEY, category_name TEXT NOT NULL, max_items INT NOT NULL);\nCREATE TABLE items(item_id INT PRIMARY KEY, category_id INT NOT NULL, item_name TEXT NOT NULL, price_cents INT NOT NULL, stock_qty INT NOT NULL, archived BOOLEAN NOT NULL);",
+    "starter_code": "",
+    "reference_code": "SELECT c.category_id,\n       c.category_name,\n       COALESCE(top_i.rank_in_cat, 0)::INT AS rank_in_cat,\n       top_i.item_id,\n       COALESCE(top_i.item_name, 'NONE') AS item_name,\n       COALESCE(top_i.price_cents, 0)::INT AS price_cents,\n       COALESCE(top_i.stock_qty, 0)::INT AS stock_qty\nFROM categories c\nLEFT JOIN LATERAL (\n  SELECT i.item_id,\n         i.item_name,\n         i.price_cents,\n         i.stock_qty,\n         ROW_NUMBER() OVER (ORDER BY i.price_cents DESC, i.stock_qty DESC, i.item_id ASC)::INT AS rank_in_cat\n  FROM items i\n  WHERE i.category_id = c.category_id\n    AND NOT i.archived\n    AND i.stock_qty > 0\n  ORDER BY i.price_cents DESC, i.stock_qty DESC, i.item_id ASC\n  LIMIT GREATEST(c.max_items, 0)\n) AS top_i ON TRUE\nORDER BY c.category_id ASC, rank_in_cat ASC",
+    "reference_solution": "SELECT c.category_id,\n       c.category_name,\n       COALESCE(top_i.rank_in_cat, 0)::INT AS rank_in_cat,\n       top_i.item_id,\n       COALESCE(top_i.item_name, 'NONE') AS item_name,\n       COALESCE(top_i.price_cents, 0)::INT AS price_cents,\n       COALESCE(top_i.stock_qty, 0)::INT AS stock_qty\nFROM categories c\nLEFT JOIN LATERAL (\n  SELECT i.item_id,\n         i.item_name,\n         i.price_cents,\n         i.stock_qty,\n         ROW_NUMBER() OVER (ORDER BY i.price_cents DESC, i.stock_qty DESC, i.item_id ASC)::INT AS rank_in_cat\n  FROM items i\n  WHERE i.category_id = c.category_id\n    AND NOT i.archived\n    AND i.stock_qty > 0\n  ORDER BY i.price_cents DESC, i.stock_qty DESC, i.item_id ASC\n  LIMIT GREATEST(c.max_items, 0)\n) AS top_i ON TRUE\nORDER BY c.category_id ASC, rank_in_cat ASC",
+    "test_code": [
+      {
+        "name": "basic_tie_and_fallback",
+        "fixture_sql": "INSERT INTO categories VALUES (1,'Audio',2),(2,'Empty',3),(3,'ZeroLimit',0);\nINSERT INTO items VALUES (10,1,'Amp',5000,2,FALSE),(11,1,'DAC',5000,5,FALSE),(12,1,'Cable',5000,5,FALSE),(13,1,'Old',9999,10,TRUE),(14,1,'OOS',9999,0,FALSE),(20,2,'Broken',1000,0,FALSE),(30,3,'Hidden',2000,4,FALSE);",
+        "expected": [
+          [
+            1,
+            "Audio",
+            1,
+            11,
+            "DAC",
+            5000,
+            5
+          ],
+          [
+            1,
+            "Audio",
+            2,
+            12,
+            "Cable",
+            5000,
+            5
+          ],
+          [
+            2,
+            "Empty",
+            0,
+            null,
+            "NONE",
+            0,
+            0
+          ],
+          [
+            3,
+            "ZeroLimit",
+            0,
+            null,
+            "NONE",
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "variable_k_per_category",
+        "fixture_sql": "INSERT INTO categories VALUES (1,'Books',1),(2,'Tools',3);\nINSERT INTO items VALUES (1,1,'B1',1500,3,FALSE),(2,1,'B2',2500,1,FALSE),(3,2,'T1',400,2,FALSE),(4,2,'T2',900,1,FALSE);",
+        "expected": [
+          [
+            1,
+            "Books",
+            1,
+            2,
+            "B2",
+            2500,
+            1
+          ],
+          [
+            2,
+            "Tools",
+            1,
+            4,
+            "T2",
+            900,
+            1
+          ],
+          [
+            2,
+            "Tools",
+            2,
+            3,
+            "T1",
+            400,
+            2
+          ]
+        ]
+      },
+      {
+        "name": "negative_limit_and_all_archived",
+        "fixture_sql": "INSERT INTO categories VALUES (5,'Neg',-2),(6,'ArchOnly',2);\nINSERT INTO items VALUES (1,5,'X',100,5,FALSE),(2,6,'Y',500,3,TRUE);",
+        "expected": [
+          [
+            5,
+            "Neg",
+            0,
+            null,
+            "NONE",
+            0,
+            0
+          ],
+          [
+            6,
+            "ArchOnly",
+            0,
+            null,
+            "NONE",
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "tie_breaks_by_stock_then_id",
+        "fixture_sql": "INSERT INTO categories VALUES (1,'Chips',4);\nINSERT INTO items VALUES (9,1,'C9',1000,5,FALSE),(3,1,'C3',1000,5,FALSE),(7,1,'C7',1000,8,FALSE),(2,1,'C2',1000,1,FALSE),(5,1,'C5',1000,8,FALSE);",
+        "expected": [
+          [
+            1,
+            "Chips",
+            1,
+            5,
+            "C5",
+            1000,
+            8
+          ],
+          [
+            1,
+            "Chips",
+            2,
+            7,
+            "C7",
+            1000,
+            8
+          ],
+          [
+            1,
+            "Chips",
+            3,
+            3,
+            "C3",
+            1000,
+            5
+          ],
+          [
+            1,
+            "Chips",
+            4,
+            9,
+            "C9",
+            1000,
+            5
+          ]
+        ]
+      },
+      {
+        "name": "no_items_table_rows",
+        "fixture_sql": "INSERT INTO categories VALUES (2,'B',2),(1,'A',1);",
+        "expected": [
+          [
+            1,
+            "A",
+            0,
+            null,
+            "NONE",
+            0,
+            0
+          ],
+          [
+            2,
+            "B",
+            0,
+            null,
+            "NONE",
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "empty_categories",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "pg_bugfix_01",
+    "lang": "postgres",
+    "category": "bugfix",
+    "fn_name": "merged_service_configs",
+    "title": "Fix JSONB nested configuration merge and array element aggregation",
+    "signature": "merged_service_configs(service_id, effective_timeout_ms, enabled_features, total_weight)",
+    "canonical": {
+      "goal": "Fix a PostgreSQL JSONB query that merges override_cfg onto base_cfg without clobbering values with JSON nulls, extracts effective_timeout_ms, aggregates sorted distinct enabled_features, and sums enabled rule weights without Cartesian duplication or dropping empty services.",
+      "inputs": {
+        "schema": "CREATE TABLE services(service_id TEXT PRIMARY KEY, base_cfg JSONB NOT NULL, override_cfg JSONB);"
+      },
+      "outputs": "Return columns (service_id, effective_timeout_ms, enabled_features, total_weight) with types (TEXT, INT, TEXT, TEXT) in that order. Order by service_id ASC.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "When merging base_cfg and override_cfg",
+          "act": "compute base_cfg || jsonb_strip_nulls(COALESCE(override_cfg, '{}'::jsonb)) so SQL NULL override_cfg leaves base_cfg intact and JSON null keys in override_cfg do not overwrite base_cfg values, while non-null override values (including empty arrays []) replace base_cfg keys."
+        },
+        {
+          "id": "R2",
+          "cond": "For effective_timeout_ms",
+          "act": "extract (cfg ->> 'timeout_ms')::INT, defaulting to 1000 when missing or NULL."
+        },
+        {
+          "id": "R3",
+          "cond": "For enabled_features",
+          "act": "if cfg -> 'features' is a JSONB array (jsonb_typeof = 'array'), expand with jsonb_array_elements_text, exclude NULL and empty-string elements, deduplicate, sort ascending, and join with ',' via STRING_AGG(DISTINCT f, ',' ORDER BY f); return '' when none exist."
+        },
+        {
+          "id": "R4",
+          "cond": "For total_weight",
+          "act": "if cfg -> 'rules' is a JSONB array, expand elements with jsonb_array_elements, keep only objects where COALESCE((elem ->> 'enabled')::BOOLEAN, FALSE) = TRUE and elem ->> 'weight' IS NOT NULL, sum (elem ->> 'weight')::NUMERIC independently of features (no Cartesian product), and emit ROUND(COALESCE(sum, 0), 2)::NUMERIC(12,2)::TEXT."
+        },
+        {
+          "id": "R5",
+          "cond": "For row retention",
+          "act": "emit exactly one row per service in services even if features or rules are missing, empty, or non-array."
+        }
+      ],
+      "invariants": [
+        "Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database."
+      ],
+      "edge_cases": [
+        "An explicit empty array [] in override_cfg overrides base_cfg's array to empty, whereas JSON null in override_cfg preserves base_cfg's key.",
+        "Rules missing the enabled field or having enabled = false or weight = null contribute 0.",
+        "Negative enabled weights are included in the sum. Empty services table returns zero rows."
+      ],
+      "complexity": "Handle arbitrary valid rows cleanly using idiomatic PostgreSQL 16 SQL.",
+      "forbidden": [
+        "CROSS JOINing two jsonb_array_elements expansions together (Cartesian product)",
+        "concatenating base_cfg || override_cfg without COALESCE or jsonb_strip_nulls",
+        "dropping services whose features or rules arrays are empty or missing"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO services VALUES ('auth', '{\"timeout_ms\": 2500, \"features\": [\"jwt\", \"mfa\"], \"rules\": [{\"enabled\":true,\"weight\":1.25},{\"enabled\":false,\"weight\":10},{\"enabled\":true,\"weight\":2.5}]}'::jsonb, '{\"timeout_ms\": null, \"features\": [\"sso\", \"mfa\", \"sso\"]}'::jsonb),('billing', '{\"features\": [\"stripe\"]}'::jsonb, NULL);",
+          "out": "[[\"auth\",2500,\"mfa,sso\",\"3.75\"],[\"billing\",1000,\"stripe\",\"0.00\"]]"
+        }
+      ]
+    },
+    "english_prose": "Fix a PostgreSQL JSONB query that merges override_cfg onto base_cfg without clobbering values with JSON nulls, extracts effective_timeout_ms, aggregates sorted distinct enabled_features, and sums enabled rule weights without Cartesian duplication or dropping empty services. The result signature is `merged_service_configs(service_id, effective_timeout_ms, enabled_features, total_weight)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE services(service_id TEXT PRIMARY KEY, base_cfg JSONB NOT NULL, override_cfg JSONB);\n\nWhen merging base_cfg and override_cfg, compute base_cfg || jsonb_strip_nulls(COALESCE(override_cfg, '{}'::jsonb)) so SQL NULL override_cfg leaves base_cfg intact and JSON null keys in override_cfg do not overwrite base_cfg values, while non-null override values (including empty arrays []) replace base_cfg keys. For effective_timeout_ms, extract (cfg ->> 'timeout_ms')::INT, defaulting to 1000 when missing or NULL. For enabled_features, if cfg -> 'features' is a JSONB array (jsonb_typeof = 'array'), expand with jsonb_array_elements_text, exclude NULL and empty-string elements, deduplicate, sort ascending, and join with ',' via STRING_AGG(DISTINCT f, ',' ORDER BY f); return '' when none exist. For total_weight, if cfg -> 'rules' is a JSONB array, expand elements with jsonb_array_elements, keep only objects where COALESCE((elem ->> 'enabled')::BOOLEAN, FALSE) = TRUE and elem ->> 'weight' IS NOT NULL, sum (elem ->> 'weight')::NUMERIC independently of features (no Cartesian product), and emit ROUND(COALESCE(sum, 0), 2)::NUMERIC(12,2)::TEXT. For row retention, emit exactly one row per service in services even if features or rules are missing, empty, or non-array. An explicit empty array [] in override_cfg overrides base_cfg's array to empty, whereas JSON null in override_cfg preserves base_cfg's key. Rules missing the enabled field or having enabled = false or weight = null contribute 0. Negative enabled weights are included in the sum. Empty services table returns zero rows. Return columns (service_id, effective_timeout_ms, enabled_features, total_weight) with types (TEXT, INT, TEXT, TEXT) in that order. Order by service_id ASC. Avoid CROSS JOINing two jsonb_array_elements expansions together (Cartesian product), concatenating base_cfg || override_cfg without COALESCE or jsonb_strip_nulls, dropping services whose features or rules arrays are empty or missing.\n\nFor example, given INSERT INTO services VALUES ('auth', '{\"timeout_ms\": 2500, \"features\": [\"jwt\", \"mfa\"], \"rules\": [{\"enabled\":true,\"weight\":1.25},{\"enabled\":false,\"weight\":10},{\"enabled\":true,\"weight\":2.5}]}'::jsonb, '{\"timeout_ms\": null, \"features\": [\"sso\", \"mfa\", \"sso\"]}'::jsonb),('billing', '{\"features\": [\"stripe\"]}'::jsonb, NULL); the ordered rows are [[\"auth\",2500,\"mfa,sso\",\"3.75\"],[\"billing\",1000,\"stripe\",\"0.00\"]].\n\nReplace this incomplete or buggy query:\n```sql\nWITH merged AS (\n  SELECT service_id, base_cfg || override_cfg AS cfg\n  FROM services\n)\nSELECT m.service_id,\n       (m.cfg ->> 'timeout_ms')::INT AS effective_timeout_ms,\n       STRING_AGG(f, ',') AS enabled_features,\n       ROUND(SUM((r ->> 'weight')::NUMERIC), 2)::NUMERIC(12,2)::TEXT AS total_weight\nFROM merged m\nCROSS JOIN jsonb_array_elements_text(m.cfg -> 'features') AS f\nCROSS JOIN jsonb_array_elements(m.cfg -> 'rules') AS r\nGROUP BY m.service_id, m.cfg\nORDER BY m.service_id\n```",
+    "english_prompt": "Fix a PostgreSQL JSONB query that merges override_cfg onto base_cfg without clobbering values with JSON nulls, extracts effective_timeout_ms, aggregates sorted distinct enabled_features, and sums enabled rule weights without Cartesian duplication or dropping empty services. The result signature is `merged_service_configs(service_id, effective_timeout_ms, enabled_features, total_weight)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE services(service_id TEXT PRIMARY KEY, base_cfg JSONB NOT NULL, override_cfg JSONB);\n\nWhen merging base_cfg and override_cfg, compute base_cfg || jsonb_strip_nulls(COALESCE(override_cfg, '{}'::jsonb)) so SQL NULL override_cfg leaves base_cfg intact and JSON null keys in override_cfg do not overwrite base_cfg values, while non-null override values (including empty arrays []) replace base_cfg keys. For effective_timeout_ms, extract (cfg ->> 'timeout_ms')::INT, defaulting to 1000 when missing or NULL. For enabled_features, if cfg -> 'features' is a JSONB array (jsonb_typeof = 'array'), expand with jsonb_array_elements_text, exclude NULL and empty-string elements, deduplicate, sort ascending, and join with ',' via STRING_AGG(DISTINCT f, ',' ORDER BY f); return '' when none exist. For total_weight, if cfg -> 'rules' is a JSONB array, expand elements with jsonb_array_elements, keep only objects where COALESCE((elem ->> 'enabled')::BOOLEAN, FALSE) = TRUE and elem ->> 'weight' IS NOT NULL, sum (elem ->> 'weight')::NUMERIC independently of features (no Cartesian product), and emit ROUND(COALESCE(sum, 0), 2)::NUMERIC(12,2)::TEXT. For row retention, emit exactly one row per service in services even if features or rules are missing, empty, or non-array. An explicit empty array [] in override_cfg overrides base_cfg's array to empty, whereas JSON null in override_cfg preserves base_cfg's key. Rules missing the enabled field or having enabled = false or weight = null contribute 0. Negative enabled weights are included in the sum. Empty services table returns zero rows. Return columns (service_id, effective_timeout_ms, enabled_features, total_weight) with types (TEXT, INT, TEXT, TEXT) in that order. Order by service_id ASC. Avoid CROSS JOINing two jsonb_array_elements expansions together (Cartesian product), concatenating base_cfg || override_cfg without COALESCE or jsonb_strip_nulls, dropping services whose features or rules arrays are empty or missing.\n\nFor example, given INSERT INTO services VALUES ('auth', '{\"timeout_ms\": 2500, \"features\": [\"jwt\", \"mfa\"], \"rules\": [{\"enabled\":true,\"weight\":1.25},{\"enabled\":false,\"weight\":10},{\"enabled\":true,\"weight\":2.5}]}'::jsonb, '{\"timeout_ms\": null, \"features\": [\"sso\", \"mfa\", \"sso\"]}'::jsonb),('billing', '{\"features\": [\"stripe\"]}'::jsonb, NULL); the ordered rows are [[\"auth\",2500,\"mfa,sso\",\"3.75\"],[\"billing\",1000,\"stripe\",\"0.00\"]].\n\nReplace this incomplete or buggy query:\n```sql\nWITH merged AS (\n  SELECT service_id, base_cfg || override_cfg AS cfg\n  FROM services\n)\nSELECT m.service_id,\n       (m.cfg ->> 'timeout_ms')::INT AS effective_timeout_ms,\n       STRING_AGG(f, ',') AS enabled_features,\n       ROUND(SUM((r ->> 'weight')::NUMERIC), 2)::NUMERIC(12,2)::TEXT AS total_weight\nFROM merged m\nCROSS JOIN jsonb_array_elements_text(m.cfg -> 'features') AS f\nCROSS JOIN jsonb_array_elements(m.cfg -> 'rules') AS r\nGROUP BY m.service_id, m.cfg\nORDER BY m.service_id\n```",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "When merging base_cfg and override_cfg",
+        "act": "compute base_cfg || jsonb_strip_nulls(COALESCE(override_cfg, '{}'::jsonb)) so SQL NULL override_cfg leaves base_cfg intact and JSON null keys in override_cfg do not overwrite base_cfg values, while non-null override values (including empty arrays []) replace base_cfg keys."
+      },
+      {
+        "id": "R2",
+        "cond": "For effective_timeout_ms",
+        "act": "extract (cfg ->> 'timeout_ms')::INT, defaulting to 1000 when missing or NULL."
+      },
+      {
+        "id": "R3",
+        "cond": "For enabled_features",
+        "act": "if cfg -> 'features' is a JSONB array (jsonb_typeof = 'array'), expand with jsonb_array_elements_text, exclude NULL and empty-string elements, deduplicate, sort ascending, and join with ',' via STRING_AGG(DISTINCT f, ',' ORDER BY f); return '' when none exist."
+      },
+      {
+        "id": "R4",
+        "cond": "For total_weight",
+        "act": "if cfg -> 'rules' is a JSONB array, expand elements with jsonb_array_elements, keep only objects where COALESCE((elem ->> 'enabled')::BOOLEAN, FALSE) = TRUE and elem ->> 'weight' IS NOT NULL, sum (elem ->> 'weight')::NUMERIC independently of features (no Cartesian product), and emit ROUND(COALESCE(sum, 0), 2)::NUMERIC(12,2)::TEXT."
+      },
+      {
+        "id": "R5",
+        "cond": "For row retention",
+        "act": "emit exactly one row per service in services even if features or rules are missing, empty, or non-array."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO services VALUES ('auth', '{\"timeout_ms\": 2500, \"features\": [\"jwt\", \"mfa\"], \"rules\": [{\"enabled\":true,\"weight\":1.25},{\"enabled\":false,\"weight\":10},{\"enabled\":true,\"weight\":2.5}]}'::jsonb, '{\"timeout_ms\": null, \"features\": [\"sso\", \"mfa\", \"sso\"]}'::jsonb),('billing', '{\"features\": [\"stripe\"]}'::jsonb, NULL);",
+        "out": "[[\"auth\",2500,\"mfa,sso\",\"3.75\"],[\"billing\",1000,\"stripe\",\"0.00\"]]"
+      }
+    ],
+    "edge_cases": [
+      "An explicit empty array [] in override_cfg overrides base_cfg's array to empty, whereas JSON null in override_cfg preserves base_cfg's key.",
+      "Rules missing the enabled field or having enabled = false or weight = null contribute 0.",
+      "Negative enabled weights are included in the sum. Empty services table returns zero rows."
+    ],
+    "anti_patterns": [
+      "CROSS JOINing two jsonb_array_elements expansions together (Cartesian product)",
+      "concatenating base_cfg || override_cfg without COALESCE or jsonb_strip_nulls",
+      "dropping services whose features or rules arrays are empty or missing"
+    ],
+    "setup_sql": "CREATE TABLE services(service_id TEXT PRIMARY KEY, base_cfg JSONB NOT NULL, override_cfg JSONB);",
+    "starter_code": "WITH merged AS (\n  SELECT service_id, base_cfg || override_cfg AS cfg\n  FROM services\n)\nSELECT m.service_id,\n       (m.cfg ->> 'timeout_ms')::INT AS effective_timeout_ms,\n       STRING_AGG(f, ',') AS enabled_features,\n       ROUND(SUM((r ->> 'weight')::NUMERIC), 2)::NUMERIC(12,2)::TEXT AS total_weight\nFROM merged m\nCROSS JOIN jsonb_array_elements_text(m.cfg -> 'features') AS f\nCROSS JOIN jsonb_array_elements(m.cfg -> 'rules') AS r\nGROUP BY m.service_id, m.cfg\nORDER BY m.service_id",
+    "reference_code": "WITH merged AS (\n  SELECT s.service_id,\n         s.base_cfg || jsonb_strip_nulls(COALESCE(s.override_cfg, '{}'::jsonb)) AS cfg\n  FROM services s\n)\nSELECT m.service_id,\n       COALESCE((m.cfg ->> 'timeout_ms')::INT, 1000) AS effective_timeout_ms,\n       COALESCE(feat.enabled_features, '') AS enabled_features,\n       ROUND(COALESCE(wt.total_weight, 0), 2)::NUMERIC(12,2)::TEXT AS total_weight\nFROM merged m\nLEFT JOIN LATERAL (\n  SELECT STRING_AGG(DISTINCT f, ',' ORDER BY f) AS enabled_features\n  FROM jsonb_array_elements_text(\n    CASE WHEN jsonb_typeof(m.cfg -> 'features') = 'array' THEN m.cfg -> 'features' ELSE '[]'::jsonb END\n  ) AS t(f)\n  WHERE f IS NOT NULL AND f <> ''\n) AS feat ON TRUE\nLEFT JOIN LATERAL (\n  SELECT SUM((r ->> 'weight')::NUMERIC) AS total_weight\n  FROM jsonb_array_elements(\n    CASE WHEN jsonb_typeof(m.cfg -> 'rules') = 'array' THEN m.cfg -> 'rules' ELSE '[]'::jsonb END\n  ) AS u(r)\n  WHERE COALESCE((r ->> 'enabled')::BOOLEAN, FALSE) = TRUE\n    AND (r ->> 'weight') IS NOT NULL\n) AS wt ON TRUE\nORDER BY m.service_id ASC",
+    "reference_solution": "WITH merged AS (\n  SELECT s.service_id,\n         s.base_cfg || jsonb_strip_nulls(COALESCE(s.override_cfg, '{}'::jsonb)) AS cfg\n  FROM services s\n)\nSELECT m.service_id,\n       COALESCE((m.cfg ->> 'timeout_ms')::INT, 1000) AS effective_timeout_ms,\n       COALESCE(feat.enabled_features, '') AS enabled_features,\n       ROUND(COALESCE(wt.total_weight, 0), 2)::NUMERIC(12,2)::TEXT AS total_weight\nFROM merged m\nLEFT JOIN LATERAL (\n  SELECT STRING_AGG(DISTINCT f, ',' ORDER BY f) AS enabled_features\n  FROM jsonb_array_elements_text(\n    CASE WHEN jsonb_typeof(m.cfg -> 'features') = 'array' THEN m.cfg -> 'features' ELSE '[]'::jsonb END\n  ) AS t(f)\n  WHERE f IS NOT NULL AND f <> ''\n) AS feat ON TRUE\nLEFT JOIN LATERAL (\n  SELECT SUM((r ->> 'weight')::NUMERIC) AS total_weight\n  FROM jsonb_array_elements(\n    CASE WHEN jsonb_typeof(m.cfg -> 'rules') = 'array' THEN m.cfg -> 'rules' ELSE '[]'::jsonb END\n  ) AS u(r)\n  WHERE COALESCE((r ->> 'enabled')::BOOLEAN, FALSE) = TRUE\n    AND (r ->> 'weight') IS NOT NULL\n) AS wt ON TRUE\nORDER BY m.service_id ASC",
+    "test_code": [
+      {
+        "name": "override_merge_and_null_strip",
+        "fixture_sql": "INSERT INTO services VALUES ('auth', '{\"timeout_ms\": 2500, \"features\": [\"jwt\", \"mfa\", \"jwt\", \"\"], \"rules\": [{\"name\":\"r1\",\"enabled\":true,\"weight\":1.25},{\"name\":\"r2\",\"enabled\":false,\"weight\":10},{\"name\":\"r3\",\"enabled\":true,\"weight\":2.5}]}'::jsonb, '{\"timeout_ms\": null, \"features\": [\"sso\", \"mfa\", \"sso\"]}'::jsonb),('billing', '{\"features\": [\"stripe\"]}'::jsonb, NULL);",
+        "expected": [
+          [
+            "auth",
+            2500,
+            "mfa,sso",
+            "3.75"
+          ],
+          [
+            "billing",
+            1000,
+            "stripe",
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "name": "empty_arrays_and_missing_keys",
+        "fixture_sql": "INSERT INTO services VALUES ('s1', '{\"timeout_ms\": 500, \"features\": [\"a\",\"b\"], \"rules\": [{\"enabled\":true,\"weight\":4}]}'::jsonb, '{\"timeout_ms\": 800, \"features\": [], \"rules\": []}'::jsonb),('s2', '{}'::jsonb, '{}'::jsonb);",
+        "expected": [
+          [
+            "s1",
+            800,
+            "",
+            "0.00"
+          ],
+          [
+            "s2",
+            1000,
+            "",
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "name": "null_rule_weights_and_non_array_guard",
+        "fixture_sql": "INSERT INTO services VALUES ('s1', '{\"timeout_ms\": null, \"features\": [\"z\", null, \"a\", \"\"], \"rules\": [{\"enabled\":true,\"weight\":null},{\"enabled\":true,\"weight\":0.10},{\"enabled\":true,\"weight\":0.20},{\"weight\":99}]}'::jsonb, NULL),('s2', '{\"features\": \"not-an-array\", \"rules\": null}'::jsonb, NULL);",
+        "expected": [
+          [
+            "s1",
+            1000,
+            "a,z",
+            "0.30"
+          ],
+          [
+            "s2",
+            1000,
+            "",
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "name": "cartesian_product_trap",
+        "fixture_sql": "INSERT INTO services VALUES ('api', '{\"timeout_ms\": 1500, \"features\": [\"f1\",\"f2\",\"f3\"], \"rules\": [{\"enabled\":true,\"weight\":2.00},{\"enabled\":true,\"weight\":3.00}]}'::jsonb, NULL);",
+        "expected": [
+          [
+            "api",
+            1500,
+            "f1,f2,f3",
+            "5.00"
+          ]
+        ]
+      },
+      {
+        "name": "override_rules_replaces_base_rules",
+        "fixture_sql": "INSERT INTO services VALUES ('edge', '{\"timeout_ms\": 300, \"rules\": [{\"enabled\":true,\"weight\":10}]}'::jsonb, '{\"rules\": [{\"enabled\":true,\"weight\":1.5},{\"enabled\":true,\"weight\":-0.25}]}'::jsonb);",
+        "expected": [
+          [
+            "edge",
+            300,
+            "",
+            "1.25"
+          ]
+        ]
+      },
+      {
+        "name": "empty_services",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "pg_bugfix_02",
+    "lang": "postgres",
+    "category": "bugfix",
+    "fn_name": "rolling_sensor_alerts",
+    "title": "Fix rolling RANGE time-window aggregation with FILTER and timezone ordering",
+    "signature": "rolling_sensor_alerts(sensor_id, reading_id, window_total, window_valid_cnt, window_avg_valid, alert_triggered)",
+    "canonical": {
+      "goal": "Fix a PostgreSQL rolling 10-minute sensor window query so it uses a true TIMESTAMPTZ RANGE interval frame, retains all readings while applying FILTER (WHERE ...) for valid values, and evaluates alert_triggered without NULLs.",
+      "inputs": {
+        "schema": "CREATE TABLE readings(reading_id INT PRIMARY KEY, sensor_id TEXT NOT NULL, recorded_at TIMESTAMPTZ NOT NULL, value_num NUMERIC(10,2), status TEXT NOT NULL);"
+      },
+      "outputs": "Return columns (sensor_id, reading_id, window_total, window_valid_cnt, window_avg_valid, alert_triggered) with types (TEXT, INT, INT, INT, TEXT, BOOLEAN) in that order. Order by sensor_id ASC, recorded_at ASC, reading_id ASC.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "For the rolling window frame",
+          "act": "partition by sensor_id, order chronologically by TIMESTAMPTZ recorded_at ASC (never text-cast timestamps), and use RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW so every reading in [recorded_at - 10 minutes, recorded_at] inclusive (including same-timestamp peers) is in the frame."
+        },
+        {
+          "id": "R2",
+          "cond": "For valid readings",
+          "act": "treat a reading as valid iff status = 'ok' AND value_num IS NOT NULL, using FILTER (WHERE status = 'ok' AND value_num IS NOT NULL) without dropping non-ok or NULL rows from the result set."
+        },
+        {
+          "id": "R3",
+          "cond": "For window metrics",
+          "act": "compute window_total as COUNT(*)::INT over the frame, window_valid_cnt as the filtered valid count::INT, and window_avg_valid as ROUND(unrounded_valid_avg, 2)::NUMERIC(12,2)::TEXT (NULL when window_valid_cnt = 0)."
+        },
+        {
+          "id": "R4",
+          "cond": "For alert_triggered",
+          "act": "emit BOOLEAN TRUE iff window_valid_cnt >= 2 AND the unrounded valid AVG(value_num) >= 50.00, and FALSE otherwise (never NULL)."
+        }
+      ],
+      "invariants": [
+        "Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database."
+      ],
+      "edge_cases": [
+        "Timestamps with different timezone offsets (such as +02:00, +00, -05:00) must be ordered and windowed by actual UTC instant.",
+        "An exact 10-minute gap is inclusive in RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW.",
+        "If two valid readings average 49.995, window_avg_valid rounds to '50.00' but unrounded average < 50.00 so alert_triggered is FALSE."
+      ],
+      "complexity": "Handle arbitrary valid rows cleanly using idiomatic PostgreSQL 16 SQL.",
+      "forbidden": [
+        "using ROWS BETWEEN instead of RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW",
+        "filtering status = 'ok' in the WHERE clause and losing invalid rows from window_total and output",
+        "sorting by recorded_at::TEXT instead of TIMESTAMPTZ",
+        "returning NULL for alert_triggered when no valid readings exist"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO readings VALUES (1,'s1','2026-01-01 10:00:00+00',60.00,'ok'),(2,'s1','2026-01-01 10:05:00+00',NULL,'ok'),(3,'s1','2026-01-01 10:06:00+00',99.00,'err'),(4,'s1','2026-01-01 10:10:00+00',40.00,'ok');",
+          "out": "[[\"s1\",1,1,1,\"60.00\",false],[\"s1\",2,2,1,\"60.00\",false],[\"s1\",3,3,1,\"60.00\",false],[\"s1\",4,4,2,\"50.00\",true]]"
+        }
+      ]
+    },
+    "english_prose": "Fix a PostgreSQL rolling 10-minute sensor window query so it uses a true TIMESTAMPTZ RANGE interval frame, retains all readings while applying FILTER (WHERE ...) for valid values, and evaluates alert_triggered without NULLs. The result signature is `rolling_sensor_alerts(sensor_id, reading_id, window_total, window_valid_cnt, window_avg_valid, alert_triggered)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE readings(reading_id INT PRIMARY KEY, sensor_id TEXT NOT NULL, recorded_at TIMESTAMPTZ NOT NULL, value_num NUMERIC(10,2), status TEXT NOT NULL);\n\nFor the rolling window frame, partition by sensor_id, order chronologically by TIMESTAMPTZ recorded_at ASC (never text-cast timestamps), and use RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW so every reading in [recorded_at - 10 minutes, recorded_at] inclusive (including same-timestamp peers) is in the frame. For valid readings, treat a reading as valid iff status = 'ok' AND value_num IS NOT NULL, using FILTER (WHERE status = 'ok' AND value_num IS NOT NULL) without dropping non-ok or NULL rows from the result set. For window metrics, compute window_total as COUNT(*)::INT over the frame, window_valid_cnt as the filtered valid count::INT, and window_avg_valid as ROUND(unrounded_valid_avg, 2)::NUMERIC(12,2)::TEXT (NULL when window_valid_cnt = 0). For alert_triggered, emit BOOLEAN TRUE iff window_valid_cnt >= 2 AND the unrounded valid AVG(value_num) >= 50.00, and FALSE otherwise (never NULL). Timestamps with different timezone offsets (such as +02:00, +00, -05:00) must be ordered and windowed by actual UTC instant. An exact 10-minute gap is inclusive in RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW. If two valid readings average 49.995, window_avg_valid rounds to '50.00' but unrounded average < 50.00 so alert_triggered is FALSE. Return columns (sensor_id, reading_id, window_total, window_valid_cnt, window_avg_valid, alert_triggered) with types (TEXT, INT, INT, INT, TEXT, BOOLEAN) in that order. Order by sensor_id ASC, recorded_at ASC, reading_id ASC. Avoid using ROWS BETWEEN instead of RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW, filtering status = 'ok' in the WHERE clause and losing invalid rows from window_total and output, sorting by recorded_at::TEXT instead of TIMESTAMPTZ, returning NULL for alert_triggered when no valid readings exist.\n\nFor example, given INSERT INTO readings VALUES (1,'s1','2026-01-01 10:00:00+00',60.00,'ok'),(2,'s1','2026-01-01 10:05:00+00',NULL,'ok'),(3,'s1','2026-01-01 10:06:00+00',99.00,'err'),(4,'s1','2026-01-01 10:10:00+00',40.00,'ok'); the ordered rows are [[\"s1\",1,1,1,\"60.00\",false],[\"s1\",2,2,1,\"60.00\",false],[\"s1\",3,3,1,\"60.00\",false],[\"s1\",4,4,2,\"50.00\",true]].\n\nReplace this incomplete or buggy query:\n```sql\nSELECT sensor_id,\n       reading_id,\n       COUNT(*)::INT OVER w AS window_total,\n       COUNT(value_num)::INT OVER w AS window_valid_cnt,\n       ROUND(AVG(value_num) OVER w, 2)::NUMERIC(12,2)::TEXT AS window_avg_valid,\n       (AVG(value_num) OVER w >= 50.00) AS alert_triggered\nFROM readings\nWHERE status = 'ok'\nWINDOW w AS (PARTITION BY sensor_id ORDER BY recorded_at::TEXT ROWS BETWEEN 10 PRECEDING AND CURRENT ROW)\nORDER BY sensor_id, recorded_at::TEXT, reading_id\n```",
+    "english_prompt": "Fix a PostgreSQL rolling 10-minute sensor window query so it uses a true TIMESTAMPTZ RANGE interval frame, retains all readings while applying FILTER (WHERE ...) for valid values, and evaluates alert_triggered without NULLs. The result signature is `rolling_sensor_alerts(sensor_id, reading_id, window_total, window_valid_cnt, window_avg_valid, alert_triggered)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE readings(reading_id INT PRIMARY KEY, sensor_id TEXT NOT NULL, recorded_at TIMESTAMPTZ NOT NULL, value_num NUMERIC(10,2), status TEXT NOT NULL);\n\nFor the rolling window frame, partition by sensor_id, order chronologically by TIMESTAMPTZ recorded_at ASC (never text-cast timestamps), and use RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW so every reading in [recorded_at - 10 minutes, recorded_at] inclusive (including same-timestamp peers) is in the frame. For valid readings, treat a reading as valid iff status = 'ok' AND value_num IS NOT NULL, using FILTER (WHERE status = 'ok' AND value_num IS NOT NULL) without dropping non-ok or NULL rows from the result set. For window metrics, compute window_total as COUNT(*)::INT over the frame, window_valid_cnt as the filtered valid count::INT, and window_avg_valid as ROUND(unrounded_valid_avg, 2)::NUMERIC(12,2)::TEXT (NULL when window_valid_cnt = 0). For alert_triggered, emit BOOLEAN TRUE iff window_valid_cnt >= 2 AND the unrounded valid AVG(value_num) >= 50.00, and FALSE otherwise (never NULL). Timestamps with different timezone offsets (such as +02:00, +00, -05:00) must be ordered and windowed by actual UTC instant. An exact 10-minute gap is inclusive in RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW. If two valid readings average 49.995, window_avg_valid rounds to '50.00' but unrounded average < 50.00 so alert_triggered is FALSE. Return columns (sensor_id, reading_id, window_total, window_valid_cnt, window_avg_valid, alert_triggered) with types (TEXT, INT, INT, INT, TEXT, BOOLEAN) in that order. Order by sensor_id ASC, recorded_at ASC, reading_id ASC. Avoid using ROWS BETWEEN instead of RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW, filtering status = 'ok' in the WHERE clause and losing invalid rows from window_total and output, sorting by recorded_at::TEXT instead of TIMESTAMPTZ, returning NULL for alert_triggered when no valid readings exist.\n\nFor example, given INSERT INTO readings VALUES (1,'s1','2026-01-01 10:00:00+00',60.00,'ok'),(2,'s1','2026-01-01 10:05:00+00',NULL,'ok'),(3,'s1','2026-01-01 10:06:00+00',99.00,'err'),(4,'s1','2026-01-01 10:10:00+00',40.00,'ok'); the ordered rows are [[\"s1\",1,1,1,\"60.00\",false],[\"s1\",2,2,1,\"60.00\",false],[\"s1\",3,3,1,\"60.00\",false],[\"s1\",4,4,2,\"50.00\",true]].\n\nReplace this incomplete or buggy query:\n```sql\nSELECT sensor_id,\n       reading_id,\n       COUNT(*)::INT OVER w AS window_total,\n       COUNT(value_num)::INT OVER w AS window_valid_cnt,\n       ROUND(AVG(value_num) OVER w, 2)::NUMERIC(12,2)::TEXT AS window_avg_valid,\n       (AVG(value_num) OVER w >= 50.00) AS alert_triggered\nFROM readings\nWHERE status = 'ok'\nWINDOW w AS (PARTITION BY sensor_id ORDER BY recorded_at::TEXT ROWS BETWEEN 10 PRECEDING AND CURRENT ROW)\nORDER BY sensor_id, recorded_at::TEXT, reading_id\n```",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "For the rolling window frame",
+        "act": "partition by sensor_id, order chronologically by TIMESTAMPTZ recorded_at ASC (never text-cast timestamps), and use RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW so every reading in [recorded_at - 10 minutes, recorded_at] inclusive (including same-timestamp peers) is in the frame."
+      },
+      {
+        "id": "R2",
+        "cond": "For valid readings",
+        "act": "treat a reading as valid iff status = 'ok' AND value_num IS NOT NULL, using FILTER (WHERE status = 'ok' AND value_num IS NOT NULL) without dropping non-ok or NULL rows from the result set."
+      },
+      {
+        "id": "R3",
+        "cond": "For window metrics",
+        "act": "compute window_total as COUNT(*)::INT over the frame, window_valid_cnt as the filtered valid count::INT, and window_avg_valid as ROUND(unrounded_valid_avg, 2)::NUMERIC(12,2)::TEXT (NULL when window_valid_cnt = 0)."
+      },
+      {
+        "id": "R4",
+        "cond": "For alert_triggered",
+        "act": "emit BOOLEAN TRUE iff window_valid_cnt >= 2 AND the unrounded valid AVG(value_num) >= 50.00, and FALSE otherwise (never NULL)."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO readings VALUES (1,'s1','2026-01-01 10:00:00+00',60.00,'ok'),(2,'s1','2026-01-01 10:05:00+00',NULL,'ok'),(3,'s1','2026-01-01 10:06:00+00',99.00,'err'),(4,'s1','2026-01-01 10:10:00+00',40.00,'ok');",
+        "out": "[[\"s1\",1,1,1,\"60.00\",false],[\"s1\",2,2,1,\"60.00\",false],[\"s1\",3,3,1,\"60.00\",false],[\"s1\",4,4,2,\"50.00\",true]]"
+      }
+    ],
+    "edge_cases": [
+      "Timestamps with different timezone offsets (such as +02:00, +00, -05:00) must be ordered and windowed by actual UTC instant.",
+      "An exact 10-minute gap is inclusive in RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW.",
+      "If two valid readings average 49.995, window_avg_valid rounds to '50.00' but unrounded average < 50.00 so alert_triggered is FALSE."
+    ],
+    "anti_patterns": [
+      "using ROWS BETWEEN instead of RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW",
+      "filtering status = 'ok' in the WHERE clause and losing invalid rows from window_total and output",
+      "sorting by recorded_at::TEXT instead of TIMESTAMPTZ",
+      "returning NULL for alert_triggered when no valid readings exist"
+    ],
+    "setup_sql": "CREATE TABLE readings(reading_id INT PRIMARY KEY, sensor_id TEXT NOT NULL, recorded_at TIMESTAMPTZ NOT NULL, value_num NUMERIC(10,2), status TEXT NOT NULL);",
+    "starter_code": "SELECT sensor_id,\n       reading_id,\n       COUNT(*)::INT OVER w AS window_total,\n       COUNT(value_num)::INT OVER w AS window_valid_cnt,\n       ROUND(AVG(value_num) OVER w, 2)::NUMERIC(12,2)::TEXT AS window_avg_valid,\n       (AVG(value_num) OVER w >= 50.00) AS alert_triggered\nFROM readings\nWHERE status = 'ok'\nWINDOW w AS (PARTITION BY sensor_id ORDER BY recorded_at::TEXT ROWS BETWEEN 10 PRECEDING AND CURRENT ROW)\nORDER BY sensor_id, recorded_at::TEXT, reading_id",
+    "reference_code": "WITH wcalc AS (\n  SELECT r.sensor_id,\n         r.reading_id,\n         r.recorded_at,\n         COUNT(*) OVER w AS window_total,\n         COUNT(*) FILTER (WHERE r.status = 'ok' AND r.value_num IS NOT NULL) OVER w AS window_valid_cnt,\n         AVG(r.value_num) FILTER (WHERE r.status = 'ok' AND r.value_num IS NOT NULL) OVER w AS raw_avg_valid\n  FROM readings r\n  WINDOW w AS (\n    PARTITION BY r.sensor_id\n    ORDER BY r.recorded_at ASC\n    RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW\n  )\n)\nSELECT sensor_id,\n       reading_id,\n       window_total::INT AS window_total,\n       window_valid_cnt::INT AS window_valid_cnt,\n       ROUND(raw_avg_valid, 2)::NUMERIC(12,2)::TEXT AS window_avg_valid,\n       COALESCE(window_valid_cnt >= 2 AND raw_avg_valid >= 50.00, FALSE) AS alert_triggered\nFROM wcalc\nORDER BY sensor_id ASC, recorded_at ASC, reading_id ASC",
+    "reference_solution": "WITH wcalc AS (\n  SELECT r.sensor_id,\n         r.reading_id,\n         r.recorded_at,\n         COUNT(*) OVER w AS window_total,\n         COUNT(*) FILTER (WHERE r.status = 'ok' AND r.value_num IS NOT NULL) OVER w AS window_valid_cnt,\n         AVG(r.value_num) FILTER (WHERE r.status = 'ok' AND r.value_num IS NOT NULL) OVER w AS raw_avg_valid\n  FROM readings r\n  WINDOW w AS (\n    PARTITION BY r.sensor_id\n    ORDER BY r.recorded_at ASC\n    RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW\n  )\n)\nSELECT sensor_id,\n       reading_id,\n       window_total::INT AS window_total,\n       window_valid_cnt::INT AS window_valid_cnt,\n       ROUND(raw_avg_valid, 2)::NUMERIC(12,2)::TEXT AS window_avg_valid,\n       COALESCE(window_valid_cnt >= 2 AND raw_avg_valid >= 50.00, FALSE) AS alert_triggered\nFROM wcalc\nORDER BY sensor_id ASC, recorded_at ASC, reading_id ASC",
+    "test_code": [
+      {
+        "name": "range_10min_boundary_and_errors",
+        "fixture_sql": "INSERT INTO readings VALUES (1,'s1','2026-01-01 10:00:00+00',60.00,'ok'),(2,'s1','2026-01-01 10:05:00+00',NULL,'ok'),(3,'s1','2026-01-01 10:06:00+00',99.00,'err'),(4,'s1','2026-01-01 10:10:00+00',40.00,'ok'),(5,'s1','2026-01-01 10:11:00+00',70.00,'ok');",
+        "expected": [
+          [
+            "s1",
+            1,
+            1,
+            1,
+            "60.00",
+            false
+          ],
+          [
+            "s1",
+            2,
+            2,
+            1,
+            "60.00",
+            false
+          ],
+          [
+            "s1",
+            3,
+            3,
+            1,
+            "60.00",
+            false
+          ],
+          [
+            "s1",
+            4,
+            4,
+            2,
+            "50.00",
+            true
+          ],
+          [
+            "s1",
+            5,
+            4,
+            2,
+            "55.00",
+            true
+          ]
+        ]
+      },
+      {
+        "name": "timezone_offsets_chronological_order",
+        "fixture_sql": "INSERT INTO readings VALUES (10,'t1','2026-01-01 12:00:00+02',80.00,'ok'),(11,'t1','2026-01-01 10:05:00+00',40.00,'ok'),(12,'t1','2026-01-01 05:12:00-05',90.00,'ok');",
+        "expected": [
+          [
+            "t1",
+            10,
+            1,
+            1,
+            "80.00",
+            false
+          ],
+          [
+            "t1",
+            11,
+            2,
+            2,
+            "60.00",
+            true
+          ],
+          [
+            "t1",
+            12,
+            2,
+            2,
+            "65.00",
+            true
+          ]
+        ]
+      },
+      {
+        "name": "simultaneous_peers_included_in_range",
+        "fixture_sql": "INSERT INTO readings VALUES (2,'p1','2026-01-01 08:00:00+00',60.00,'ok'),(1,'p1','2026-01-01 08:00:00+00',50.00,'ok');",
+        "expected": [
+          [
+            "p1",
+            1,
+            2,
+            2,
+            "55.00",
+            true
+          ],
+          [
+            "p1",
+            2,
+            2,
+            2,
+            "55.00",
+            true
+          ]
+        ]
+      },
+      {
+        "name": "zero_valid_readings_alert_false_not_null",
+        "fixture_sql": "INSERT INTO readings VALUES (1,'z1','2026-01-01 00:00:00+00',100.00,'err'),(2,'z1','2026-01-01 00:02:00+00',NULL,'ok');",
+        "expected": [
+          [
+            "z1",
+            1,
+            1,
+            0,
+            null,
+            false
+          ],
+          [
+            "z1",
+            2,
+            2,
+            0,
+            null,
+            false
+          ]
+        ]
+      },
+      {
+        "name": "multi_sensor_below_threshold",
+        "fixture_sql": "INSERT INTO readings VALUES (1,'a','2026-01-01 01:00:00+00',49.99,'ok'),(2,'a','2026-01-01 01:01:00+00',50.00,'ok'),(3,'b','2026-01-01 01:00:00+00',100.00,'ok'),(4,'b','2026-01-01 01:15:00+00',100.00,'ok');",
+        "expected": [
+          [
+            "a",
+            1,
+            1,
+            1,
+            "49.99",
+            false
+          ],
+          [
+            "a",
+            2,
+            2,
+            2,
+            "50.00",
+            false
+          ],
+          [
+            "b",
+            3,
+            1,
+            1,
+            "100.00",
+            false
+          ],
+          [
+            "b",
+            4,
+            1,
+            1,
+            "100.00",
+            false
+          ]
+        ]
+      },
+      {
+        "name": "empty_readings",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "pg_refactor_01",
+    "lang": "postgres",
+    "category": "refactor",
+    "fn_name": "tenant_session_summary",
+    "title": "Refactor gap-and-island sessionization with DISTINCT ON and FILTER metrics",
+    "signature": "tenant_session_summary(tenant_id, session_count, longest_session_secs, total_events, error_events, latest_session_entry_path)",
+    "canonical": {
+      "goal": "Refactor a buggy correlated-subquery tenant summary into a clean PostgreSQL CTE query using LAG gap-and-island sessionization, DISTINCT ON for session entry paths, and FILTER (WHERE ...) for 5xx error counts.",
+      "inputs": {
+        "schema": "CREATE TABLE audit_events(event_id INT PRIMARY KEY, tenant_id TEXT NOT NULL, occurred_at TIMESTAMPTZ NOT NULL, path TEXT NOT NULL, status_code INT NOT NULL);"
+      },
+      "outputs": "Return columns (tenant_id, session_count, longest_session_secs, total_events, error_events, latest_session_entry_path) with types (TEXT, INT, BIGINT, INT, INT, TEXT) in that order. Order by tenant_id ASC.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "Within each tenant_id",
+          "act": "order events chronologically by occurred_at ASC, event_id ASC."
+        },
+        {
+          "id": "R2",
+          "cond": "For session boundaries",
+          "act": "open a new session on the tenant's first event and whenever (occurred_at - prev_occurred_at) > INTERVAL '30 minutes'. An exact 30-minute gap continues the current session."
+        },
+        {
+          "id": "R3",
+          "cond": "For each session",
+          "act": "compute its duration as EXTRACT(EPOCH FROM (MAX(occurred_at) - MIN(occurred_at)))::BIGINT (0 for single-event sessions), and identify its entry_path as the path of the session's first event ordered by occurred_at ASC, event_id ASC."
+        },
+        {
+          "id": "R4",
+          "cond": "For each tenant with at least one event",
+          "act": "emit session_count::INT, longest_session_secs::BIGINT (maximum single-session duration), total_events::INT, error_events::INT counting only status_code >= 500 via FILTER (WHERE status_code >= 500), and latest_session_entry_path as the entry_path of the tenant's highest-numbered session."
+        }
+      ],
+      "invariants": [
+        "Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database."
+      ],
+      "edge_cases": [
+        "Events with identical occurred_at belong to the same session and break entry_path ties by smallest event_id.",
+        "A single-event session has duration 0 seconds.",
+        "HTTP 4xx codes (including 499) are not counted in error_events; only status_code >= 500 are counted."
+      ],
+      "complexity": "Handle arbitrary valid rows cleanly using idiomatic PostgreSQL 16 SQL.",
+      "forbidden": [
+        "splitting sessions on >= INTERVAL '30 minutes' instead of strictly > INTERVAL '30 minutes'",
+        "computing longest_session_secs as total tenant span instead of max per-session duration",
+        "returning the overall last event's path instead of the latest session's first (entry) path",
+        "counting 4xx status codes as server errors"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO audit_events VALUES (1,'acme','2026-02-01 10:00:00+00','/login',200),(2,'acme','2026-02-01 10:30:00+00','/dash',404),(3,'acme','2026-02-01 11:00:01+00','/billing',500),(4,'acme','2026-02-01 11:10:01+00','/logout',200);",
+          "out": "[[\"acme\",2,1800,4,1,\"/billing\"]]"
+        }
+      ]
+    },
+    "english_prose": "Refactor a buggy correlated-subquery tenant summary into a clean PostgreSQL CTE query using LAG gap-and-island sessionization, DISTINCT ON for session entry paths, and FILTER (WHERE ...) for 5xx error counts. The result signature is `tenant_session_summary(tenant_id, session_count, longest_session_secs, total_events, error_events, latest_session_entry_path)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE audit_events(event_id INT PRIMARY KEY, tenant_id TEXT NOT NULL, occurred_at TIMESTAMPTZ NOT NULL, path TEXT NOT NULL, status_code INT NOT NULL);\n\nWithin each tenant_id, order events chronologically by occurred_at ASC, event_id ASC. For session boundaries, open a new session on the tenant's first event and whenever (occurred_at - prev_occurred_at) > INTERVAL '30 minutes'. An exact 30-minute gap continues the current session. For each session, compute its duration as EXTRACT(EPOCH FROM (MAX(occurred_at) - MIN(occurred_at)))::BIGINT (0 for single-event sessions), and identify its entry_path as the path of the session's first event ordered by occurred_at ASC, event_id ASC. For each tenant with at least one event, emit session_count::INT, longest_session_secs::BIGINT (maximum single-session duration), total_events::INT, error_events::INT counting only status_code >= 500 via FILTER (WHERE status_code >= 500), and latest_session_entry_path as the entry_path of the tenant's highest-numbered session. Events with identical occurred_at belong to the same session and break entry_path ties by smallest event_id. A single-event session has duration 0 seconds. HTTP 4xx codes (including 499) are not counted in error_events; only status_code >= 500 are counted. Return columns (tenant_id, session_count, longest_session_secs, total_events, error_events, latest_session_entry_path) with types (TEXT, INT, BIGINT, INT, INT, TEXT) in that order. Order by tenant_id ASC. Avoid splitting sessions on >= INTERVAL '30 minutes' instead of strictly > INTERVAL '30 minutes', computing longest_session_secs as total tenant span instead of max per-session duration, returning the overall last event's path instead of the latest session's first (entry) path, counting 4xx status codes as server errors.\n\nFor example, given INSERT INTO audit_events VALUES (1,'acme','2026-02-01 10:00:00+00','/login',200),(2,'acme','2026-02-01 10:30:00+00','/dash',404),(3,'acme','2026-02-01 11:00:01+00','/billing',500),(4,'acme','2026-02-01 11:10:01+00','/logout',200); the ordered rows are [[\"acme\",2,1800,4,1,\"/billing\"]].\n\nReplace this incomplete or buggy query:\n```sql\n-- Legacy correlated-subquery summary: wrong 30-min boundary (>= instead of >),\n-- computes global tenant span instead of longest single session, counts 4xx as errors,\n-- and returns the overall last event path instead of the latest session's entry path.\nSELECT a.tenant_id,\n       (SELECT COUNT(*)::INT FROM audit_events b\n        WHERE b.tenant_id = a.tenant_id\n          AND NOT EXISTS (\n            SELECT 1 FROM audit_events c\n            WHERE c.tenant_id = b.tenant_id\n              AND c.occurred_at < b.occurred_at\n              AND b.occurred_at - c.occurred_at < INTERVAL '30 minutes'\n          )) AS session_count,\n       EXTRACT(EPOCH FROM (MAX(a.occurred_at) - MIN(a.occurred_at)))::BIGINT AS longest_session_secs,\n       COUNT(*)::INT AS total_events,\n       COUNT(*) FILTER (WHERE a.status_code >= 400)::INT AS error_events,\n       (SELECT d.path FROM audit_events d\n        WHERE d.tenant_id = a.tenant_id\n        ORDER BY d.occurred_at DESC, d.event_id DESC LIMIT 1) AS latest_session_entry_path\nFROM audit_events a\nGROUP BY a.tenant_id\nORDER BY a.tenant_id\n```",
+    "english_prompt": "Refactor a buggy correlated-subquery tenant summary into a clean PostgreSQL CTE query using LAG gap-and-island sessionization, DISTINCT ON for session entry paths, and FILTER (WHERE ...) for 5xx error counts. The result signature is `tenant_session_summary(tenant_id, session_count, longest_session_secs, total_events, error_events, latest_session_entry_path)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE audit_events(event_id INT PRIMARY KEY, tenant_id TEXT NOT NULL, occurred_at TIMESTAMPTZ NOT NULL, path TEXT NOT NULL, status_code INT NOT NULL);\n\nWithin each tenant_id, order events chronologically by occurred_at ASC, event_id ASC. For session boundaries, open a new session on the tenant's first event and whenever (occurred_at - prev_occurred_at) > INTERVAL '30 minutes'. An exact 30-minute gap continues the current session. For each session, compute its duration as EXTRACT(EPOCH FROM (MAX(occurred_at) - MIN(occurred_at)))::BIGINT (0 for single-event sessions), and identify its entry_path as the path of the session's first event ordered by occurred_at ASC, event_id ASC. For each tenant with at least one event, emit session_count::INT, longest_session_secs::BIGINT (maximum single-session duration), total_events::INT, error_events::INT counting only status_code >= 500 via FILTER (WHERE status_code >= 500), and latest_session_entry_path as the entry_path of the tenant's highest-numbered session. Events with identical occurred_at belong to the same session and break entry_path ties by smallest event_id. A single-event session has duration 0 seconds. HTTP 4xx codes (including 499) are not counted in error_events; only status_code >= 500 are counted. Return columns (tenant_id, session_count, longest_session_secs, total_events, error_events, latest_session_entry_path) with types (TEXT, INT, BIGINT, INT, INT, TEXT) in that order. Order by tenant_id ASC. Avoid splitting sessions on >= INTERVAL '30 minutes' instead of strictly > INTERVAL '30 minutes', computing longest_session_secs as total tenant span instead of max per-session duration, returning the overall last event's path instead of the latest session's first (entry) path, counting 4xx status codes as server errors.\n\nFor example, given INSERT INTO audit_events VALUES (1,'acme','2026-02-01 10:00:00+00','/login',200),(2,'acme','2026-02-01 10:30:00+00','/dash',404),(3,'acme','2026-02-01 11:00:01+00','/billing',500),(4,'acme','2026-02-01 11:10:01+00','/logout',200); the ordered rows are [[\"acme\",2,1800,4,1,\"/billing\"]].\n\nReplace this incomplete or buggy query:\n```sql\n-- Legacy correlated-subquery summary: wrong 30-min boundary (>= instead of >),\n-- computes global tenant span instead of longest single session, counts 4xx as errors,\n-- and returns the overall last event path instead of the latest session's entry path.\nSELECT a.tenant_id,\n       (SELECT COUNT(*)::INT FROM audit_events b\n        WHERE b.tenant_id = a.tenant_id\n          AND NOT EXISTS (\n            SELECT 1 FROM audit_events c\n            WHERE c.tenant_id = b.tenant_id\n              AND c.occurred_at < b.occurred_at\n              AND b.occurred_at - c.occurred_at < INTERVAL '30 minutes'\n          )) AS session_count,\n       EXTRACT(EPOCH FROM (MAX(a.occurred_at) - MIN(a.occurred_at)))::BIGINT AS longest_session_secs,\n       COUNT(*)::INT AS total_events,\n       COUNT(*) FILTER (WHERE a.status_code >= 400)::INT AS error_events,\n       (SELECT d.path FROM audit_events d\n        WHERE d.tenant_id = a.tenant_id\n        ORDER BY d.occurred_at DESC, d.event_id DESC LIMIT 1) AS latest_session_entry_path\nFROM audit_events a\nGROUP BY a.tenant_id\nORDER BY a.tenant_id\n```",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "Within each tenant_id",
+        "act": "order events chronologically by occurred_at ASC, event_id ASC."
+      },
+      {
+        "id": "R2",
+        "cond": "For session boundaries",
+        "act": "open a new session on the tenant's first event and whenever (occurred_at - prev_occurred_at) > INTERVAL '30 minutes'. An exact 30-minute gap continues the current session."
+      },
+      {
+        "id": "R3",
+        "cond": "For each session",
+        "act": "compute its duration as EXTRACT(EPOCH FROM (MAX(occurred_at) - MIN(occurred_at)))::BIGINT (0 for single-event sessions), and identify its entry_path as the path of the session's first event ordered by occurred_at ASC, event_id ASC."
+      },
+      {
+        "id": "R4",
+        "cond": "For each tenant with at least one event",
+        "act": "emit session_count::INT, longest_session_secs::BIGINT (maximum single-session duration), total_events::INT, error_events::INT counting only status_code >= 500 via FILTER (WHERE status_code >= 500), and latest_session_entry_path as the entry_path of the tenant's highest-numbered session."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO audit_events VALUES (1,'acme','2026-02-01 10:00:00+00','/login',200),(2,'acme','2026-02-01 10:30:00+00','/dash',404),(3,'acme','2026-02-01 11:00:01+00','/billing',500),(4,'acme','2026-02-01 11:10:01+00','/logout',200);",
+        "out": "[[\"acme\",2,1800,4,1,\"/billing\"]]"
+      }
+    ],
+    "edge_cases": [
+      "Events with identical occurred_at belong to the same session and break entry_path ties by smallest event_id.",
+      "A single-event session has duration 0 seconds.",
+      "HTTP 4xx codes (including 499) are not counted in error_events; only status_code >= 500 are counted."
+    ],
+    "anti_patterns": [
+      "splitting sessions on >= INTERVAL '30 minutes' instead of strictly > INTERVAL '30 minutes'",
+      "computing longest_session_secs as total tenant span instead of max per-session duration",
+      "returning the overall last event's path instead of the latest session's first (entry) path",
+      "counting 4xx status codes as server errors"
+    ],
+    "setup_sql": "CREATE TABLE audit_events(event_id INT PRIMARY KEY, tenant_id TEXT NOT NULL, occurred_at TIMESTAMPTZ NOT NULL, path TEXT NOT NULL, status_code INT NOT NULL);",
+    "starter_code": "-- Legacy correlated-subquery summary: wrong 30-min boundary (>= instead of >),\n-- computes global tenant span instead of longest single session, counts 4xx as errors,\n-- and returns the overall last event path instead of the latest session's entry path.\nSELECT a.tenant_id,\n       (SELECT COUNT(*)::INT FROM audit_events b\n        WHERE b.tenant_id = a.tenant_id\n          AND NOT EXISTS (\n            SELECT 1 FROM audit_events c\n            WHERE c.tenant_id = b.tenant_id\n              AND c.occurred_at < b.occurred_at\n              AND b.occurred_at - c.occurred_at < INTERVAL '30 minutes'\n          )) AS session_count,\n       EXTRACT(EPOCH FROM (MAX(a.occurred_at) - MIN(a.occurred_at)))::BIGINT AS longest_session_secs,\n       COUNT(*)::INT AS total_events,\n       COUNT(*) FILTER (WHERE a.status_code >= 400)::INT AS error_events,\n       (SELECT d.path FROM audit_events d\n        WHERE d.tenant_id = a.tenant_id\n        ORDER BY d.occurred_at DESC, d.event_id DESC LIMIT 1) AS latest_session_entry_path\nFROM audit_events a\nGROUP BY a.tenant_id\nORDER BY a.tenant_id",
+    "reference_code": "WITH ordered AS (\n  SELECT event_id,\n         tenant_id,\n         occurred_at,\n         path,\n         status_code,\n         LAG(occurred_at) OVER (PARTITION BY tenant_id ORDER BY occurred_at ASC, event_id ASC) AS prev_at\n  FROM audit_events\n),\nsessionized AS (\n  SELECT event_id,\n         tenant_id,\n         occurred_at,\n         path,\n         status_code,\n         SUM(\n           CASE\n             WHEN prev_at IS NULL OR (occurred_at - prev_at) > INTERVAL '30 minutes' THEN 1\n             ELSE 0\n           END\n         ) OVER (PARTITION BY tenant_id ORDER BY occurred_at ASC, event_id ASC)::INT AS session_no\n  FROM ordered\n),\nsession_entries AS (\n  SELECT DISTINCT ON (tenant_id, session_no)\n         tenant_id,\n         session_no,\n         path AS entry_path\n  FROM sessionized\n  ORDER BY tenant_id ASC, session_no ASC, occurred_at ASC, event_id ASC\n),\nlatest_entry AS (\n  SELECT DISTINCT ON (tenant_id)\n         tenant_id,\n         entry_path AS latest_session_entry_path\n  FROM session_entries\n  ORDER BY tenant_id ASC, session_no DESC\n),\nsession_durations AS (\n  SELECT tenant_id,\n         session_no,\n         EXTRACT(EPOCH FROM (MAX(occurred_at) - MIN(occurred_at)))::BIGINT AS dur_secs\n  FROM sessionized\n  GROUP BY tenant_id, session_no\n),\ntenant_sessions AS (\n  SELECT tenant_id,\n         COUNT(*)::INT AS session_count,\n         MAX(dur_secs)::BIGINT AS longest_session_secs\n  FROM session_durations\n  GROUP BY tenant_id\n),\ntenant_events AS (\n  SELECT tenant_id,\n         COUNT(*)::INT AS total_events,\n         COUNT(*) FILTER (WHERE status_code >= 500)::INT AS error_events\n  FROM sessionized\n  GROUP BY tenant_id\n)\nSELECT ts.tenant_id,\n       ts.session_count,\n       ts.longest_session_secs,\n       te.total_events,\n       te.error_events,\n       le.latest_session_entry_path\nFROM tenant_sessions ts\nJOIN tenant_events te ON te.tenant_id = ts.tenant_id\nJOIN latest_entry le ON le.tenant_id = ts.tenant_id\nORDER BY ts.tenant_id ASC",
+    "reference_solution": "WITH ordered AS (\n  SELECT event_id,\n         tenant_id,\n         occurred_at,\n         path,\n         status_code,\n         LAG(occurred_at) OVER (PARTITION BY tenant_id ORDER BY occurred_at ASC, event_id ASC) AS prev_at\n  FROM audit_events\n),\nsessionized AS (\n  SELECT event_id,\n         tenant_id,\n         occurred_at,\n         path,\n         status_code,\n         SUM(\n           CASE\n             WHEN prev_at IS NULL OR (occurred_at - prev_at) > INTERVAL '30 minutes' THEN 1\n             ELSE 0\n           END\n         ) OVER (PARTITION BY tenant_id ORDER BY occurred_at ASC, event_id ASC)::INT AS session_no\n  FROM ordered\n),\nsession_entries AS (\n  SELECT DISTINCT ON (tenant_id, session_no)\n         tenant_id,\n         session_no,\n         path AS entry_path\n  FROM sessionized\n  ORDER BY tenant_id ASC, session_no ASC, occurred_at ASC, event_id ASC\n),\nlatest_entry AS (\n  SELECT DISTINCT ON (tenant_id)\n         tenant_id,\n         entry_path AS latest_session_entry_path\n  FROM session_entries\n  ORDER BY tenant_id ASC, session_no DESC\n),\nsession_durations AS (\n  SELECT tenant_id,\n         session_no,\n         EXTRACT(EPOCH FROM (MAX(occurred_at) - MIN(occurred_at)))::BIGINT AS dur_secs\n  FROM sessionized\n  GROUP BY tenant_id, session_no\n),\ntenant_sessions AS (\n  SELECT tenant_id,\n         COUNT(*)::INT AS session_count,\n         MAX(dur_secs)::BIGINT AS longest_session_secs\n  FROM session_durations\n  GROUP BY tenant_id\n),\ntenant_events AS (\n  SELECT tenant_id,\n         COUNT(*)::INT AS total_events,\n         COUNT(*) FILTER (WHERE status_code >= 500)::INT AS error_events\n  FROM sessionized\n  GROUP BY tenant_id\n)\nSELECT ts.tenant_id,\n       ts.session_count,\n       ts.longest_session_secs,\n       te.total_events,\n       te.error_events,\n       le.latest_session_entry_path\nFROM tenant_sessions ts\nJOIN tenant_events te ON te.tenant_id = ts.tenant_id\nJOIN latest_entry le ON le.tenant_id = ts.tenant_id\nORDER BY ts.tenant_id ASC",
+    "test_code": [
+      {
+        "name": "exact_30min_continues_gt_30min_splits",
+        "fixture_sql": "INSERT INTO audit_events VALUES (1,'acme','2026-02-01 10:00:00+00','/login',200),(2,'acme','2026-02-01 10:30:00+00','/dash',404),(3,'acme','2026-02-01 11:00:01+00','/billing',500),(4,'acme','2026-02-01 11:10:01+00','/logout',200);",
+        "expected": [
+          [
+            "acme",
+            2,
+            1800,
+            4,
+            1,
+            "/billing"
+          ]
+        ]
+      },
+      {
+        "name": "multi_tenant_single_event_and_ties",
+        "fixture_sql": "INSERT INTO audit_events VALUES (10,'t1','2026-02-01 09:00:00+00','/home',200),(20,'t2','2026-02-01 08:00:00+00','/second',200),(15,'t2','2026-02-01 08:00:00+00','/first',503),(25,'t2','2026-02-01 08:05:00+00','/end',502);",
+        "expected": [
+          [
+            "t1",
+            1,
+            0,
+            1,
+            0,
+            "/home"
+          ],
+          [
+            "t2",
+            1,
+            300,
+            3,
+            2,
+            "/first"
+          ]
+        ]
+      },
+      {
+        "name": "second_session_longer_than_first",
+        "fixture_sql": "INSERT INTO audit_events VALUES (1,'org','2026-02-01 00:00:00+00','/a',200),(2,'org','2026-02-01 00:02:00+00','/b',200),(3,'org','2026-02-01 02:00:00+00','/c',200),(4,'org','2026-02-01 02:25:00+00','/d',200),(5,'org','2026-02-01 02:50:00+00','/e',500);",
+        "expected": [
+          [
+            "org",
+            2,
+            3000,
+            5,
+            1,
+            "/c"
+          ]
+        ]
+      },
+      {
+        "name": "timezone_offsets_in_same_session",
+        "fixture_sql": "INSERT INTO audit_events VALUES (1,'tz','2026-02-01 12:00:00+02','/start',200),(2,'tz','2026-02-01 10:20:00+00','/mid',400),(3,'tz','2026-02-01 06:00:00-05','/new_sess',504);",
+        "expected": [
+          [
+            "tz",
+            2,
+            1200,
+            3,
+            1,
+            "/new_sess"
+          ]
+        ]
+      },
+      {
+        "name": "status_499_vs_500",
+        "fixture_sql": "INSERT INTO audit_events VALUES (1,'err','2026-02-01 01:00:00+00','/x',499),(2,'err','2026-02-01 01:01:00+00','/y',500);",
+        "expected": [
+          [
+            "err",
+            1,
+            60,
+            2,
+            1,
+            "/x"
+          ]
+        ]
+      },
+      {
+        "name": "empty_events",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "pg_agent_01",
+    "lang": "postgres",
+    "category": "agent",
+    "fn_name": "reconcile_ledgers",
+    "title": "Financial ledger reconciliation with FULL OUTER JOIN and exact NUMERIC arithmetic",
+    "signature": "reconcile_ledgers(txn_ref, status, internal_total, bank_total, diff_amount, internal_cnt, bank_cnt)",
+    "canonical": {
+      "goal": "Reconcile internal_ledger against bank_statement using exact PostgreSQL NUMERIC(12,2) arithmetic, pre-aggregated FULL OUTER JOIN, void exclusion, and deterministic 7-tier status classification.",
+      "inputs": {
+        "schema": "CREATE TABLE internal_ledger(entry_id INT PRIMARY KEY, txn_ref TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL, is_void BOOLEAN NOT NULL);\nCREATE TABLE bank_statement(stmt_id INT PRIMARY KEY, txn_ref TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL);"
+      },
+      "outputs": "Return columns (txn_ref, status, internal_total, bank_total, diff_amount, internal_cnt, bank_cnt) with types (TEXT, TEXT, TEXT, TEXT, TEXT, INT, INT) in that order. Order by status priority rank ASC (1..7), ABS(diff_amount) DESC, txn_ref ASC.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "Before aggregating internal_ledger",
+          "act": "exclude rows where is_void = TRUE. All rows in bank_statement are active. A txn_ref whose only internal entries are voided and that does not appear in bank_statement is omitted."
+        },
+        {
+          "id": "R2",
+          "cond": "For pre-aggregation by txn_ref",
+          "act": "aggregate active internal_ledger rows into internal_cnt = COUNT(*)::INT and internal_total = SUM(amount)::NUMERIC(12,2), and aggregate bank_statement rows into bank_cnt = COUNT(*)::INT and bank_total = SUM(amount)::NUMERIC(12,2)."
+        },
+        {
+          "id": "R3",
+          "cond": "For full reconciliation",
+          "act": "FULL OUTER JOIN the two pre-aggregated CTEs on txn_ref, defaulting missing counts to 0 and missing totals to 0.00::NUMERIC(12,2), and compute diff_amount = (internal_total - bank_total)::NUMERIC(12,2)."
+        },
+        {
+          "id": "R4",
+          "cond": "For deterministic status classification (first matching rule wins, priority 1 to 7)",
+          "act": "assign 1: 'DUPLICATE_BOTH' if internal_cnt > 1 AND bank_cnt > 1; 2: 'DUPLICATE_INTERNAL' if internal_cnt > 1; 3: 'DUPLICATE_BANK' if bank_cnt > 1; 4: 'MISSING_IN_BANK' if bank_cnt = 0; 5: 'MISSING_IN_INTERNAL' if internal_cnt = 0; 6: 'AMOUNT_MISMATCH' if internal_total <> bank_total; 7: 'MATCHED' otherwise."
+        },
+        {
+          "id": "R5",
+          "cond": "For output formatting",
+          "act": "cast internal_total, bank_total, and diff_amount from NUMERIC(12,2) to TEXT so exact two-decimal strings like '25.00', '-0.10', and '0.00' are emitted."
+        }
+      ],
+      "invariants": [
+        "Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database."
+      ],
+      "edge_cases": [
+        "Duplicate detection takes precedence over missing-side detection and amount matching (e.g., 2 internal rows and 0 bank rows is DUPLICATE_INTERNAL, and 2 rows summing to the bank total is still DUPLICATE_INTERNAL).",
+        "Negative refund amounts are valid and preserved with exact two-decimal NUMERIC(12,2) arithmetic.",
+        "Empty tables return zero rows."
+      ],
+      "complexity": "Handle arbitrary valid rows cleanly using idiomatic PostgreSQL 16 SQL.",
+      "forbidden": [
+        "joining raw internal_ledger and bank_statement rows before grouping by txn_ref",
+        "including is_void = TRUE rows in internal counts or totals",
+        "using floating-point DOUBLE PRECISION arithmetic instead of NUMERIC(12,2)",
+        "evaluating MISSING or AMOUNT_MISMATCH before DUPLICATE statuses"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO internal_ledger VALUES (1,'T_OK',100.00,FALSE),(2,'T_MIS',50.10,FALSE),(3,'T_DUP_I',10.00,FALSE),(4,'T_DUP_I',15.00,FALSE); INSERT INTO bank_statement VALUES (1,'T_OK',100.00),(2,'T_MIS',50.20),(3,'T_DUP_I',25.00);",
+          "out": "[[\"T_DUP_I\",\"DUPLICATE_INTERNAL\",\"25.00\",\"25.00\",\"0.00\",2,1],[\"T_MIS\",\"AMOUNT_MISMATCH\",\"50.10\",\"50.20\",\"-0.10\",1,1],[\"T_OK\",\"MATCHED\",\"100.00\",\"100.00\",\"0.00\",1,1]]"
+        }
+      ]
+    },
+    "english_prose": "Reconcile internal_ledger against bank_statement using exact PostgreSQL NUMERIC(12,2) arithmetic, pre-aggregated FULL OUTER JOIN, void exclusion, and deterministic 7-tier status classification. The result signature is `reconcile_ledgers(txn_ref, status, internal_total, bank_total, diff_amount, internal_cnt, bank_cnt)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE internal_ledger(entry_id INT PRIMARY KEY, txn_ref TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL, is_void BOOLEAN NOT NULL);\nCREATE TABLE bank_statement(stmt_id INT PRIMARY KEY, txn_ref TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL);\n\nBefore aggregating internal_ledger, exclude rows where is_void = TRUE. All rows in bank_statement are active. A txn_ref whose only internal entries are voided and that does not appear in bank_statement is omitted. For pre-aggregation by txn_ref, aggregate active internal_ledger rows into internal_cnt = COUNT(*)::INT and internal_total = SUM(amount)::NUMERIC(12,2), and aggregate bank_statement rows into bank_cnt = COUNT(*)::INT and bank_total = SUM(amount)::NUMERIC(12,2). For full reconciliation, FULL OUTER JOIN the two pre-aggregated CTEs on txn_ref, defaulting missing counts to 0 and missing totals to 0.00::NUMERIC(12,2), and compute diff_amount = (internal_total - bank_total)::NUMERIC(12,2). For deterministic status classification (first matching rule wins, priority 1 to 7), assign 1: 'DUPLICATE_BOTH' if internal_cnt > 1 AND bank_cnt > 1; 2: 'DUPLICATE_INTERNAL' if internal_cnt > 1; 3: 'DUPLICATE_BANK' if bank_cnt > 1; 4: 'MISSING_IN_BANK' if bank_cnt = 0; 5: 'MISSING_IN_INTERNAL' if internal_cnt = 0; 6: 'AMOUNT_MISMATCH' if internal_total <> bank_total; 7: 'MATCHED' otherwise. For output formatting, cast internal_total, bank_total, and diff_amount from NUMERIC(12,2) to TEXT so exact two-decimal strings like '25.00', '-0.10', and '0.00' are emitted. Duplicate detection takes precedence over missing-side detection and amount matching (e.g., 2 internal rows and 0 bank rows is DUPLICATE_INTERNAL, and 2 rows summing to the bank total is still DUPLICATE_INTERNAL). Negative refund amounts are valid and preserved with exact two-decimal NUMERIC(12,2) arithmetic. Empty tables return zero rows. Return columns (txn_ref, status, internal_total, bank_total, diff_amount, internal_cnt, bank_cnt) with types (TEXT, TEXT, TEXT, TEXT, TEXT, INT, INT) in that order. Order by status priority rank ASC (1..7), ABS(diff_amount) DESC, txn_ref ASC. Avoid joining raw internal_ledger and bank_statement rows before grouping by txn_ref, including is_void = TRUE rows in internal counts or totals, using floating-point DOUBLE PRECISION arithmetic instead of NUMERIC(12,2), evaluating MISSING or AMOUNT_MISMATCH before DUPLICATE statuses.\n\nFor example, given INSERT INTO internal_ledger VALUES (1,'T_OK',100.00,FALSE),(2,'T_MIS',50.10,FALSE),(3,'T_DUP_I',10.00,FALSE),(4,'T_DUP_I',15.00,FALSE); INSERT INTO bank_statement VALUES (1,'T_OK',100.00),(2,'T_MIS',50.20),(3,'T_DUP_I',25.00); the ordered rows are [[\"T_DUP_I\",\"DUPLICATE_INTERNAL\",\"25.00\",\"25.00\",\"0.00\",2,1],[\"T_MIS\",\"AMOUNT_MISMATCH\",\"50.10\",\"50.20\",\"-0.10\",1,1],[\"T_OK\",\"MATCHED\",\"100.00\",\"100.00\",\"0.00\",1,1]].\n\nReplace this incomplete or buggy query:\n```sql\n-- Incomplete reconciliation: joins raw rows without pre-aggregating duplicates,\n-- forgets to exclude voided internal entries, uses float arithmetic, and misorders rows.\nSELECT COALESCE(i.txn_ref, b.txn_ref) AS txn_ref,\n       CASE\n         WHEN i.txn_ref IS NULL THEN 'MISSING_IN_INTERNAL'\n         WHEN b.txn_ref IS NULL THEN 'MISSING_IN_BANK'\n         WHEN i.amount::DOUBLE PRECISION <> b.amount::DOUBLE PRECISION THEN 'AMOUNT_MISMATCH'\n         ELSE 'MATCHED'\n       END AS status,\n       COALESCE(i.amount, 0.00)::TEXT AS internal_total,\n       COALESCE(b.amount, 0.00)::TEXT AS bank_total,\n       (COALESCE(i.amount, 0.00) - COALESCE(b.amount, 0.00))::TEXT AS diff_amount,\n       CASE WHEN i.txn_ref IS NULL THEN 0 ELSE 1 END AS internal_cnt,\n       CASE WHEN b.txn_ref IS NULL THEN 0 ELSE 1 END AS bank_cnt\nFROM internal_ledger i\nFULL OUTER JOIN bank_statement b ON b.txn_ref = i.txn_ref\nORDER BY txn_ref\n```",
+    "english_prompt": "Reconcile internal_ledger against bank_statement using exact PostgreSQL NUMERIC(12,2) arithmetic, pre-aggregated FULL OUTER JOIN, void exclusion, and deterministic 7-tier status classification. The result signature is `reconcile_ledgers(txn_ref, status, internal_total, bank_total, diff_amount, internal_cnt, bank_cnt)`. Use one read-only PostgreSQL 16 SELECT or WITH ... SELECT statement. Return rows only, without modifying the database.\n\nCREATE TABLE internal_ledger(entry_id INT PRIMARY KEY, txn_ref TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL, is_void BOOLEAN NOT NULL);\nCREATE TABLE bank_statement(stmt_id INT PRIMARY KEY, txn_ref TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL);\n\nBefore aggregating internal_ledger, exclude rows where is_void = TRUE. All rows in bank_statement are active. A txn_ref whose only internal entries are voided and that does not appear in bank_statement is omitted. For pre-aggregation by txn_ref, aggregate active internal_ledger rows into internal_cnt = COUNT(*)::INT and internal_total = SUM(amount)::NUMERIC(12,2), and aggregate bank_statement rows into bank_cnt = COUNT(*)::INT and bank_total = SUM(amount)::NUMERIC(12,2). For full reconciliation, FULL OUTER JOIN the two pre-aggregated CTEs on txn_ref, defaulting missing counts to 0 and missing totals to 0.00::NUMERIC(12,2), and compute diff_amount = (internal_total - bank_total)::NUMERIC(12,2). For deterministic status classification (first matching rule wins, priority 1 to 7), assign 1: 'DUPLICATE_BOTH' if internal_cnt > 1 AND bank_cnt > 1; 2: 'DUPLICATE_INTERNAL' if internal_cnt > 1; 3: 'DUPLICATE_BANK' if bank_cnt > 1; 4: 'MISSING_IN_BANK' if bank_cnt = 0; 5: 'MISSING_IN_INTERNAL' if internal_cnt = 0; 6: 'AMOUNT_MISMATCH' if internal_total <> bank_total; 7: 'MATCHED' otherwise. For output formatting, cast internal_total, bank_total, and diff_amount from NUMERIC(12,2) to TEXT so exact two-decimal strings like '25.00', '-0.10', and '0.00' are emitted. Duplicate detection takes precedence over missing-side detection and amount matching (e.g., 2 internal rows and 0 bank rows is DUPLICATE_INTERNAL, and 2 rows summing to the bank total is still DUPLICATE_INTERNAL). Negative refund amounts are valid and preserved with exact two-decimal NUMERIC(12,2) arithmetic. Empty tables return zero rows. Return columns (txn_ref, status, internal_total, bank_total, diff_amount, internal_cnt, bank_cnt) with types (TEXT, TEXT, TEXT, TEXT, TEXT, INT, INT) in that order. Order by status priority rank ASC (1..7), ABS(diff_amount) DESC, txn_ref ASC. Avoid joining raw internal_ledger and bank_statement rows before grouping by txn_ref, including is_void = TRUE rows in internal counts or totals, using floating-point DOUBLE PRECISION arithmetic instead of NUMERIC(12,2), evaluating MISSING or AMOUNT_MISMATCH before DUPLICATE statuses.\n\nFor example, given INSERT INTO internal_ledger VALUES (1,'T_OK',100.00,FALSE),(2,'T_MIS',50.10,FALSE),(3,'T_DUP_I',10.00,FALSE),(4,'T_DUP_I',15.00,FALSE); INSERT INTO bank_statement VALUES (1,'T_OK',100.00),(2,'T_MIS',50.20),(3,'T_DUP_I',25.00); the ordered rows are [[\"T_DUP_I\",\"DUPLICATE_INTERNAL\",\"25.00\",\"25.00\",\"0.00\",2,1],[\"T_MIS\",\"AMOUNT_MISMATCH\",\"50.10\",\"50.20\",\"-0.10\",1,1],[\"T_OK\",\"MATCHED\",\"100.00\",\"100.00\",\"0.00\",1,1]].\n\nReplace this incomplete or buggy query:\n```sql\n-- Incomplete reconciliation: joins raw rows without pre-aggregating duplicates,\n-- forgets to exclude voided internal entries, uses float arithmetic, and misorders rows.\nSELECT COALESCE(i.txn_ref, b.txn_ref) AS txn_ref,\n       CASE\n         WHEN i.txn_ref IS NULL THEN 'MISSING_IN_INTERNAL'\n         WHEN b.txn_ref IS NULL THEN 'MISSING_IN_BANK'\n         WHEN i.amount::DOUBLE PRECISION <> b.amount::DOUBLE PRECISION THEN 'AMOUNT_MISMATCH'\n         ELSE 'MATCHED'\n       END AS status,\n       COALESCE(i.amount, 0.00)::TEXT AS internal_total,\n       COALESCE(b.amount, 0.00)::TEXT AS bank_total,\n       (COALESCE(i.amount, 0.00) - COALESCE(b.amount, 0.00))::TEXT AS diff_amount,\n       CASE WHEN i.txn_ref IS NULL THEN 0 ELSE 1 END AS internal_cnt,\n       CASE WHEN b.txn_ref IS NULL THEN 0 ELSE 1 END AS bank_cnt\nFROM internal_ledger i\nFULL OUTER JOIN bank_statement b ON b.txn_ref = i.txn_ref\nORDER BY txn_ref\n```",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "Before aggregating internal_ledger",
+        "act": "exclude rows where is_void = TRUE. All rows in bank_statement are active. A txn_ref whose only internal entries are voided and that does not appear in bank_statement is omitted."
+      },
+      {
+        "id": "R2",
+        "cond": "For pre-aggregation by txn_ref",
+        "act": "aggregate active internal_ledger rows into internal_cnt = COUNT(*)::INT and internal_total = SUM(amount)::NUMERIC(12,2), and aggregate bank_statement rows into bank_cnt = COUNT(*)::INT and bank_total = SUM(amount)::NUMERIC(12,2)."
+      },
+      {
+        "id": "R3",
+        "cond": "For full reconciliation",
+        "act": "FULL OUTER JOIN the two pre-aggregated CTEs on txn_ref, defaulting missing counts to 0 and missing totals to 0.00::NUMERIC(12,2), and compute diff_amount = (internal_total - bank_total)::NUMERIC(12,2)."
+      },
+      {
+        "id": "R4",
+        "cond": "For deterministic status classification (first matching rule wins, priority 1 to 7)",
+        "act": "assign 1: 'DUPLICATE_BOTH' if internal_cnt > 1 AND bank_cnt > 1; 2: 'DUPLICATE_INTERNAL' if internal_cnt > 1; 3: 'DUPLICATE_BANK' if bank_cnt > 1; 4: 'MISSING_IN_BANK' if bank_cnt = 0; 5: 'MISSING_IN_INTERNAL' if internal_cnt = 0; 6: 'AMOUNT_MISMATCH' if internal_total <> bank_total; 7: 'MATCHED' otherwise."
+      },
+      {
+        "id": "R5",
+        "cond": "For output formatting",
+        "act": "cast internal_total, bank_total, and diff_amount from NUMERIC(12,2) to TEXT so exact two-decimal strings like '25.00', '-0.10', and '0.00' are emitted."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO internal_ledger VALUES (1,'T_OK',100.00,FALSE),(2,'T_MIS',50.10,FALSE),(3,'T_DUP_I',10.00,FALSE),(4,'T_DUP_I',15.00,FALSE); INSERT INTO bank_statement VALUES (1,'T_OK',100.00),(2,'T_MIS',50.20),(3,'T_DUP_I',25.00);",
+        "out": "[[\"T_DUP_I\",\"DUPLICATE_INTERNAL\",\"25.00\",\"25.00\",\"0.00\",2,1],[\"T_MIS\",\"AMOUNT_MISMATCH\",\"50.10\",\"50.20\",\"-0.10\",1,1],[\"T_OK\",\"MATCHED\",\"100.00\",\"100.00\",\"0.00\",1,1]]"
+      }
+    ],
+    "edge_cases": [
+      "Duplicate detection takes precedence over missing-side detection and amount matching (e.g., 2 internal rows and 0 bank rows is DUPLICATE_INTERNAL, and 2 rows summing to the bank total is still DUPLICATE_INTERNAL).",
+      "Negative refund amounts are valid and preserved with exact two-decimal NUMERIC(12,2) arithmetic.",
+      "Empty tables return zero rows."
+    ],
+    "anti_patterns": [
+      "joining raw internal_ledger and bank_statement rows before grouping by txn_ref",
+      "including is_void = TRUE rows in internal counts or totals",
+      "using floating-point DOUBLE PRECISION arithmetic instead of NUMERIC(12,2)",
+      "evaluating MISSING or AMOUNT_MISMATCH before DUPLICATE statuses"
+    ],
+    "setup_sql": "CREATE TABLE internal_ledger(entry_id INT PRIMARY KEY, txn_ref TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL, is_void BOOLEAN NOT NULL);\nCREATE TABLE bank_statement(stmt_id INT PRIMARY KEY, txn_ref TEXT NOT NULL, amount NUMERIC(12,2) NOT NULL);",
+    "starter_code": "-- Incomplete reconciliation: joins raw rows without pre-aggregating duplicates,\n-- forgets to exclude voided internal entries, uses float arithmetic, and misorders rows.\nSELECT COALESCE(i.txn_ref, b.txn_ref) AS txn_ref,\n       CASE\n         WHEN i.txn_ref IS NULL THEN 'MISSING_IN_INTERNAL'\n         WHEN b.txn_ref IS NULL THEN 'MISSING_IN_BANK'\n         WHEN i.amount::DOUBLE PRECISION <> b.amount::DOUBLE PRECISION THEN 'AMOUNT_MISMATCH'\n         ELSE 'MATCHED'\n       END AS status,\n       COALESCE(i.amount, 0.00)::TEXT AS internal_total,\n       COALESCE(b.amount, 0.00)::TEXT AS bank_total,\n       (COALESCE(i.amount, 0.00) - COALESCE(b.amount, 0.00))::TEXT AS diff_amount,\n       CASE WHEN i.txn_ref IS NULL THEN 0 ELSE 1 END AS internal_cnt,\n       CASE WHEN b.txn_ref IS NULL THEN 0 ELSE 1 END AS bank_cnt\nFROM internal_ledger i\nFULL OUTER JOIN bank_statement b ON b.txn_ref = i.txn_ref\nORDER BY txn_ref",
+    "reference_code": "WITH intl AS (\n  SELECT txn_ref,\n         COUNT(*)::INT AS internal_cnt,\n         SUM(amount)::NUMERIC(12,2) AS internal_total\n  FROM internal_ledger\n  WHERE NOT is_void\n  GROUP BY txn_ref\n),\nbank AS (\n  SELECT txn_ref,\n         COUNT(*)::INT AS bank_cnt,\n         SUM(amount)::NUMERIC(12,2) AS bank_total\n  FROM bank_statement\n  GROUP BY txn_ref\n),\njoined AS (\n  SELECT COALESCE(i.txn_ref, b.txn_ref) AS txn_ref,\n         COALESCE(i.internal_cnt, 0)::INT AS internal_cnt,\n         COALESCE(b.bank_cnt, 0)::INT AS bank_cnt,\n         COALESCE(i.internal_total, 0.00)::NUMERIC(12,2) AS internal_total,\n         COALESCE(b.bank_total, 0.00)::NUMERIC(12,2) AS bank_total\n  FROM intl i\n  FULL OUTER JOIN bank b ON b.txn_ref = i.txn_ref\n),\nclassified AS (\n  SELECT txn_ref,\n         CASE\n           WHEN internal_cnt > 1 AND bank_cnt > 1 THEN 'DUPLICATE_BOTH'\n           WHEN internal_cnt > 1 THEN 'DUPLICATE_INTERNAL'\n           WHEN bank_cnt > 1 THEN 'DUPLICATE_BANK'\n           WHEN bank_cnt = 0 THEN 'MISSING_IN_BANK'\n           WHEN internal_cnt = 0 THEN 'MISSING_IN_INTERNAL'\n           WHEN internal_total <> bank_total THEN 'AMOUNT_MISMATCH'\n           ELSE 'MATCHED'\n         END AS status,\n         CASE\n           WHEN internal_cnt > 1 AND bank_cnt > 1 THEN 1\n           WHEN internal_cnt > 1 THEN 2\n           WHEN bank_cnt > 1 THEN 3\n           WHEN bank_cnt = 0 THEN 4\n           WHEN internal_cnt = 0 THEN 5\n           WHEN internal_total <> bank_total THEN 6\n           ELSE 7\n         END AS prio,\n         internal_total,\n         bank_total,\n         (internal_total - bank_total)::NUMERIC(12,2) AS diff_amount,\n         internal_cnt,\n         bank_cnt\n  FROM joined\n)\nSELECT txn_ref,\n       status,\n       internal_total::TEXT AS internal_total,\n       bank_total::TEXT AS bank_total,\n       diff_amount::TEXT AS diff_amount,\n       internal_cnt,\n       bank_cnt\nFROM classified\nORDER BY prio ASC, ABS(diff_amount) DESC, txn_ref ASC",
+    "reference_solution": "WITH intl AS (\n  SELECT txn_ref,\n         COUNT(*)::INT AS internal_cnt,\n         SUM(amount)::NUMERIC(12,2) AS internal_total\n  FROM internal_ledger\n  WHERE NOT is_void\n  GROUP BY txn_ref\n),\nbank AS (\n  SELECT txn_ref,\n         COUNT(*)::INT AS bank_cnt,\n         SUM(amount)::NUMERIC(12,2) AS bank_total\n  FROM bank_statement\n  GROUP BY txn_ref\n),\njoined AS (\n  SELECT COALESCE(i.txn_ref, b.txn_ref) AS txn_ref,\n         COALESCE(i.internal_cnt, 0)::INT AS internal_cnt,\n         COALESCE(b.bank_cnt, 0)::INT AS bank_cnt,\n         COALESCE(i.internal_total, 0.00)::NUMERIC(12,2) AS internal_total,\n         COALESCE(b.bank_total, 0.00)::NUMERIC(12,2) AS bank_total\n  FROM intl i\n  FULL OUTER JOIN bank b ON b.txn_ref = i.txn_ref\n),\nclassified AS (\n  SELECT txn_ref,\n         CASE\n           WHEN internal_cnt > 1 AND bank_cnt > 1 THEN 'DUPLICATE_BOTH'\n           WHEN internal_cnt > 1 THEN 'DUPLICATE_INTERNAL'\n           WHEN bank_cnt > 1 THEN 'DUPLICATE_BANK'\n           WHEN bank_cnt = 0 THEN 'MISSING_IN_BANK'\n           WHEN internal_cnt = 0 THEN 'MISSING_IN_INTERNAL'\n           WHEN internal_total <> bank_total THEN 'AMOUNT_MISMATCH'\n           ELSE 'MATCHED'\n         END AS status,\n         CASE\n           WHEN internal_cnt > 1 AND bank_cnt > 1 THEN 1\n           WHEN internal_cnt > 1 THEN 2\n           WHEN bank_cnt > 1 THEN 3\n           WHEN bank_cnt = 0 THEN 4\n           WHEN internal_cnt = 0 THEN 5\n           WHEN internal_total <> bank_total THEN 6\n           ELSE 7\n         END AS prio,\n         internal_total,\n         bank_total,\n         (internal_total - bank_total)::NUMERIC(12,2) AS diff_amount,\n         internal_cnt,\n         bank_cnt\n  FROM joined\n)\nSELECT txn_ref,\n       status,\n       internal_total::TEXT AS internal_total,\n       bank_total::TEXT AS bank_total,\n       diff_amount::TEXT AS diff_amount,\n       internal_cnt,\n       bank_cnt\nFROM classified\nORDER BY prio ASC, ABS(diff_amount) DESC, txn_ref ASC",
+    "test_code": [
+      {
+        "name": "all_seven_statuses_and_priority_order",
+        "fixture_sql": "INSERT INTO internal_ledger VALUES (1,'T_OK',100.00,FALSE),(2,'T_MIS',50.10,FALSE),(3,'T_ONLY_I',75.00,FALSE),(4,'T_DUP_I',10.00,FALSE),(5,'T_DUP_I',15.00,FALSE),(6,'T_DUP_B',40.00,FALSE),(7,'T_DUP_BOTH',12.00,FALSE),(8,'T_DUP_BOTH',13.00,FALSE),(9,'T_VOID_ONLY',99.00,TRUE);\nINSERT INTO bank_statement VALUES (1,'T_OK',100.00),(2,'T_MIS',50.20),(3,'T_ONLY_B',30.00),(4,'T_DUP_I',25.00),(5,'T_DUP_B',20.00),(6,'T_DUP_B',20.00),(7,'T_DUP_BOTH',10.00),(8,'T_DUP_BOTH',15.00);",
+        "expected": [
+          [
+            "T_DUP_BOTH",
+            "DUPLICATE_BOTH",
+            "25.00",
+            "25.00",
+            "0.00",
+            2,
+            2
+          ],
+          [
+            "T_DUP_I",
+            "DUPLICATE_INTERNAL",
+            "25.00",
+            "25.00",
+            "0.00",
+            2,
+            1
+          ],
+          [
+            "T_DUP_B",
+            "DUPLICATE_BANK",
+            "40.00",
+            "40.00",
+            "0.00",
+            1,
+            2
+          ],
+          [
+            "T_ONLY_I",
+            "MISSING_IN_BANK",
+            "75.00",
+            "0.00",
+            "75.00",
+            1,
+            0
+          ],
+          [
+            "T_ONLY_B",
+            "MISSING_IN_INTERNAL",
+            "0.00",
+            "30.00",
+            "-30.00",
+            0,
+            1
+          ],
+          [
+            "T_MIS",
+            "AMOUNT_MISMATCH",
+            "50.10",
+            "50.20",
+            "-0.10",
+            1,
+            1
+          ],
+          [
+            "T_OK",
+            "MATCHED",
+            "100.00",
+            "100.00",
+            "0.00",
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "void_entry_prevents_false_duplicate_or_mismatch",
+        "fixture_sql": "INSERT INTO internal_ledger VALUES (1,'V1',50.00,TRUE),(2,'V1',50.00,FALSE),(3,'V2',20.00,TRUE);\nINSERT INTO bank_statement VALUES (1,'V1',50.00),(2,'V2',20.00);",
+        "expected": [
+          [
+            "V2",
+            "MISSING_IN_INTERNAL",
+            "0.00",
+            "20.00",
+            "-20.00",
+            0,
+            1
+          ],
+          [
+            "V1",
+            "MATCHED",
+            "50.00",
+            "50.00",
+            "0.00",
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "duplicate_priority_over_missing",
+        "fixture_sql": "INSERT INTO internal_ledger VALUES (1,'DI_NOBANK',5.00,FALSE),(2,'DI_NOBANK',5.00,FALSE);\nINSERT INTO bank_statement VALUES (1,'DB_NOINT',7.50),(2,'DB_NOINT',7.50);",
+        "expected": [
+          [
+            "DI_NOBANK",
+            "DUPLICATE_INTERNAL",
+            "10.00",
+            "0.00",
+            "10.00",
+            2,
+            0
+          ],
+          [
+            "DB_NOINT",
+            "DUPLICATE_BANK",
+            "0.00",
+            "15.00",
+            "-15.00",
+            0,
+            2
+          ]
+        ]
+      },
+      {
+        "name": "abs_diff_tie_breaking_and_exact_cents",
+        "fixture_sql": "INSERT INTO internal_ledger VALUES (1,'M_B',10.00,FALSE),(2,'M_A',20.00,FALSE),(3,'M_BIG',0.30,FALSE);\nINSERT INTO bank_statement VALUES (1,'M_B',15.00),(2,'M_A',15.00),(3,'M_BIG',100.30);",
+        "expected": [
+          [
+            "M_BIG",
+            "AMOUNT_MISMATCH",
+            "0.30",
+            "100.30",
+            "-100.00",
+            1,
+            1
+          ],
+          [
+            "M_A",
+            "AMOUNT_MISMATCH",
+            "20.00",
+            "15.00",
+            "5.00",
+            1,
+            1
+          ],
+          [
+            "M_B",
+            "AMOUNT_MISMATCH",
+            "10.00",
+            "15.00",
+            "-5.00",
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "negative_refund_amounts_exact_decimal",
+        "fixture_sql": "INSERT INTO internal_ledger VALUES (1,'REF1',-19.95,FALSE),(2,'REF2',-10.05,FALSE);\nINSERT INTO bank_statement VALUES (1,'REF1',-19.95),(2,'REF2',-10.00);",
+        "expected": [
+          [
+            "REF2",
+            "AMOUNT_MISMATCH",
+            "-10.05",
+            "-10.00",
+            "-0.05",
+            1,
+            1
+          ],
+          [
+            "REF1",
+            "MATCHED",
+            "-19.95",
+            "-19.95",
+            "0.00",
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "empty_ledgers",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  }
+]

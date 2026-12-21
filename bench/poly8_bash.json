@@ -1,0 +1,494 @@
+[
+ {
+  "id": "bash_algo_01",
+  "lang": "bash",
+  "category": "algo",
+  "title": "Special-character-safe file deduplicator",
+  "fn_name": "dedup_files",
+  "signature": "dedup_files.sh <directory>",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Recursively find duplicate regular files in a directory by SHA-256 content hash without breaking on spaces, quotes, globs, backslashes, or leading dashes.",
+   "inputs": {
+    "directory": "Path to an existing directory passed as the sole CLI argument ($1). Filenames inside may contain spaces, tabs, quotes, dollar signs, glob characters, backslashes, and leading dashes (-), and do not contain embedded newlines."
+   },
+   "outputs": "Canonical sorted duplicate groups printed to stdout, or empty output if no duplicates exist; exit 0 on success, non-zero with error on stderr on invalid arguments.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "argument count is not 1 or $1 is not an existing directory",
+     "act": "print a descriptive error message to stderr and exit non-zero"
+    },
+    {
+     "id": "R2",
+     "cond": "traversing the directory",
+     "act": "find all regular files recursively using find -type f -print0 and NUL-delimited reading (IFS= read -r -d '') so special characters and whitespace are never split or glob-expanded"
+    },
+    {
+     "id": "R3",
+     "cond": "hashing each file",
+     "act": "compute the 64-character lowercase hex SHA-256 digest by reading the file via stdin redirection (sha256sum < \"$file\") so filenames starting with '-' or containing backslashes never trigger option parsing or escaped sha256sum output"
+    },
+    {
+     "id": "R4",
+     "cond": "filtering duplicate groups",
+     "act": "keep only hashes shared by 2 or more regular files; files with unique content are omitted; two empty (0-byte) files have the same SHA-256 hash and form a duplicate group"
+    },
+    {
+     "id": "R5",
+     "cond": "formatting paths and ordering",
+     "act": "report each file path relative to <directory> without a leading './'; sort groups by SHA-256 hash ascending under LC_ALL=C and sort paths within each group ascending under LC_ALL=C"
+    },
+    {
+     "id": "R6",
+     "cond": "emitting output",
+     "act": "for each duplicate group print 'HASH <sha256>' followed by one line '  <relative_path>' (two leading spaces) per file; separate consecutive groups with a single blank line and emit no trailing blank line"
+    }
+   ],
+   "invariants": [
+    "Script runs under bash 5 with 'set -euo pipefail' and LC_ALL=C.",
+    "Every variable expansion containing paths is double-quoted.",
+    "No files in <directory> are modified or deleted."
+   ],
+   "edge_cases": [
+    "An empty directory or a directory with only unique files produces empty stdout and exits 0.",
+    "Two or more empty (0-byte) files are grouped together under the SHA-256 of empty input (e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855).",
+    "Filenames starting with '-' (such as '-file.txt'), containing spaces, single/double quotes, '$', '*', or backslashes are handled verbatim.",
+    "Trailing slash on <directory> (e.g. '/tmp/dir/') still produces relative paths without leading '/' or './'."
+   ],
+   "anti_patterns": [
+    "Parsing ls output or unquoted find output (for f in $(find ...))",
+    "Using eval or external scripting languages (python, perl, node, ruby)",
+    "Passing unguarded paths to sha256sum without '--' or stdin redirection"
+   ],
+   "forbidden": [
+    "Parsing ls output or unquoted find output (for f in $(find ...))",
+    "Using eval or external scripting languages (python, perl, node, ruby)",
+    "Passing unguarded paths to sha256sum without '--' or stdin redirection"
+   ],
+   "complexity": "O(total_bytes + N log N) time for N files.",
+   "examples": [
+    {
+     "in": "dir containing 'a b.txt' and '-c.txt' both with content 'hi\\n', plus unique 'u.txt'",
+     "out": "HASH 98ea6e4f216f2fb4b69fff9b3a44842c38686ca685f3f55dc48c5d3fb1107be4\\n  -c.txt\\n  a b.txt"
+    },
+    {
+     "in": "dir containing only unique files",
+     "out": "(empty stdout, exit 0)"
+    }
+   ]
+  },
+  "english_prose": "Please write a standalone Bash 5 script (`dedup_files.sh <directory>`) that starts with `#!/usr/bin/env bash` and `set -euo pipefail` to recursively find duplicate regular files in a directory by SHA-256 content hash without breaking on spaces, quotes, globs, backslashes, or leading dashes. The sole CLI argument (`$1`) is the path to an existing directory whose files may have names containing spaces, tabs, quotes, dollar signs, glob characters, backslashes, and leading dashes (`-`), without embedded newlines. If the argument count is not 1 or `$1` is not an existing directory, print a descriptive error message to stderr and exit non-zero.\n\nTraverse the directory using `find -type f -print0` and NUL-delimited reading (`IFS= read -r -d ''`) so special characters and whitespace are never split or glob-expanded, and double-quote every path expansion. Compute each file's 64-character lowercase hex SHA-256 digest by reading it via stdin redirection (`sha256sum < \"$file\"`) so filenames starting with `-` or containing backslashes never trigger option parsing or escaped sha256sum output. Keep only hashes shared by 2 or more regular files; unique files are omitted, and two or more empty (0-byte) files share the empty SHA-256 digest (`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`) and form a duplicate group. Never modify or delete any files in `<directory>`.\n\nReport each file path relative to `<directory>` without a leading `./` or `/` (even when `<directory>` has a trailing slash). Under `LC_ALL=C`, sort duplicate groups by SHA-256 hash ascending and sort paths within each group ascending. For each duplicate group, print `HASH <sha256>` followed by one line `  <relative_path>` (two leading spaces) per file, separating consecutive groups with a single blank line and emitting no trailing blank line. An empty directory or a directory with only unique files produces empty stdout and exits 0. Run in O(total_bytes + N log N) time for N files.\n\nDo not parse `ls` output or unquoted `find` output (such as `for f in $(find ...)`), do not use `eval` or external scripting languages (`python`, `perl`, `node`, `ruby`), and do not pass unguarded paths to `sha256sum` without `--` or stdin redirection. For example, if a directory contains `'a b.txt'` and `'-c.txt'` both with content `'hi\\n'` plus a unique `'u.txt'`, stdout must be:\nHASH 98ea6e4f216f2fb4b69fff9b3a44842c38686ca685f3f55dc48c5d3fb1107be4\n  -c.txt\n  a b.txt\nAnd a directory containing only unique files produces empty stdout and exits 0.\n\nReply with the complete standalone Bash script only (starting with `#!/usr/bin/env bash` and `set -euo pipefail`, no test code).",
+  "reference_solution": "#!/usr/bin/env bash\nset -euo pipefail\nexport LC_ALL=C\n\nif [[ $# -ne 1 ]]; then\n    printf 'Usage: %s <directory>\\n' \"$0\" >&2\n    exit 1\nfi\n\ndir=\"$1\"\nif [[ ! -d \"$dir\" ]]; then\n    printf 'Error: not a directory: %s\\n' \"$dir\" >&2\n    exit 1\nfi\n\nnorm_dir=\"${dir%/}\"\nif [[ -z \"$norm_dir\" ]]; then\n    norm_dir=\"/\"\nfi\n\ndeclare -A hash_counts=()\ndeclare -a all_entries=()\n\nwhile IFS= read -r -d '' file; do\n    if [[ \"$norm_dir\" == \"/\" ]]; then\n        rel=\"${file#/}\"\n    else\n        rel=\"${file#\"$norm_dir\"/}\"\n    fi\n    read -r digest _ < <(sha256sum < \"$file\")\n    hash_counts[\"$digest\"]=$(( ${hash_counts[\"$digest\"]:-0} + 1 ))\n    all_entries+=(\"${digest} ${rel}\")\ndone < <(find \"$norm_dir\" -type f -print0)\n\ndeclare -a dup_entries=()\nfor entry in \"${all_entries[@]}\"; do\n    digest=\"${entry:0:64}\"\n    if (( hash_counts[\"$digest\"] >= 2 )); then\n        dup_entries+=(\"$entry\")\n    fi\ndone\n\nif [[ ${#dup_entries[@]} -eq 0 ]]; then\n    exit 0\nfi\n\ncurrent_hash=\"\"\nwhile IFS= read -r -d '' entry; do\n    digest=\"${entry:0:64}\"\n    rel=\"${entry:65}\"\n    if [[ \"$digest\" != \"$current_hash\" ]]; then\n        if [[ -n \"$current_hash\" ]]; then\n            printf '\\n'\n        fi\n        printf 'HASH %s\\n' \"$digest\"\n        current_hash=\"$digest\"\n    fi\n    printf '  %s\\n' \"$rel\"\ndone < <(printf '%s\\0' \"${dup_entries[@]}\" | LC_ALL=C sort -z)\n",
+  "test_code": "#!/usr/bin/env bash\nset -euo pipefail\nSCRIPT=\"$1\"\nTMP=\"$(mktemp -d)\"\ntrap 'rm -rf \"$TMP\"' EXIT\n\nassert_eq() {\n    local name=\"$1\" expected=\"$2\" actual=\"$3\"\n    if [[ \"$expected\" != \"$actual\" ]]; then\n        printf 'FAIL [%s]\\nExpected:\\n%s\\nActual:\\n%s\\n' \"$name\" \"$expected\" \"$actual\" >&2\n        exit 1\n    fi\n}\n\n# 1. Missing / invalid args fail non-zero\nif bash \"$SCRIPT\" >/dev/null 2>&1; then echo 'FAIL: no args should fail' >&2; exit 1; fi\nif bash \"$SCRIPT\" \"$TMP/does_not_exist\" >/dev/null 2>&1; then echo 'FAIL: missing dir should fail' >&2; exit 1; fi\n\n# 2. Empty directory -> empty output, exit 0\nmkdir -p \"$TMP/empty\"\nout=\"$(bash \"$SCRIPT\" \"$TMP/empty\")\"\nassert_eq 'empty_dir' '' \"$out\"\n\n# 3. Unique files only -> empty output, exit 0\nmkdir -p \"$TMP/uniq\"\nprintf 'one' > \"$TMP/uniq/a.txt\"\nprintf 'two' > \"$TMP/uniq/b.txt\"\nout=\"$(bash \"$SCRIPT\" \"$TMP/uniq\")\"\nassert_eq 'unique_only' '' \"$out\"\n\n# 4. Special characters: spaces, leading dash, quotes, glob, dollar, backslash\nmkdir -p \"$TMP/spec/sub dir\"\nprintf 'hi\\n' > \"$TMP/spec/a b.txt\"\nprintf 'hi\\n' > \"$TMP/spec/-dash.txt\"\nprintf 'hi\\n' > \"$TMP/spec/sub dir/q'u\\\"o*te\\$x\\\\y.txt\"\nprintf 'only me\\n' > \"$TMP/spec/unique.txt\"\nh_hi=\"$(printf 'hi\\n' | sha256sum | awk '{print $1}')\"\nexpected=\"$(printf 'HASH %s\\n  -dash.txt\\n  a b.txt\\n  sub dir/q\\x27u\"o*te$x\\\\y.txt' \"$h_hi\")\"\nout=\"$(bash \"$SCRIPT\" \"$TMP/spec\")\"\nassert_eq 'special_chars' \"$expected\" \"$out\"\n\n# 5. Trailing slash on directory arg produces clean relative paths\nout_slash=\"$(bash \"$SCRIPT\" \"$TMP/spec/\")\"\nassert_eq 'trailing_slash' \"$expected\" \"$out_slash\"\n\n# 6. Multiple groups sorted by hash + empty files group + single blank separator\nmkdir -p \"$TMP/multi\"\n: > \"$TMP/multi/e2.bin\"\n: > \"$TMP/multi/e1.bin\"\nprintf 'alpha' > \"$TMP/multi/z.txt\"\nprintf 'alpha' > \"$TMP/multi/a.txt\"\nh_empty=\"$(printf '' | sha256sum | awk '{print $1}')\"\nh_alpha=\"$(printf 'alpha' | sha256sum | awk '{print $1}')\"\nif [[ \"$h_alpha\" < \"$h_empty\" ]]; then\n    expected_m=\"$(printf 'HASH %s\\n  a.txt\\n  z.txt\\n\\nHASH %s\\n  e1.bin\\n  e2.bin' \"$h_alpha\" \"$h_empty\")\"\nelse\n    expected_m=\"$(printf 'HASH %s\\n  e1.bin\\n  e2.bin\\n\\nHASH %s\\n  a.txt\\n  z.txt' \"$h_empty\" \"$h_alpha\")\"\nfi\nout_m=\"$(bash \"$SCRIPT\" \"$TMP/multi\")\"\nassert_eq 'multi_groups' \"$expected_m\" \"$out_m\"\n\n# 7. Verify no trailing blank line (last byte is not double newline)\nlast_line=\"$(bash \"$SCRIPT\" \"$TMP/multi\" | tail -n 1)\"\nif [[ -z \"$last_line\" ]]; then echo 'FAIL: trailing blank line' >&2; exit 1; fi\n\necho 'ALL PASS'\n"
+ },
+ {
+  "id": "bash_algo_02",
+  "lang": "bash",
+  "category": "algo",
+  "title": "Strict SemVer 2.0.0 sorter and bumper CLI",
+  "fn_name": "semver_cli",
+  "signature": "semver_cli.sh --sort | semver_cli.sh --bump <major|minor|patch> <version>",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Validate, sort, and bump strict semantic versions (MAJOR.MINOR.PATCH[-PRERELEASE]) in pure Bash 5.",
+   "inputs": {
+    "mode": "Either '--sort' (reads newline-separated versions from stdin) or '--bump <major|minor|patch> <version>'."
+   },
+   "outputs": "For '--sort', valid versions sorted ascending by SemVer 2.0.0 precedence one per line; for '--bump', the bumped version on one line; exits 0 on success and non-zero with an error on stderr on invalid input or arguments.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "validating a version string",
+     "act": "accept only MAJOR.MINOR.PATCH optionally followed by -PRERELEASE (no 'v' prefix and no '+build' metadata); MAJOR, MINOR, and PATCH must be non-negative decimal integers without leading zeros (except '0'); PRERELEASE is dot-separated non-empty identifiers of [0-9A-Za-z-]+ where purely numeric identifiers have no leading zeros (except '0')"
+    },
+    {
+     "id": "R2",
+     "cond": "comparing two versions in --sort",
+     "act": "compare MAJOR, MINOR, then PATCH numerically (so 1.10.0 > 1.2.0); when core versions are equal, a version with a prerelease has lower precedence than one without (1.0.0-alpha < 1.0.0)"
+    },
+    {
+     "id": "R3",
+     "cond": "comparing two prereleases on the same core version",
+     "act": "compare dot-separated identifiers left to right: two numeric identifiers compare numerically (alpha.2 < alpha.10), a numeric identifier has lower precedence than a non-numeric identifier (1.0.0-1 < 1.0.0-alpha), two non-numeric identifiers compare in ASCII LC_ALL=C order, and if all shared identifiers are equal the shorter list has lower precedence (1.0.0-alpha < 1.0.0-alpha.1)"
+    },
+    {
+     "id": "R4",
+     "cond": "running --sort on stdin",
+     "act": "ignore blank lines; validate every non-empty line before emitting output; if any line is invalid semver, print nothing to stdout, write an error to stderr, and exit non-zero"
+    },
+    {
+     "id": "R5",
+     "cond": "running --bump <part> <version>",
+     "act": "validate <version> and always strip any prerelease suffix: 'major' yields (MAJOR+1).0.0, 'minor' yields MAJOR.(MINOR+1).0, and 'patch' yields MAJOR.MINOR.(PATCH+1)"
+    },
+    {
+     "id": "R6",
+     "cond": "unknown flags, wrong argument count, or invalid bump part",
+     "act": "write an error message to stderr and exit non-zero"
+    }
+   ],
+   "invariants": [
+    "Script runs under bash 5 with 'set -euo pipefail' and LC_ALL=C.",
+    "Duplicate valid versions in --sort are all preserved in output."
+   ],
+   "edge_cases": [
+    "Empty stdin or only blank lines in --sort produces empty stdout and exits 0.",
+    "Leading zeros like '01.0.0' or '1.0.0-01' are rejected, while alphanumeric prerelease '1.0.0-0a' is valid.",
+    "Very large numeric components (e.g. 1.100.0 vs 1.20.0) compare numerically, not lexicographically.",
+    "Bumping a prerelease like '--bump patch 1.2.3-rc.1' produces '1.2.4'."
+   ],
+   "anti_patterns": [
+    "Using GNU sort -V (which gets SemVer prerelease precedence wrong)",
+    "Using external scripting languages (python, node, perl, ruby)",
+    "Using eval or unquoted expansions"
+   ],
+   "forbidden": [
+    "Using GNU sort -V (which gets SemVer prerelease precedence wrong)",
+    "Using external scripting languages (python, node, perl, ruby)",
+    "Using eval or unquoted expansions"
+   ],
+   "complexity": "O(N log N) comparisons for --sort and O(1) for --bump.",
+   "examples": [
+    {
+     "in": "printf '1.10.0\\n1.2.0\\n1.0.0\\n1.0.0-alpha.10\\n1.0.0-alpha.2\\n1.0.0-alpha\\n' | semver_cli.sh --sort",
+     "out": "1.0.0-alpha\\n1.0.0-alpha.2\\n1.0.0-alpha.10\\n1.0.0\\n1.2.0\\n1.10.0"
+    },
+    {
+     "in": "semver_cli.sh --bump minor 1.2.3-rc.1",
+     "out": "1.3.0"
+    }
+   ]
+  },
+  "english_prose": "Please write a standalone Bash 5 script (`semver_cli.sh --sort | semver_cli.sh --bump <major|minor|patch> <version>`) starting with `#!/usr/bin/env bash` and `set -euo pipefail` that validates, sorts, and bumps strict semantic versions (`MAJOR.MINOR.PATCH[-PRERELEASE]`) under `LC_ALL=C`. A valid version string must be `MAJOR.MINOR.PATCH` optionally followed by `-PRERELEASE`, with no `v` prefix and no `+build` metadata. `MAJOR`, `MINOR`, and `PATCH` must be non-negative decimal integers with no leading zeros (except `0`). `PRERELEASE` consists of dot-separated non-empty identifiers matching `[0-9A-Za-z-]+`, where purely numeric identifiers must not have leading zeros (except `0`), whereas alphanumeric identifiers such as `0a` in `1.0.0-0a` are valid. Leading zeros like `01.0.0` or `1.0.0-01` must be rejected.\n\nIn `--sort` mode, read newline-separated versions from stdin, ignoring blank lines. Validate every non-empty line before emitting any output; if any line is invalid, print nothing to stdout, write an error to stderr, and exit non-zero. Empty stdin or only blank lines produces empty stdout and exits 0. Duplicate valid versions must all be preserved. Sort ascending according to SemVer 2.0.0 precedence: compare `MAJOR`, `MINOR`, then `PATCH` numerically (so `1.10.0 > 1.2.0` and `1.100.0 > 1.20.0`). When core versions are equal, a version with a prerelease has lower precedence than one without (`1.0.0-alpha < 1.0.0`). When comparing two prereleases on the same core version, compare dot-separated identifiers left to right: two numeric identifiers compare numerically (`alpha.2 < alpha.10`), a numeric identifier has lower precedence than a non-numeric identifier (`1.0.0-1 < 1.0.0-alpha`), two non-numeric identifiers compare in ASCII `LC_ALL=C` order, and if all shared identifiers are equal the shorter identifier list has lower precedence (`1.0.0-alpha < 1.0.0-alpha.1`).\n\nIn `--bump <major|minor|patch> <version>` mode, validate `<version>` and always strip any prerelease suffix: `major` yields `(MAJOR+1).0.0`, `minor` yields `MAJOR.(MINOR+1).0`, and `patch` yields `MAJOR.MINOR.(PATCH+1)` (so `--bump patch 1.2.3-rc.1` prints `1.2.4`). Unknown flags, wrong argument counts, or an invalid bump part must write an error to stderr and exit non-zero. Complexity should be O(N log N) comparisons for `--sort` and O(1) for `--bump`. Do not use GNU `sort -V` (which does not follow SemVer prerelease precedence), do not use external scripting languages (`python`, `node`, `perl`, `ruby`), and do not use `eval` or unquoted expansions.\n\nFor example, piping `1.10.0\\n1.2.0\\n1.0.0\\n1.0.0-alpha.10\\n1.0.0-alpha.2\\n1.0.0-alpha\\n` to `semver_cli.sh --sort` prints `1.0.0-alpha`, `1.0.0-alpha.2`, `1.0.0-alpha.10`, `1.0.0`, `1.2.0`, `1.10.0` (one per line), and `semver_cli.sh --bump minor 1.2.3-rc.1` prints `1.3.0`.\n\nReply with the complete standalone Bash script only (starting with `#!/usr/bin/env bash` and `set -euo pipefail`, no test code).",
+  "reference_solution": "#!/usr/bin/env bash\nset -euo pipefail\nexport LC_ALL=C\n\nis_valid_semver() {\n    local v=\"$1\"\n    local core pre\n    if [[ \"$v\" == *+* ]]; then\n        return 1\n    fi\n    if [[ \"$v\" == *-* ]]; then\n        core=\"${v%%-*}\"\n        pre=\"${v#*-}\"\n        [[ -n \"$pre\" ]] || return 1\n    else\n        core=\"$v\"\n        pre=\"\"\n    fi\n    if [[ ! \"$core\" =~ ^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$ ]]; then\n        return 1\n    fi\n    if [[ -n \"$pre\" ]]; then\n        local IFS='.'\n        local -a parts=()\n        # Reject leading/trailing dot or empty segments\n        if [[ \"$pre\" == .* || \"$pre\" == *. || \"$pre\" == *..* ]]; then\n            return 1\n        fi\n        read -r -a parts <<< \"$pre\"\n        local p\n        for p in \"${parts[@]}\"; do\n            [[ -n \"$p\" ]] || return 1\n            if [[ \"$p\" =~ ^[0-9]+$ ]]; then\n                [[ \"$p\" =~ ^(0|[1-9][0-9]*)$ ]] || return 1\n            elif [[ ! \"$p\" =~ ^[0-9A-Za-z-]+$ ]]; then\n                return 1\n            fi\n        done\n    fi\n    return 0\n}\n\n# Sets CMP_RES to -1, 0, or 1\ncmp_uint() {\n    local a=\"$1\" b=\"$2\"\n    if (( ${#a} < ${#b} )); then CMP_RES=-1; return; fi\n    if (( ${#a} > ${#b} )); then CMP_RES=1; return; fi\n    if [[ \"$a\" < \"$b\" ]]; then CMP_RES=-1\n    elif [[ \"$a\" > \"$b\" ]]; then CMP_RES=1\n    else CMP_RES=0\n    fi\n}\n\ncmp_semver() {\n    local a=\"$1\" b=\"$2\"\n    local ca=\"${a%%-*}\" cb=\"${b%%-*}\"\n    local pa=\"\" pb=\"\"\n    [[ \"$a\" == *-* ]] && pa=\"${a#*-}\"\n    [[ \"$b\" == *-* ]] && pb=\"${b#*-}\"\n\n    local IFS='.'\n    local -a ma=() mb=()\n    read -r -a ma <<< \"$ca\"\n    read -r -a mb <<< \"$cb\"\n    local i\n    for i in 0 1 2; do\n        cmp_uint \"${ma[$i]}\" \"${mb[$i]}\"\n        if (( CMP_RES != 0 )); then return; fi\n    done\n\n    if [[ -z \"$pa\" && -z \"$pb\" ]]; then CMP_RES=0; return; fi\n    if [[ -n \"$pa\" && -z \"$pb\" ]]; then CMP_RES=-1; return; fi\n    if [[ -z \"$pa\" && -n \"$pb\" ]]; then CMP_RES=1; return; fi\n\n    local -a ida=() idb=()\n    read -r -a ida <<< \"$pa\"\n    read -r -a idb <<< \"$pb\"\n    local na=${#ida[@]} nb=${#idb[@]}\n    local min=$(( na < nb ? na : nb ))\n    for (( i = 0; i < min; i++ )); do\n        local xa=\"${ida[$i]}\" xb=\"${idb[$i]}\"\n        local num_a=0 num_b=0\n        [[ \"$xa\" =~ ^[0-9]+$ ]] && num_a=1\n        [[ \"$xb\" =~ ^[0-9]+$ ]] && num_b=1\n        if (( num_a && num_b )); then\n            cmp_uint \"$xa\" \"$xb\"\n            if (( CMP_RES != 0 )); then return; fi\n        elif (( num_a && !num_b )); then\n            CMP_RES=-1; return\n        elif (( !num_a && num_b )); then\n            CMP_RES=1; return\n        else\n            if [[ \"$xa\" < \"$xb\" ]]; then CMP_RES=-1; return\n            elif [[ \"$xa\" > \"$xb\" ]]; then CMP_RES=1; return\n            fi\n        fi\n    done\n    if (( na < nb )); then CMP_RES=-1\n    elif (( na > nb )); then CMP_RES=1\n    else CMP_RES=0\n    fi\n}\n\n# Bottom-up iterative merge sort over global array VERS\nmerge_sort() {\n    local n=${#VERS[@]}\n    if (( n <= 1 )); then return; fi\n    local -a aux=()\n    local width=1\n    while (( width < n )); do\n        local left=0\n        while (( left < n )); do\n            local mid=$(( left + width ))\n            local right=$(( left + 2 * width ))\n            (( mid > n )) && mid=$n\n            (( right > n )) && right=$n\n            local i=$left j=$mid k=$left\n            while (( i < mid && j < right )); do\n                cmp_semver \"${VERS[$i]}\" \"${VERS[$j]}\"\n                if (( CMP_RES <= 0 )); then\n                    aux[$k]=\"${VERS[$i]}\"\n                    i=$(( i + 1 ))\n                else\n                    aux[$k]=\"${VERS[$j]}\"\n                    j=$(( j + 1 ))\n                fi\n                k=$(( k + 1 ))\n            done\n            while (( i < mid )); do\n                aux[$k]=\"${VERS[$i]}\"\n                i=$(( i + 1 ))\n                k=$(( k + 1 ))\n            done\n            while (( j < right )); do\n                aux[$k]=\"${VERS[$j]}\"\n                j=$(( j + 1 ))\n                k=$(( k + 1 ))\n            done\n            left=$(( left + 2 * width ))\n        done\n        for (( i = 0; i < n; i++ )); do\n            VERS[$i]=\"${aux[$i]}\"\n        done\n        width=$(( width * 2 ))\n    done\n}\n\nif [[ $# -lt 1 ]]; then\n    printf 'Usage: %s --sort | --bump <major|minor|patch> <version>\\n' \"$0\" >&2\n    exit 1\nfi\n\ncase \"$1\" in\n    --sort)\n        if [[ $# -ne 1 ]]; then\n            printf 'Error: --sort takes no extra arguments\\n' >&2\n            exit 1\n        fi\n        declare -a VERS=()\n        while IFS= read -r line || [[ -n \"$line\" ]]; do\n            [[ -z \"$line\" ]] && continue\n            if ! is_valid_semver \"$line\"; then\n                printf 'Error: invalid semver: %s\\n' \"$line\" >&2\n                exit 1\n            fi\n            VERS+=(\"$line\")\n        done\n        if (( ${#VERS[@]} == 0 )); then\n            exit 0\n        fi\n        merge_sort\n        printf '%s\\n' \"${VERS[@]}\"\n        ;;\n    --bump)\n        if [[ $# -ne 3 ]]; then\n            printf 'Error: --bump requires <major|minor|patch> <version>\\n' >&2\n            exit 1\n        fi\n        part=\"$2\"\n        ver=\"$3\"\n        if ! is_valid_semver \"$ver\"; then\n            printf 'Error: invalid semver: %s\\n' \"$ver\" >&2\n            exit 1\n        fi\n        core=\"${ver%%-*}\"\n        IFS='.' read -r maj min pat <<< \"$core\"\n        case \"$part\" in\n            major) printf '%d.0.0\\n' \"$(( maj + 1 ))\" ;;\n            minor) printf '%d.%d.0\\n' \"$maj\" \"$(( min + 1 ))\" ;;\n            patch) printf '%d.%d.%d\\n' \"$maj\" \"$min\" \"$(( pat + 1 ))\" ;;\n            *)\n                printf 'Error: invalid bump part: %s\\n' \"$part\" >&2\n                exit 1\n                ;;\n        esac\n        ;;\n    *)\n        printf 'Error: unknown option: %s\\n' \"$1\" >&2\n        exit 1\n        ;;\nesac\n",
+  "test_code": "#!/usr/bin/env bash\nset -euo pipefail\nSCRIPT=\"$1\"\nTMP=\"$(mktemp -d)\"\ntrap 'rm -rf \"$TMP\"' EXIT\n\nassert_eq() {\n    local name=\"$1\" expected=\"$2\" actual=\"$3\"\n    if [[ \"$expected\" != \"$actual\" ]]; then\n        printf 'FAIL [%s]\\nExpected:\\n%s\\nActual:\\n%s\\n' \"$name\" \"$expected\" \"$actual\" >&2\n        exit 1\n    fi\n}\n\n# 1. SemVer 2.0.0 full precedence ordering\ninput=\"$(printf '1.10.0\\n1.2.0\\n1.0.0\\n1.0.0-alpha.10\\n1.0.0-alpha.2\\n1.0.0-alpha\\n1.0.0-1\\n1.0.0-alpha.beta\\n1.0.0-beta\\n1.0.0-beta.2\\n1.0.0-beta.11\\n1.0.0-rc.1\\n0.9.9\\n')\"\nexpected=\"$(printf '0.9.9\\n1.0.0-1\\n1.0.0-alpha\\n1.0.0-alpha.2\\n1.0.0-alpha.10\\n1.0.0-alpha.beta\\n1.0.0-beta\\n1.0.0-beta.2\\n1.0.0-beta.11\\n1.0.0-rc.1\\n1.0.0\\n1.2.0\\n1.10.0')\"\nactual=\"$(printf '%s\\n' \"$input\" | bash \"$SCRIPT\" --sort)\"\nassert_eq 'full_sort' \"$expected\" \"$actual\"\n\n# 2. Alphanumeric prerelease starting with 0 is valid; duplicates preserved; blank lines ignored\nactual=\"$(printf '\\n1.0.0-0a\\n1.0.0-1\\n1.0.0-0a\\n\\n' | bash \"$SCRIPT\" --sort)\"\nexpected=\"$(printf '1.0.0-1\\n1.0.0-0a\\n1.0.0-0a')\"\nassert_eq 'alnum_and_dups' \"$expected\" \"$actual\"\n\n# 3. Empty stdin -> empty stdout, exit 0\nactual=\"$(printf '' | bash \"$SCRIPT\" --sort)\"\nassert_eq 'empty_sort' '' \"$actual\"\n\n# 4. Bump major, minor, patch (with and without prerelease)\nassert_eq 'bump_major' '2.0.0' \"$(bash \"$SCRIPT\" --bump major 1.2.3)\"\nassert_eq 'bump_minor' '1.3.0' \"$(bash \"$SCRIPT\" --bump minor 1.2.3-rc.1)\"\nassert_eq 'bump_patch' '1.2.4' \"$(bash \"$SCRIPT\" --bump patch 1.2.3-alpha.1)\"\nassert_eq 'bump_zero' '0.0.1' \"$(bash \"$SCRIPT\" --bump patch 0.0.0)\"\n\n# 5. Invalid versions rejected in --bump and --sort (with no stdout on --sort failure)\nfor bad in 'v1.0.0' '01.0.0' '1.02.0' '1.2' '1.2.3-' '1.2.3-01' '1.2.3-a..b' '1.2.3+meta'; do\n    if bash \"$SCRIPT\" --bump patch \"$bad\" >/dev/null 2>&1; then\n        printf 'FAIL: should reject bump %s\\n' \"$bad\" >&2; exit 1\n    fi\ndone\nif out=\"$(printf '1.0.0\\n1.02.0\\n2.0.0\\n' | bash \"$SCRIPT\" --sort 2>/dev/null)\"; then\n    echo 'FAIL: invalid line in --sort should fail' >&2; exit 1\nfi\nassert_eq 'no_stdout_on_err' '' \"$out\"\n\n# 6. Bad flags / parts rejected\nif bash \"$SCRIPT\" --bump micro 1.0.0 >/dev/null 2>&1; then echo 'FAIL: bad part' >&2; exit 1; fi\nif bash \"$SCRIPT\" --unknown >/dev/null 2>&1; then echo 'FAIL: bad flag' >&2; exit 1; fi\n\necho 'ALL PASS'\n"
+ },
+ {
+  "id": "bash_bugfix_01",
+  "lang": "bash",
+  "category": "bugfix",
+  "title": "Fix strict pipefail TSV log aggregator",
+  "fn_name": "aggregate_tsv",
+  "signature": "aggregate_tsv.sh [--level <LEVEL>] <tsv_file>",
+  "starter_code": "#!/usr/bin/env bash\nset -euo pipefail\n\n# Version 1 TSV log aggregator (buggy)\n# Expected columns: timestamp<TAB>level<TAB>service<TAB>latency_ms\nLEVEL=\"\"\nif [[ \"${1:-}\" == \"--level\" ]]; then\n    LEVEL=\"${2:-}\"\n    shift 2\nfi\n\nFILE=${1:-}\nif [[ -z $FILE || ! -f $FILE ]]; then\n    echo \"Missing file\" >&2\n    exit 1\nfi\n\ndeclare -A svc_count=()\ndeclare -A svc_sum=()\ndeclare -A svc_max=()\ntotal_count=0\ntotal_sum=0\ntotal_max=0\n\nfilter_cmd() {\n    if [[ -n \"$LEVEL\" ]]; then\n        grep \"$LEVEL\" $FILE\n    else\n        cat $FILE\n    fi\n}\n\nfilter_cmd | while read ts lvl svc ms; do\n    [[ -z \"$ts\" || \"$ts\" == \\#* ]] && continue\n    (( svc_count[$svc]++ ))\n    svc_sum[$svc]=$(( ${svc_sum[$svc]:-0} + ms ))\n    if (( ms > ${svc_max[$svc]:-0} )); then\n        svc_max[$svc]=$ms\n    fi\n    (( total_count++ ))\n    total_sum=$(( total_sum + ms ))\n    if (( ms > total_max )); then\n        total_max=$ms\n    fi\ndone\n\nfor s in \"${!svc_count[@]}\"; do\n    printf '%s\\t%d\\t%d\\t%d\\n' \"$s\" \"${svc_count[$s]}\" \"${svc_sum[$s]}\" \"${svc_max[$s]}\"\ndone | sort\nprintf 'TOTAL\\t%d\\t%d\\t%d\\n' \"$total_count\" \"$total_sum\" \"$total_max\"\n",
+  "canonical": {
+   "goal": "Fix a set -euo pipefail Bash TSV log aggregator so it handles spaces in file paths and service names, zero-match filtering without pipefail crashes, exact level matching, and subshell-free variable updates.",
+   "inputs": {
+    "options": "Optional '--level <LEVEL>' flag to filter rows where column 2 equals <LEVEL> exactly (case-sensitive).",
+    "tsv_file": "Path to a tab-separated log file with 4 columns: timestamp<TAB>level<TAB>service<TAB>latency_ms. Blank lines and lines starting with '#' are ignored."
+   },
+   "outputs": "Tab-separated summary lines '<service>\\t<count>\\t<sum_ms>\\t<max_ms>' sorted by service ascending under LC_ALL=C, followed by 'TOTAL\\t<total_count>\\t<total_sum_ms>\\t<overall_max_ms>'.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "parsing arguments",
+     "act": "accept optional '--level <LEVEL>' followed by exactly one <tsv_file>; if arguments are invalid, '--level' lacks a value, or <tsv_file> does not exist or is unreadable, print an error to stderr and exit non-zero"
+    },
+    {
+     "id": "R2",
+     "cond": "reading lines from <tsv_file>",
+     "act": "read directly via input redirection (not a pipeline into 'while read') using IFS=$'\\t' and 'read -r' so associative arrays persist after the loop, spaces inside service names are preserved, and backslashes are not mangled"
+    },
+    {
+     "id": "R3",
+     "cond": "skipping non-data rows and filtering by level",
+     "act": "skip blank lines and lines starting with '#'; when '--level <LEVEL>' is specified, keep only rows whose column 2 equals <LEVEL> exactly (do not use substring grep, and do not fail under pipefail when 0 rows match)"
+    },
+    {
+     "id": "R4",
+     "cond": "accumulating counts, sums, and maxima",
+     "act": "update per-service and overall count, sum_ms, and max_ms using safe arithmetic that never exits 1 under 'set -e' when incrementing from 0"
+    },
+    {
+     "id": "R5",
+     "cond": "emitting sorted summary and footer",
+     "act": "print one line '<service>\\t<count>\\t<sum_ms>\\t<max_ms>' per matched service sorted by service ascending under LC_ALL=C, followed by 'TOTAL\\t<total_count>\\t<total_sum_ms>\\t<overall_max_ms>'; if 0 rows match, print only 'TOTAL\\t0\\t0\\t0' and exit 0"
+    }
+   ],
+   "invariants": [
+    "Script runs under bash 5 with 'set -euo pipefail' and LC_ALL=C.",
+    "All path and key expansions are properly double-quoted so spaces and glob characters (e.g. '*') never expand."
+   ],
+   "edge_cases": [
+    "File path containing spaces (e.g. '/tmp/my logs/app.tsv').",
+    "Service name containing spaces, glob characters, or backslashes (e.g. 'auth service', 'api*v2', 'svc\\\\1').",
+    "A '--level' value that matches 0 rows exits 0 and prints only 'TOTAL\\t0\\t0\\t0'.",
+    "A row whose service name contains the string 'ERROR' while its level is 'INFO' must NOT match '--level ERROR'.",
+    "Empty file or comment-only file exits 0 and prints only 'TOTAL\\t0\\t0\\t0'.",
+    "Latency value of 0 ms is counted properly."
+   ],
+   "anti_patterns": [
+    "Piping into 'while read' (loses loop variable mutations in a subshell)",
+    "Unquoted $FILE or $svc expansions (causes word splitting and globbing)",
+    "Using 'grep' without guarding exit code 1 under 'set -euo pipefail'",
+    "Using post-increment '(( var++ ))' from 0 under 'set -e'"
+   ],
+   "forbidden": [
+    "Piping into 'while read' (loses loop variable mutations in a subshell)",
+    "Unquoted $FILE or $svc expansions (causes word splitting and globbing)",
+    "Using 'grep' without guarding exit code 1 under 'set -euo pipefail'",
+    "Using post-increment '(( var++ ))' from 0 under 'set -e'"
+   ],
+   "complexity": "O(N + S log S) time for N rows and S distinct services.",
+   "examples": [
+    {
+     "in": "aggregate_tsv.sh --level ERROR sample.tsv (with rows: 't1\\tERROR\\tauth service\\t50' and 't2\\tINFO\\tERROR-worker\\t99')",
+     "out": "auth service\\t1\\t50\\t50\\nTOTAL\\t1\\t50\\t50"
+    },
+    {
+     "in": "aggregate_tsv.sh --level FATAL sample.tsv (0 matches)",
+     "out": "TOTAL\\t0\\t0\\t0"
+    }
+   ]
+  },
+  "english_prose": "Our `set -euo pipefail` Bash TSV log aggregator (`aggregate_tsv.sh [--level <LEVEL>] <tsv_file>`) has several shell bugs; please return a corrected, complete standalone Bash 5 script. It accepts an optional `--level <LEVEL>` flag followed by exactly one `<tsv_file>` path. If arguments are invalid, `--level` lacks a value, or `<tsv_file>` does not exist or is unreadable, print an error to stderr and exit non-zero.\n\nThe input file is tab-separated with 4 columns: `timestamp<TAB>level<TAB>service<TAB>latency_ms`. Blank lines and lines starting with `#` are skipped. Read lines directly via input redirection (never piping into `while read`, which loses loop variable updates in a subshell) using `IFS=$'\\t'` and `read -r` so spaces inside service names (like `auth service`), glob characters (like `api*v2`), and backslashes (like `svc\\1`) are preserved verbatim without word splitting or globbing. Also double-quote all file path expansions so paths containing spaces (like `/tmp/my logs/app.tsv`) work safely.\n\nWhen `--level <LEVEL>` is provided, keep only rows whose column 2 equals `<LEVEL>` exactly (case-sensitive); do not use substring `grep` (a row with level `INFO` and service `ERROR-worker` must NOT match `--level ERROR`), and never crash under `pipefail` when 0 rows match. Accumulate per-service and overall `count`, `sum_ms`, and `max_ms` (counting 0 ms latencies properly) using safe arithmetic that never exits 1 under `set -e` when incrementing from 0 (avoid `(( var++ ))` from 0).\n\nUnder `LC_ALL=C`, output one tab-separated line `<service>\\t<count>\\t<sum_ms>\\t<max_ms>` per matched service sorted by service ascending, followed by `TOTAL\\t<total_count>\\t<total_sum_ms>\\t<overall_max_ms>`. If 0 rows match (including an empty or comment-only file, or a `--level` with no matches), print only `TOTAL\\t0\\t0\\t0` and exit 0. Complexity should be O(N + S log S) for N rows and S distinct services.\n\nFor example, given `sample.tsv` with rows `t1\\tERROR\\tauth service\\t50` and `t2\\tINFO\\tERROR-worker\\t99`, running `aggregate_tsv.sh --level ERROR sample.tsv` prints `auth service\\t1\\t50\\t50` and `TOTAL\\t1\\t50\\t50`, while `aggregate_tsv.sh --level FATAL sample.tsv` prints `TOTAL\\t0\\t0\\t0` and exits 0.\n\nHere is the current buggy code:\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\n\n# Version 1 TSV log aggregator (buggy)\n# Expected columns: timestamp<TAB>level<TAB>service<TAB>latency_ms\nLEVEL=\"\"\nif [[ \"${1:-}\" == \"--level\" ]]; then\n    LEVEL=\"${2:-}\"\n    shift 2\nfi\n\nFILE=${1:-}\nif [[ -z $FILE || ! -f $FILE ]]; then\n    echo \"Missing file\" >&2\n    exit 1\nfi\n\ndeclare -A svc_count=()\ndeclare -A svc_sum=()\ndeclare -A svc_max=()\ntotal_count=0\ntotal_sum=0\ntotal_max=0\n\nfilter_cmd() {\n    if [[ -n \"$LEVEL\" ]]; then\n        grep \"$LEVEL\" $FILE\n    else\n        cat $FILE\n    fi\n}\n\nfilter_cmd | while read ts lvl svc ms; do\n    [[ -z \"$ts\" || \"$ts\" == \\#* ]] && continue\n    (( svc_count[$svc]++ ))\n    svc_sum[$svc]=$(( ${svc_sum[$svc]:-0} + ms ))\n    if (( ms > ${svc_max[$svc]:-0} )); then\n        svc_max[$svc]=$ms\n    fi\n    (( total_count++ ))\n    total_sum=$(( total_sum + ms ))\n    if (( ms > total_max )); then\n        total_max=$ms\n    fi\ndone\n\nfor s in \"${!svc_count[@]}\"; do\n    printf '%s\\t%d\\t%d\\t%d\\n' \"$s\" \"${svc_count[$s]}\" \"${svc_sum[$s]}\" \"${svc_max[$s]}\"\ndone | sort\nprintf 'TOTAL\\t%d\\t%d\\t%d\\n' \"$total_count\" \"$total_sum\" \"$total_max\"\n```\n\nReply with the complete standalone Bash script only (starting with `#!/usr/bin/env bash` and `set -euo pipefail`, no test code).",
+  "reference_solution": "#!/usr/bin/env bash\nset -euo pipefail\nexport LC_ALL=C\n\nhas_level=0\nlevel_filter=\"\"\nwhile [[ $# -gt 0 ]]; do\n    case \"$1\" in\n        --level)\n            if [[ $# -lt 2 ]]; then\n                printf 'Error: --level requires a value\\n' >&2\n                exit 1\n            fi\n            has_level=1\n            level_filter=\"$2\"\n            shift 2\n            ;;\n        --*)\n            printf 'Error: unknown option: %s\\n' \"$1\" >&2\n            exit 1\n            ;;\n        *)\n            break\n            ;;\n    esac\ndone\n\nif [[ $# -ne 1 ]]; then\n    printf 'Usage: %s [--level <LEVEL>] <tsv_file>\\n' \"$0\" >&2\n    exit 1\nfi\n\nfile=\"$1\"\nif [[ ! -f \"$file\" || ! -r \"$file\" ]]; then\n    printf 'Error: unreadable file: %s\\n' \"$file\" >&2\n    exit 1\nfi\n\ndeclare -A svc_count=()\ndeclare -A svc_sum=()\ndeclare -A svc_max=()\ntotal_count=0\ntotal_sum=0\ntotal_max=0\n\nwhile IFS=$'\\t' read -r ts lvl svc ms || [[ -n \"$ts\" ]]; do\n    if [[ -z \"$ts\" && -z \"$lvl\" && -z \"$svc\" && -z \"$ms\" ]]; then\n        continue\n    fi\n    if [[ \"$ts\" == \\#* ]]; then\n        continue\n    fi\n    if [[ \"$has_level\" -eq 1 && \"$lvl\" != \"$level_filter\" ]]; then\n        continue\n    fi\n    svc_count[\"$svc\"]=$(( ${svc_count[\"$svc\"]:-0} + 1 ))\n    svc_sum[\"$svc\"]=$(( ${svc_sum[\"$svc\"]:-0} + ms ))\n    if [[ -z \"${svc_max[\"$svc\"]:-}\" ]] || (( ms > svc_max[\"$svc\"] )); then\n        svc_max[\"$svc\"]=\"$ms\"\n    fi\n    total_count=$(( total_count + 1 ))\n    total_sum=$(( total_sum + ms ))\n    if (( total_count == 1 || ms > total_max )); then\n        total_max=\"$ms\"\n    fi\ndone < \"$file\"\n\nif (( ${#svc_count[@]} > 0 )); then\n    while IFS= read -r -d '' s; do\n        printf '%s\\t%d\\t%d\\t%d\\n' \"$s\" \"${svc_count[\"$s\"]}\" \"${svc_sum[\"$s\"]}\" \"${svc_max[\"$s\"]}\"\n    done < <(printf '%s\\0' \"${!svc_count[@]}\" | LC_ALL=C sort -z)\nfi\nprintf 'TOTAL\\t%d\\t%d\\t%d\\n' \"$total_count\" \"$total_sum\" \"$total_max\"\n",
+  "test_code": "#!/usr/bin/env bash\nset -euo pipefail\nSCRIPT=\"$1\"\nTMP=\"$(mktemp -d)\"\ntrap 'rm -rf \"$TMP\"' EXIT\n\nassert_eq() {\n    local name=\"$1\" expected=\"$2\" actual=\"$3\"\n    if [[ \"$expected\" != \"$actual\" ]]; then\n        printf 'FAIL [%s]\\nExpected:\\n%s\\nActual:\\n%s\\n' \"$name\" \"$expected\" \"$actual\" >&2\n        exit 1\n    fi\n}\n\nmkdir -p \"$TMP/my logs\"\nLOG=\"$TMP/my logs/app.tsv\"\ncat <<'EOF' > \"$LOG\"\n# comment line\n\n2026-01-01T00:00:01Z\tERROR\tauth service\t50\n2026-01-01T00:00:02Z\tINFO\tERROR-worker\t99\n2026-01-01T00:00:03Z\tERROR\tauth service\t120\n2026-01-01T00:00:04Z\tERROR\tapi*v2\t0\n2026-01-01T00:00:05Z\tWARN\tsvc\\1\t30\nEOF\n\n# 1. All rows with spaces, globs, backslashes, and spaced file path\nexpected=\"$(printf 'ERROR-worker\\t1\\t99\\t99\\napi*v2\\t1\\t0\\t0\\nauth service\\t2\\t170\\t120\\nsvc\\\\1\\t1\\t30\\t30\\nTOTAL\\t5\\t299\\t120')\"\nactual=\"$(bash \"$SCRIPT\" \"$LOG\")\"\nassert_eq 'all_rows' \"$expected\" \"$actual\"\n\n# 2. Exact --level ERROR match (must NOT include INFO row with service ERROR-worker)\nexpected=\"$(printf 'api*v2\\t1\\t0\\t0\\nauth service\\t2\\t170\\t120\\nTOTAL\\t3\\t170\\t120')\"\nactual=\"$(bash \"$SCRIPT\" --level ERROR \"$LOG\")\"\nassert_eq 'level_error' \"$expected\" \"$actual\"\n\n# 3. Zero-match --level must exit 0 and print TOTAL 0 0 0\nexpected=\"$(printf 'TOTAL\\t0\\t0\\t0')\"\nactual=\"$(bash \"$SCRIPT\" --level FATAL \"$LOG\")\"\nassert_eq 'zero_match' \"$expected\" \"$actual\"\n\n# 4. Empty / comment-only file exits 0 with TOTAL 0 0 0\nprintf '# only comments\\n\\n' > \"$TMP/empty.tsv\"\nactual=\"$(bash \"$SCRIPT\" \"$TMP/empty.tsv\")\"\nassert_eq 'empty_file' \"$expected\" \"$actual\"\n\n# 5. Missing file or missing --level arg fails non-zero\nif bash \"$SCRIPT\" \"$TMP/nope.tsv\" >/dev/null 2>&1; then echo 'FAIL: missing file' >&2; exit 1; fi\nif bash \"$SCRIPT\" --level >/dev/null 2>&1; then echo 'FAIL: missing level value' >&2; exit 1; fi\nif bash \"$SCRIPT\" --level ERROR >/dev/null 2>&1; then echo 'FAIL: missing file after level' >&2; exit 1; fi\n\n# 6. File without trailing newline\nprintf '2026-01-01T00:00:01Z\\tINFO\\tpay svc\\t42' > \"$TMP/nonl.tsv\"\nexpected=\"$(printf 'pay svc\\t1\\t42\\t42\\nTOTAL\\t1\\t42\\t42')\"\nactual=\"$(bash \"$SCRIPT\" \"$TMP/nonl.tsv\")\"\nassert_eq 'no_trailing_nl' \"$expected\" \"$actual\"\n\necho 'ALL PASS'\n"
+ },
+ {
+  "id": "bash_bugfix_02",
+  "lang": "bash",
+  "category": "bugfix",
+  "title": "Fix atomic locked key=value file updater",
+  "fn_name": "atomic_update",
+  "signature": "atomic_update.sh [--timeout <sec>] <target_file> <key> <value>",
+  "starter_code": "#!/usr/bin/env bash\nset -euo pipefail\n\n# Version 1 atomic key=value updater (buggy)\nTIMEOUT=5\nif [[ \"${1:-}\" == \"--timeout\" ]]; then\n    TIMEOUT=\"${2:-5}\"\n    shift 2\nfi\n\nTARGET=${1:-}\nKEY=${2:-}\nVALUE=${3:-}\nLOCKDIR=\"${TARGET}.lock\"\nTMPFILE=\"/tmp/atomic_update.$$\"\n\n# Bug: trap registered before lock is acquired\ntrap 'rm -rf \"$LOCKDIR\" \"$TMPFILE\"' EXIT\n\nwaited=0\nwhile ! mkdir $LOCKDIR 2>/dev/null; do\n    if (( waited >= TIMEOUT )); then\n        echo \"Lock timeout\" >&2\n        exit 1\n    fi\n    sleep 1\n    waited=$(( waited + 1 ))\ndone\n\nif [[ -f $TARGET ]]; then\n    if grep -q \"^$KEY=\" $TARGET; then\n        sed \"s/^$KEY=.*/$KEY=$VALUE/\" $TARGET > \"$TMPFILE\"\n    else\n        cat $TARGET > \"$TMPFILE\"\n        echo \"$KEY=$VALUE\" >> \"$TMPFILE\"\n    fi\nelse\n    echo \"$KEY=$VALUE\" > \"$TMPFILE\"\nfi\n\nmv \"$TMPFILE\" $TARGET\n",
+  "canonical": {
+   "goal": "Fix an atomic locked key=value file updater so it safely acquires a mkdir lockdir without stealing locks on timeout, creates a same-directory temp file, writes arbitrary literal values without sed/regex hazards, and always cleans up owned resources on exit.",
+   "inputs": {
+    "options": "Optional '--timeout <sec>' (non-negative integer seconds, default 5) specifying max wait time to acquire '<target_file>.lock'.",
+    "target_file": "Path to the key=value config file to update or create (its parent directory must exist).",
+    "key": "Key matching ^[A-Za-z_][A-Za-z0-9_.-]*$.",
+    "value": "Single-line literal value (may contain spaces, '/', '&', '\\', '$', '=', quotes; must not contain newlines)."
+   },
+   "outputs": "Atomically updated <target_file>; exits 0 on success, 2 on lock acquisition timeout, and 1 on validation or I/O errors.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "validating arguments",
+     "act": "require optional '--timeout <non-negative-int>' and exactly 3 positional arguments (<target_file>, <key>, <value>); reject invalid key (must match ^[A-Za-z_][A-Za-z0-9_.-]*$), values containing a newline, or non-existent parent directory with exit 1 and stderr message before touching any lock"
+    },
+    {
+     "id": "R2",
+     "cond": "acquiring the lock directory '<target_file>.lock'",
+     "act": "use atomic 'mkdir -- \"$lockdir\"' with polling until acquired or timeout seconds elapse; if timeout expires without acquiring the lock, write an error to stderr and exit 2 WITHOUT removing the existing lock directory"
+    },
+    {
+     "id": "R3",
+     "cond": "managing EXIT cleanup trap",
+     "act": "clean up the created temporary file (if still present) and remove '$lockdir' ONLY if this process acquired it, on both normal exit and error exit"
+    },
+    {
+     "id": "R4",
+     "cond": "staging the updated file",
+     "act": "create the temporary file in the same directory as <target_file> via mktemp so the final rename is atomic on the same filesystem"
+    },
+    {
+     "id": "R5",
+     "cond": "updating key=value contents",
+     "act": "preserve all non-matching lines in original order verbatim; if one or more lines start with '<key>=', replace the first matching line with '<key>=<value>' verbatim (no sed escaping bugs) and drop any duplicate '<key>=' lines; if absent (or target does not exist yet), append '<key>=<value>'; then atomically rename via 'mv -f -- \"$tmpfile\" \"$target\"'"
+    }
+   ],
+   "invariants": [
+    "Script runs under bash 5 with 'set -euo pipefail'.",
+    "A failed lock attempt never deletes a lockdir owned by another process.",
+    "On completion (success or failure), no temporary file or self-owned lockdir is left behind."
+   ],
+   "edge_cases": [
+    "Pre-existing '<target_file>.lock' with '--timeout 0' exits with status 2 and leaves '<target_file>.lock' intact.",
+    "Value containing '/', '&', '\\1', '$HOME', '=', and spaces (e.g. 'https://a/b?x=1&y=\\1 $HOME') is written literally.",
+    "Target file path containing spaces (e.g. '/tmp/my dir/app.conf').",
+    "Target file does not exist yet (parent dir exists) -> creates file with '<key>=<value>'.",
+    "Target file in a read-only parent directory fails cleanly (exit 1) and leaves no lockdir or temp file behind.",
+    "Key prefix collision: updating 'APP' must NOT overwrite 'APP_ENV=prod'."
+   ],
+   "anti_patterns": [
+    "Registering 'rm -rf \"$LOCKDIR\"' in EXIT trap without gating on lock ownership",
+    "Creating temporary files in /tmp instead of the target file's directory",
+    "Using sed substitution with unescaped user values containing '/', '&', or '\\'"
+   ],
+   "forbidden": [
+    "Registering 'rm -rf \"$LOCKDIR\"' in EXIT trap without gating on lock ownership",
+    "Creating temporary files in /tmp instead of the target file's directory",
+    "Using sed substitution with unescaped user values containing '/', '&', or '\\'"
+   ],
+   "complexity": "O(L) time for a file with L lines.",
+   "examples": [
+    {
+     "in": "atomic_update.sh app.conf URL 'https://x/y?a=1&b=\\1'",
+     "out": "app.conf updated atomically with exact line 'URL=https://x/y?a=1&b=\\1', lockdir removed, exit 0"
+    },
+    {
+     "in": "atomic_update.sh --timeout 0 locked.conf K V (when locked.conf.lock already exists)",
+     "out": "exit 2, stderr error, locked.conf.lock still exists untouched"
+    }
+   ]
+  },
+  "english_prose": "Our atomic locked key=value file updater (`atomic_update.sh [--timeout <sec>] <target_file> <key> <value>`) has critical locking, temp-file, and escaping bugs; please return a corrected, complete standalone Bash 5 script starting with `#!/usr/bin/env bash` and `set -euo pipefail`. It accepts an optional `--timeout <sec>` flag (non-negative integer seconds, default `5`) and exactly 3 positional arguments: `<target_file>`, `<key>`, and `<value>`. Validate arguments before touching any lock: `<key>` must match `^[A-Za-z_][A-Za-z0-9_.-]*$`, `<value>` must be a single line (no embedded newline), `--timeout` must be a non-negative integer, and the parent directory of `<target_file>` must exist; otherwise write an error to stderr and exit 1.\n\nAcquire an atomic lock directory at `<target_file>.lock` using `mkdir -- \"$lockdir\"`, polling until acquired or `<timeout>` seconds elapse. If the timeout expires without acquiring the lock (for example `--timeout 0` when `<target_file>.lock` already exists), write an error to stderr and exit 2 WITHOUT removing the existing lock directory owned by another process. Configure an `EXIT` trap that cleans up any temporary file created by this process and removes `$lockdir` ONLY if this process actually acquired it, on both normal exit and error exit (for example, if writing in a read-only directory fails, no temp file or self-owned lockdir may remain).\n\nCreate the temporary file in the same directory as `<target_file>` using `mktemp` (never in `/tmp`) so the final `mv -f -- \"$tmpfile\" \"$target\"` is an atomic same-filesystem rename, and quote all path expansions so target paths with spaces (such as `/tmp/my dir/app.conf`) work properly. Write lines literally in pure Bash without `sed` substitution hazards: preserve all non-matching lines in original order verbatim (updating `APP` must NOT overwrite `APP_ENV=prod`), replace the first line starting with `<key>=` with `<key>=<value>` literally and drop any duplicate `<key>=` lines, or append `<key>=<value>` if absent (or if `<target_file>` does not exist yet). Values containing `/`, `&`, `\\1`, `$HOME`, `=`, quotes, and spaces (such as `https://a/b?x=1&y=\\1 $HOME`) must be written verbatim. Complexity should be O(L) for a file with L lines.\n\nFor example, `atomic_update.sh app.conf URL 'https://x/y?a=1&b=\\1'` atomically writes `URL=https://x/y?a=1&b=\\1`, removes `app.conf.lock`, and exits 0; running `atomic_update.sh --timeout 0 locked.conf K V` when `locked.conf.lock` already exists prints an error to stderr, leaves `locked.conf.lock` untouched, and exits 2.\n\nHere is the current buggy code:\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\n\n# Version 1 atomic key=value updater (buggy)\nTIMEOUT=5\nif [[ \"${1:-}\" == \"--timeout\" ]]; then\n    TIMEOUT=\"${2:-5}\"\n    shift 2\nfi\n\nTARGET=${1:-}\nKEY=${2:-}\nVALUE=${3:-}\nLOCKDIR=\"${TARGET}.lock\"\nTMPFILE=\"/tmp/atomic_update.$$\"\n\n# Bug: trap registered before lock is acquired\ntrap 'rm -rf \"$LOCKDIR\" \"$TMPFILE\"' EXIT\n\nwaited=0\nwhile ! mkdir $LOCKDIR 2>/dev/null; do\n    if (( waited >= TIMEOUT )); then\n        echo \"Lock timeout\" >&2\n        exit 1\n    fi\n    sleep 1\n    waited=$(( waited + 1 ))\ndone\n\nif [[ -f $TARGET ]]; then\n    if grep -q \"^$KEY=\" $TARGET; then\n        sed \"s/^$KEY=.*/$KEY=$VALUE/\" $TARGET > \"$TMPFILE\"\n    else\n        cat $TARGET > \"$TMPFILE\"\n        echo \"$KEY=$VALUE\" >> \"$TMPFILE\"\n    fi\nelse\n    echo \"$KEY=$VALUE\" > \"$TMPFILE\"\nfi\n\nmv \"$TMPFILE\" $TARGET\n```\n\nReply with the complete standalone Bash script only (starting with `#!/usr/bin/env bash` and `set -euo pipefail`, no test code).",
+  "reference_solution": "#!/usr/bin/env bash\nset -euo pipefail\n\ntimeout=5\nwhile [[ $# -gt 0 ]]; do\n    case \"$1\" in\n        --timeout)\n            if [[ $# -lt 2 || ! \"$2\" =~ ^[0-9]+$ ]]; then\n                printf 'Error: --timeout requires a non-negative integer\\n' >&2\n                exit 1\n            fi\n            timeout=\"$2\"\n            shift 2\n            ;;\n        --*)\n            printf 'Error: unknown option: %s\\n' \"$1\" >&2\n            exit 1\n            ;;\n        *)\n            break\n            ;;\n    esac\ndone\n\nif [[ $# -ne 3 ]]; then\n    printf 'Usage: %s [--timeout <sec>] <target_file> <key> <value>\\n' \"$0\" >&2\n    exit 1\nfi\n\ntarget=\"$1\"\nkey=\"$2\"\nvalue=\"$3\"\n\nif [[ ! \"$key\" =~ ^[A-Za-z_][A-Za-z0-9_.-]*$ ]]; then\n    printf 'Error: invalid key: %s\\n' \"$key\" >&2\n    exit 1\nfi\n\nif [[ \"$value\" == *$'\\n'* ]]; then\n    printf 'Error: value must not contain newlines\\n' >&2\n    exit 1\nfi\n\ndir=\"$(dirname -- \"$target\")\"\nif [[ ! -d \"$dir\" ]]; then\n    printf 'Error: parent directory does not exist: %s\\n' \"$dir\" >&2\n    exit 1\nfi\n\nlockdir=\"${target}.lock\"\nacquired=0\ntmpfile=\"\"\n\ncleanup() {\n    if [[ -n \"$tmpfile\" && -e \"$tmpfile\" ]]; then\n        rm -f -- \"$tmpfile\"\n    fi\n    if [[ \"$acquired\" -eq 1 ]]; then\n        rmdir -- \"$lockdir\" 2>/dev/null || rm -rf -- \"$lockdir\"\n    fi\n}\ntrap cleanup EXIT\n\nstart_ms=\"$(date +%s%3N)\"\ndeadline_ms=$(( start_ms + timeout * 1000 ))\n\nwhile true; do\n    if mkdir -- \"$lockdir\" 2>/dev/null; then\n        acquired=1\n        break\n    fi\n    if [[ ! -e \"$lockdir\" ]]; then\n        # Parent dir likely not writable\n        printf 'Error: cannot create lock directory: %s\\n' \"$lockdir\" >&2\n        exit 1\n    fi\n    now_ms=\"$(date +%s%3N)\"\n    if (( now_ms >= deadline_ms )); then\n        printf 'Error: timed out waiting for lock: %s\\n' \"$lockdir\" >&2\n        exit 2\n    fi\n    sleep 0.05\ndone\n\ntmpfile=\"$(mktemp \"${dir}/.atomic_update.XXXXXX\")\"\nfound=0\nif [[ -f \"$target\" ]]; then\n    while IFS= read -r line || [[ -n \"$line\" ]]; do\n        if [[ \"$line\" == \"${key}=\"* ]]; then\n            if [[ \"$found\" -eq 0 ]]; then\n                printf '%s=%s\\n' \"$key\" \"$value\"\n                found=1\n            fi\n        else\n            printf '%s\\n' \"$line\"\n        fi\n    done < \"$target\" > \"$tmpfile\"\nfi\n\nif [[ \"$found\" -eq 0 ]]; then\n    printf '%s=%s\\n' \"$key\" \"$value\" >> \"$tmpfile\"\nfi\n\nmv -f -- \"$tmpfile\" \"$target\"\ntmpfile=\"\"\n",
+  "test_code": "#!/usr/bin/env bash\nset -euo pipefail\nSCRIPT=\"$1\"\nTMP=\"$(mktemp -d)\"\ntrap 'chmod -R u+w \"$TMP\" 2>/dev/null || true; rm -rf \"$TMP\"' EXIT\n\nassert_eq() {\n    local name=\"$1\" expected=\"$2\" actual=\"$3\"\n    if [[ \"$expected\" != \"$actual\" ]]; then\n        printf 'FAIL [%s]\\nExpected:\\n%s\\nActual:\\n%s\\n' \"$name\" \"$expected\" \"$actual\" >&2\n        exit 1\n    fi\n}\n\n# 1. Create new file in path with spaces and special chars in value\nmkdir -p \"$TMP/my dir\"\nCFG=\"$TMP/my dir/app.conf\"\nbash \"$SCRIPT\" \"$CFG\" URL 'https://a/b?x=1&y=\\1 $HOME'\nassert_eq 'create_literal' 'URL=https://a/b?x=1&y=\\1 $HOME' \"$(cat \"$CFG\")\"\n[[ ! -e \"${CFG}.lock\" ]] || { echo 'FAIL: lockdir left behind' >&2; exit 1; }\n\n# 2. Key prefix safety (APP vs APP_ENV) and update in-place preserving order\nprintf 'APP_ENV=prod\\nAPP=old\\nTAIL=1\\n' > \"$CFG\"\nbash \"$SCRIPT\" \"$CFG\" APP 'new/val&\\2'\nexpected=\"$(printf 'APP_ENV=prod\\nAPP=new/val&\\\\2\\nTAIL=1')\"\nassert_eq 'update_prefix' \"$expected\" \"$(cat \"$CFG\")\"\n\n# 3. Append missing key\nbash \"$SCRIPT\" \"$CFG\" NEW_KEY 'hello world'\nexpected=\"$(printf 'APP_ENV=prod\\nAPP=new/val&\\\\2\\nTAIL=1\\nNEW_KEY=hello world')\"\nassert_eq 'append_key' \"$expected\" \"$(cat \"$CFG\")\"\n\n# 4. Lock contention: --timeout 0 exits 2 AND MUST NOT remove existing lockdir!\nmkdir \"${CFG}.lock\"\nrc=0\nbash \"$SCRIPT\" --timeout 0 \"$CFG\" APP blocked >/dev/null 2>&1 || rc=$?\nassert_eq 'timeout_exit_code' '2' \"$rc\"\n[[ -d \"${CFG}.lock\" ]] || { echo 'FAIL: stole/deleted another process lockdir!' >&2; exit 1; }\nrmdir \"${CFG}.lock\"\n\n# 5. Concurrent lock release succeeds within timeout\nmkdir \"${CFG}.lock\"\n( sleep 0.2; rmdir \"${CFG}.lock\" ) &\nholder=$!\nbash \"$SCRIPT\" --timeout 3 \"$CFG\" APP after_wait\nwait \"$holder\"\ngrep -qx 'APP=after_wait' \"$CFG\" || { echo 'FAIL: wait update missing' >&2; exit 1; }\n[[ ! -e \"${CFG}.lock\" ]] || { echo 'FAIL: lockdir not cleaned after wait' >&2; exit 1; }\n\n# 6. No leftover temp files in target directory\nextra=\"$(find \"$TMP/my dir\" -mindepth 1 ! -name 'app.conf')\"\nassert_eq 'no_leftovers' '' \"$extra\"\n\n# 7. Invalid key and missing parent dir exit 1 without creating lock\nif bash \"$SCRIPT\" \"$CFG\" 'bad=key' val >/dev/null 2>&1; then echo 'FAIL: bad key' >&2; exit 1; fi\nif bash \"$SCRIPT\" \"$TMP/no_such_dir/f.conf\" K V >/dev/null 2>&1; then echo 'FAIL: missing parent' >&2; exit 1; fi\n[[ ! -e \"${CFG}.lock\" ]] || { echo 'FAIL: lock created on bad key' >&2; exit 1; }\n\n# 8. Duplicate keys deduplicated on update\nprintf 'K=1\\nOTHER=x\\nK=2\\n' > \"$TMP/dup.conf\"\nbash \"$SCRIPT\" \"$TMP/dup.conf\" K 99\nassert_eq 'dedup_keys' \"$(printf 'K=99\\nOTHER=x')\" \"$(cat \"$TMP/dup.conf\")\"\n\necho 'ALL PASS'\n"
+ },
+ {
+  "id": "bash_refactor_01",
+  "lang": "bash",
+  "category": "refactor",
+  "title": "Refactor unsafe eval template expander to strict safe parser",
+  "fn_name": "expand_template",
+  "signature": "expand_template.sh <env_file> <template_file>",
+  "starter_code": "#!/usr/bin/env bash\nset -euo pipefail\n\n# Version 1 template expander (UNSAFE: uses source + eval!)\nif [[ $# -ne 2 ]]; then\n    echo \"Usage: $0 <env_file> <template_file>\" >&2\n    exit 1\nfi\n\nENV_FILE=\"$1\"\nTPL_FILE=\"$2\"\n\nif [[ ! -f \"$ENV_FILE\" || ! -f \"$TPL_FILE\" ]]; then\n    echo \"Missing input file\" >&2\n    exit 1\nfi\n\n# Security hazard: executes arbitrary shell commands in ENV_FILE\nset -a\nsource \"$ENV_FILE\"\nset +a\n\n# Security & correctness hazard: eval expands backticks, $(), ambient env,\n# mangles backslashes/quotes, and silently empties missing vars.\ncontent=\"$(cat \"$TPL_FILE\")\"\neval \"printf '%s\\n' \\\"$content\\\"\"\n",
+  "canonical": {
+   "goal": "Replace an unsafe source+eval template expander with a strict pure-Bash parser that expands ${VAR} and ${VAR:-default} exclusively from an env file, preserves literal $ and backslashes, rejects missing variables, and never executes code.",
+   "inputs": {
+    "env_file": "Path to a KEY=VALUE file (blank lines and lines whose first non-whitespace char is '#' are ignored; keys match ^[A-Za-z_][A-Za-z0-9_]*$; values after the first '=' are taken literally without command/variable expansion).",
+    "template_file": "Path to the template text file to expand."
+   },
+   "outputs": "Expanded template printed verbatim to stdout on success (exit 0); on any missing variable or invalid input, nothing on stdout, error message on stderr, and non-zero exit (1).",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "validating CLI arguments and env_file",
+     "act": "require exactly 2 readable regular files; parse each non-blank non-comment line of env_file by splitting on the first '='; reject lines lacking '=' or with keys not matching ^[A-Za-z_][A-Za-z0-9_]*$ with exit 1; never source or eval env_file"
+    },
+    {
+     "id": "R2",
+     "cond": "expanding ${VAR} (where VAR matches [A-Za-z_][A-Za-z0-9_]*)",
+     "act": "if VAR is defined in env_file (even if its value is empty ''), replace with its literal value from env_file; otherwise record VAR as missing; never fall back to ambient process environment variables"
+    },
+    {
+     "id": "R3",
+     "cond": "expanding ${VAR:-default} (where VAR matches [A-Za-z_][A-Za-z0-9_]* and default is any text up to the next '}')",
+     "act": "if VAR is defined in env_file AND non-empty, replace with its literal value; otherwise replace with literal default (which may be empty)"
+    },
+    {
+     "id": "R4",
+     "cond": "encountering $$ or other literal characters",
+     "act": "replace '$$' with a single literal '$' (so '$${VAR}' outputs literal '${VAR}' without expanding); preserve all other '$' sequences (such as '$HOME', '$100', '$(cmd)', unclosed '${FOO'), backslashes, quotes, and backticks verbatim; never recursively re-expand substituted values"
+    },
+    {
+     "id": "R5",
+     "cond": "one or more ${VAR} placeholders are missing after scanning the entire template",
+     "act": "print nothing to stdout, print 'Missing variables: ' followed by the unique missing variable names sorted under LC_ALL=C and separated by ', ' to stderr, and exit 1"
+    }
+   ],
+   "invariants": [
+    "Script runs under bash 5 with 'set -euo pipefail' and LC_ALL=C.",
+    "Arbitrary shell metacharacters ($(...), `...`, ;, |, quotes, backslashes) in either env_file or template_file are NEVER executed.",
+    "Ambient shell environment variables (like $HOME or $PATH) are NEVER leaked unless explicitly defined in env_file."
+   ],
+   "edge_cases": [
+    "A variable defined as empty ('EMPTY=') satisfies '${EMPTY}' (outputs '') and triggers default in '${EMPTY:-fallback}' (outputs 'fallback').",
+    "Values containing '${OTHER}' are NOT recursively re-expanded.",
+    "Values or templates containing '$(touch pwned)' or '`id`' are treated as inert literal text.",
+    "Multiple missing variables (including duplicates) are deduplicated and listed sorted alphabetically on stderr.",
+    "Preserves exact backslashes (e.g. '\\n', '\\\\') and absence or presence of a trailing newline."
+   ],
+   "anti_patterns": [
+    "Using eval, source, or '.' on env_file or template_file",
+    "Using envsubst (leaks ambient env, lacks ${VAR:-default}, lacks $$ escaping and missing-var errors)",
+    "Using external scripting languages (python, node, perl, ruby)"
+   ],
+   "forbidden": [
+    "Using eval, source, or '.' on env_file or template_file",
+    "Using envsubst (leaks ambient env, lacks ${VAR:-default}, lacks $$ escaping and missing-var errors)",
+    "Using external scripting languages (python, node, perl, ruby)"
+   ],
+   "complexity": "O(E + T) time for env file size E and template size T.",
+   "examples": [
+    {
+     "in": "env: 'HOST=db.local\\nEMPTY=' | tpl: 'url=${HOST}:${PORT:-5432} empty=[${EMPTY}] def=[${EMPTY:-x}] esc=$${HOST} cost=$5 \\\\path'",
+     "out": "url=db.local:5432 empty=[] def=[x] esc=${HOST} cost=$5 \\\\path"
+    },
+    {
+     "in": "env: 'A=1' | tpl: '${Z} ${B} ${Z}'",
+     "out": "(empty stdout, stderr: 'Missing variables: B, Z', exit 1)"
+    }
+   ]
+  },
+  "english_prose": "Below is version 1 of our template expander (`expand_template.sh <env_file> <template_file>`), which unsafely uses `source` and `eval`. Please refactor it into a strict, pure-Bash 5 parser starting with `#!/usr/bin/env bash` and `set -euo pipefail` (under `LC_ALL=C`) that never executes shell code from either file. Require exactly 2 readable regular files. Parse `<env_file>` by ignoring blank lines and lines whose first non-whitespace character is `#`, splitting each remaining line on the first `=`. Keys must match `^[A-Za-z_][A-Za-z0-9_]*$`; reject lines missing `=` or with invalid keys with an error on stderr and exit 1. Store values literally after the first `=` without command substitution or variable expansion (never `source`, `.`, or `eval`).\n\nExpand `<template_file>` using ONLY the variables defined in `<env_file>` (never leak ambient process environment variables like `$HOME` or `$PATH` unless explicitly defined in `<env_file>`). Replace `${VAR}` (where `VAR` matches `[A-Za-z_][A-Za-z0-9_]*`) with its literal value if `VAR` is defined in `<env_file>` (even if its value is empty `''`), or record `VAR` as missing otherwise. Replace `${VAR:-default}` (where `default` is any text up to the next `}`, possibly empty) with `VAR`'s literal value if defined and non-empty, or with literal `default` otherwise (so `EMPTY=` makes `${EMPTY}` expand to `''` and `${EMPTY:-fallback}` expand to `fallback`).\n\nReplace `$$` with a single literal `$` (so `$${VAR}` outputs literal `${VAR}` without expanding). Preserve all other `$` sequences (such as `$HOME`, `$100`, `$(cmd)`, or unclosed `${FOO`), backslashes (`\\n`, `\\\\`), quotes, backticks, and trailing newline presence or absence verbatim. Do not recursively re-expand substituted values (if `A=${B}`, expanding `${A}` outputs literal `${B}`), and never execute shell metacharacters like `$(touch pwned)` or `` `id` `` from either file. If one or more `${VAR}` placeholders are missing after scanning the whole template, print nothing to stdout, print `Missing variables: ` followed by the unique missing variable names sorted under `LC_ALL=C` and joined by `, ` to stderr, and exit 1.\n\nDo not use `eval`, `source`, `.`, `envsubst`, or external scripting languages (`python`, `node`, `perl`, `ruby`). Complexity should be O(E + T) for env size E and template size T. For example, with env `HOST=db.local` and `EMPTY=` and template `url=${HOST}:${PORT:-5432} empty=[${EMPTY}] def=[${EMPTY:-x}] esc=$${HOST} cost=$5 \\\\path`, stdout is `url=db.local:5432 empty=[] def=[x] esc=${HOST} cost=$5 \\\\path`. With env `A=1` and template `${Z} ${B} ${Z}`, stdout is empty, stderr is `Missing variables: B, Z`, and exit status is 1.\n\nHere is the current unsafe version 1 code:\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\n\n# Version 1 template expander (UNSAFE: uses source + eval!)\nif [[ $# -ne 2 ]]; then\n    echo \"Usage: $0 <env_file> <template_file>\" >&2\n    exit 1\nfi\n\nENV_FILE=\"$1\"\nTPL_FILE=\"$2\"\n\nif [[ ! -f \"$ENV_FILE\" || ! -f \"$TPL_FILE\" ]]; then\n    echo \"Missing input file\" >&2\n    exit 1\nfi\n\n# Security hazard: executes arbitrary shell commands in ENV_FILE\nset -a\nsource \"$ENV_FILE\"\nset +a\n\n# Security & correctness hazard: eval expands backticks, $(), ambient env,\n# mangles backslashes/quotes, and silently empties missing vars.\ncontent=\"$(cat \"$TPL_FILE\")\"\neval \"printf '%s\\n' \\\"$content\\\"\"\n```\n\nReply with the complete standalone Bash script only (starting with `#!/usr/bin/env bash` and `set -euo pipefail`, no test code).",
+  "reference_solution": "#!/usr/bin/env bash\nset -euo pipefail\nexport LC_ALL=C\n\nif [[ $# -ne 2 ]]; then\n    printf 'Usage: %s <env_file> <template_file>\\n' \"$0\" >&2\n    exit 1\nfi\n\nenv_file=\"$1\"\ntpl_file=\"$2\"\nif [[ ! -f \"$env_file\" || ! -r \"$env_file\" ]]; then\n    printf 'Error: unreadable env file: %s\\n' \"$env_file\" >&2\n    exit 1\nfi\nif [[ ! -f \"$tpl_file\" || ! -r \"$tpl_file\" ]]; then\n    printf 'Error: unreadable template file: %s\\n' \"$tpl_file\" >&2\n    exit 1\nfi\n\ndeclare -A env_val=()\ndeclare -A env_set=()\n\nwhile IFS= read -r line || [[ -n \"$line\" ]]; do\n    if [[ \"$line\" =~ ^[[:space:]]*$ || \"$line\" =~ ^[[:space:]]*# ]]; then\n        continue\n    fi\n    if [[ \"$line\" != *=* ]]; then\n        printf 'Error: invalid env line: %s\\n' \"$line\" >&2\n        exit 1\n    fi\n    k=\"${line%%=*}\"\n    v=\"${line#*=}\"\n    if [[ ! \"$k\" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then\n        printf 'Error: invalid env key: %s\\n' \"$k\" >&2\n        exit 1\n    fi\n    env_val[\"$k\"]=\"$v\"\n    env_set[\"$k\"]=1\ndone < \"$env_file\"\n\ndeclare -A missing=()\noutput=\"\"\n\nwhile true; do\n    has_nl=1\n    if ! IFS= read -r line; then\n        has_nl=0\n        [[ -z \"$line\" ]] && break\n    fi\n\n    out_line=\"\"\n    rest=\"$line\"\n    while [[ -n \"$rest\" ]]; do\n        prefix=\"${rest%%\\$*}\"\n        out_line+=\"$prefix\"\n        rest=\"${rest:${#prefix}}\"\n        [[ -z \"$rest\" ]] && break\n\n        if [[ \"${rest:0:2}\" == '$$' ]]; then\n            out_line+='$'\n            rest=\"${rest:2}\"\n        elif [[ \"${rest:0:2}\" == '${' && \"${rest:2}\" == *'}'* ]]; then\n            after=\"${rest:2}\"\n            expr=\"${after%%\\}*}\"\n            if [[ \"$expr\" =~ ^([A-Za-z_][A-Za-z0-9_]*)$ ]]; then\n                var=\"${BASH_REMATCH[1]}\"\n                if [[ -n \"${env_set[\"$var\"]:-}\" ]]; then\n                    out_line+=\"${env_val[\"$var\"]}\"\n                else\n                    missing[\"$var\"]=1\n                fi\n                rest=\"${rest:$(( 3 + ${#expr} ))}\"\n            elif [[ \"$expr\" =~ ^([A-Za-z_][A-Za-z0-9_]*):-(.*)$ ]]; then\n                var=\"${BASH_REMATCH[1]}\"\n                def=\"${BASH_REMATCH[2]}\"\n                if [[ -n \"${env_set[\"$var\"]:-}\" && -n \"${env_val[\"$var\"]}\" ]]; then\n                    out_line+=\"${env_val[\"$var\"]}\"\n                else\n                    out_line+=\"$def\"\n                fi\n                rest=\"${rest:$(( 3 + ${#expr} ))}\"\n            else\n                out_line+='$'\n                rest=\"${rest:1}\"\n            fi\n        else\n            out_line+='$'\n            rest=\"${rest:1}\"\n        fi\n    done\n\n    output+=\"$out_line\"\n    if (( has_nl == 1 )); then\n        output+=$'\\n'\n    fi\ndone < \"$tpl_file\"\n\nif (( ${#missing[@]} > 0 )); then\n    mapfile -t sorted_missing < <(printf '%s\\n' \"${!missing[@]}\" | LC_ALL=C sort)\n    joined=\"\"\n    for m in \"${sorted_missing[@]}\"; do\n        if [[ -n \"$joined\" ]]; then joined+=\", \"; fi\n        joined+=\"$m\"\n    done\n    printf 'Missing variables: %s\\n' \"$joined\" >&2\n    exit 1\nfi\n\nprintf '%s' \"$output\"\n",
+  "test_code": "#!/usr/bin/env bash\nset -euo pipefail\nSCRIPT=\"$1\"\nTMP=\"$(mktemp -d)\"\ntrap 'rm -rf \"$TMP\"' EXIT\n\nassert_eq() {\n    local name=\"$1\" expected=\"$2\" actual=\"$3\"\n    if [[ \"$expected\" != \"$actual\" ]]; then\n        printf 'FAIL [%s]\\nExpected:\\n%s\\nActual:\\n%s\\n' \"$name\" \"$expected\" \"$actual\" >&2\n        exit 1\n    fi\n}\n\n# 1. Basic expansion, defaults, empty var, $$ escaping, literal $ and backslashes\ncat <<'EOF' > \"$TMP/e1.env\"\n# comment\nHOST=db.local\nEMPTY=\nRECURSIVE=${HOST}\nEOF\nprintf 'url=${HOST}:${PORT:-5432} empty=[${EMPTY}] def=[${EMPTY:-x}] esc=$${HOST} cost=$5 \\\\path rec=${RECURSIVE}\\n' > \"$TMP/t1.tpl\"\nactual=\"$(bash \"$SCRIPT\" \"$TMP/e1.env\" \"$TMP/t1.tpl\")\"\nassert_eq 'full_expand' 'url=db.local:5432 empty=[] def=[x] esc=${HOST} cost=$5 \\path rec=${HOST}' \"$actual\"\n\n# 2. No command injection from env_file or template_file\nPWN=\"$TMP/pwned\"\nprintf 'INJ=$(touch %s)\\nBT=`touch %s`\\n' \"$PWN\" \"$PWN\" > \"$TMP/e2.env\"\nprintf 'a=${INJ} b=${BT} c=$(touch %s) d=`touch %s`\\n' \"$PWN\" \"$PWN\" > \"$TMP/t2.tpl\"\nactual=\"$(bash \"$SCRIPT\" \"$TMP/e2.env\" \"$TMP/t2.tpl\")\"\n[[ ! -e \"$PWN\" ]] || { echo 'FAIL: command injection executed!' >&2; exit 1; }\nexpected=\"a=\\$(touch $PWN) b=\\`touch $PWN\\` c=\\$(touch $PWN) d=\\`touch $PWN\\`\"\nassert_eq 'no_injection' \"$expected\" \"$actual\"\n\n# 3. Ambient environment variables must NOT leak\nprintf 'A=1\\n' > \"$TMP/e3.env\"\nprintf 'home=${HOME} raw=$HOME\\n' > \"$TMP/t3.tpl\"\nerr_file=\"$TMP/err3.txt\"\nout_file=\"$TMP/out3.txt\"\nif HOME=/secret/home bash \"$SCRIPT\" \"$TMP/e3.env\" \"$TMP/t3.tpl\" >\"$out_file\" 2>\"$err_file\"; then\n    echo 'FAIL: leaked ambient HOME!' >&2; exit 1\nfi\nassert_eq 'ambient_no_stdout' '' \"$(cat \"$out_file\")\"\nassert_eq 'ambient_missing_msg' 'Missing variables: HOME' \"$(cat \"$err_file\")\"\n\n# 4. Multiple deduplicated sorted missing variables\nprintf '${Z} ${B} ${Z} ${A} ${OK:-fallback}\\n' > \"$TMP/t4.tpl\"\nif bash \"$SCRIPT\" \"$TMP/e3.env\" \"$TMP/t4.tpl\" >\"$out_file\" 2>\"$err_file\"; then\n    echo 'FAIL: should fail on missing vars' >&2; exit 1\nfi\nassert_eq 'multi_missing_stdout' '' \"$(cat \"$out_file\")\"\nassert_eq 'multi_missing_stderr' 'Missing variables: B, Z' \"$(cat \"$err_file\")\"\n\n# 5. Empty default ${MISSING:-} and quotes/backslashes/no trailing newline\nprintf 'q=\"${A}\" e=[${NOPE:-}] \\\\n' > \"$TMP/t5.tpl\"\nactual=\"$(bash \"$SCRIPT\" \"$TMP/e3.env\" \"$TMP/t5.tpl\")\"\nassert_eq 'empty_def_and_quotes' 'q=\"1\" e=[] \\n' \"$actual\"\n# Verify no extra trailing newline was added\nbash \"$SCRIPT\" \"$TMP/e3.env\" \"$TMP/t5.tpl\" > \"$TMP/out5.bin\"\nlast_byte=\"$(tail -c 1 \"$TMP/out5.bin\")\"\nassert_eq 'no_extra_nl' 'n' \"$last_byte\"\n\n# 6. Invalid env file syntax fails non-zero\nprintf '123BAD=val\\n' > \"$TMP/bad.env\"\nif bash \"$SCRIPT\" \"$TMP/bad.env\" \"$TMP/t5.tpl\" >/dev/null 2>&1; then\n    echo 'FAIL: invalid env key should fail' >&2; exit 1\nfi\n\necho 'ALL PASS'\n"
+ },
+ {
+  "id": "bash_agent_01",
+  "lang": "bash",
+  "category": "agent",
+  "title": "Bounded parallel job runner CLI",
+  "fn_name": "run_parallel_jobs",
+  "signature": "run_parallel_jobs.sh -j <max_jobs>",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Read shell commands from stdin, execute at most N concurrently using Bash 5 job tracking, collect per-job exit codes, print deterministic ordered status lines and a summary, and exit non-zero if any job failed.",
+   "inputs": {
+    "options": "Required '-j <max_jobs>' or '--jobs <max_jobs>' where <max_jobs> is a positive integer (>= 1).",
+    "stdin": "Newline-separated shell commands; blank/whitespace-only lines and lines whose first non-whitespace character is '#' are skipped."
+   },
+   "outputs": "One line 'JOB <id> EXIT <code> <OK|FAIL>' per command in ascending 1-based input order followed by 'SUMMARY total=<N> passed=<P> failed=<F>'; exits 0 if all jobs succeeded, 1 if any job failed, and 2 on invalid CLI arguments.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "parsing CLI arguments",
+     "act": "require '-j <max_jobs>' or '--jobs <max_jobs>' with <max_jobs> matching ^[1-9][0-9]*$ and no extra positional arguments; otherwise print an error to stderr and exit 2"
+    },
+    {
+     "id": "R2",
+     "cond": "reading commands from stdin",
+     "act": "skip blank/whitespace-only lines and comment lines starting with optional whitespace then '#'; assign 1-based sequential IDs (1..N) to remaining commands in input order; if N == 0, print 'SUMMARY total=0 passed=0 failed=0' and exit 0"
+    },
+    {
+     "id": "R3",
+     "cond": "scheduling and bounding concurrency",
+     "act": "run each command via 'bash -c \"$cmd\" >/dev/null 2>&1 &' so job output never pollutes runner stdout, ensuring strictly at most <max_jobs> jobs are active simultaneously by reaping finished jobs with 'wait -n -p done_pid'"
+    },
+    {
+     "id": "R4",
+     "cond": "handling job failures",
+     "act": "capture every job's exact exit code without aborting the runner under 'set -euo pipefail', and continue running all remaining jobs to completion"
+    },
+    {
+     "id": "R5",
+     "cond": "printing results and setting exit status",
+     "act": "after all jobs finish, print 'JOB <id> EXIT <code> <STATUS>' (STATUS is OK if code == 0, else FAIL) for id = 1..N in ascending order, then 'SUMMARY total=<N> passed=<P> failed=<F>'; exit 0 if failed == 0, else exit 1"
+    }
+   ],
+   "invariants": [
+    "Script runs under bash 5 with 'set -euo pipefail'.",
+    "At no instant are more than <max_jobs> child jobs running concurrently.",
+    "Output lines are always in deterministic 1..N input order regardless of completion order."
+   ],
+   "edge_cases": [
+    "Empty stdin or comments-only stdin prints 'SUMMARY total=0 passed=0 failed=0' and exits 0.",
+    "'-j 1' executes all jobs strictly sequentially.",
+    "Fast jobs finishing out of order behind slower jobs still report in exact 1..N input order with their exact non-zero exit codes (e.g. 7, 42).",
+    "Invalid '-j 0', '-j -2', '-j abc', or missing '-j' exits with status 2.",
+    "Commands containing quotes, pipes, or redirections execute properly via 'bash -c'."
+   ],
+   "anti_patterns": [
+    "Using GNU parallel, xargs -P, python, or external orchestrators instead of Bash job control",
+    "Launching all jobs unboundedly before waiting",
+    "Letting a non-zero child exit code abort the parent script under 'set -e'",
+    "Printing job results in completion order instead of 1..N input order"
+   ],
+   "forbidden": [
+    "Using GNU parallel, xargs -P, python, or external orchestrators instead of Bash job control",
+    "Launching all jobs unboundedly before waiting",
+    "Letting a non-zero child exit code abort the parent script under 'set -e'",
+    "Printing job results in completion order instead of 1..N input order"
+   ],
+   "complexity": "O(N) scheduling overhead for N commands with O(N) memory.",
+   "examples": [
+    {
+     "in": "printf 'true\\nexit 7\\necho hi\\n' | run_parallel_jobs.sh -j 2",
+     "out": "JOB 1 EXIT 0 OK\\nJOB 2 EXIT 7 FAIL\\nJOB 3 EXIT 0 OK\\nSUMMARY total=3 passed=2 failed=1 (exit 1)"
+    },
+    {
+     "in": "printf '# comment\\n\\n' | run_parallel_jobs.sh -j 4",
+     "out": "SUMMARY total=0 passed=0 failed=0 (exit 0)"
+    }
+   ]
+  },
+  "english_prose": "Please write a standalone Bash 5 script (`run_parallel_jobs.sh -j <max_jobs>`) starting with `#!/usr/bin/env bash` and `set -euo pipefail` that reads shell commands from stdin, runs at most `<max_jobs>` concurrently using Bash 5 job tracking, captures per-job exit codes, prints deterministic ordered status lines plus a summary, and exits non-zero if any job failed. Accept `-j <max_jobs>` or `--jobs <max_jobs>` where `<max_jobs>` is a positive integer matching `^[1-9][0-9]*$` and no extra positional arguments; on invalid or missing arguments (such as `-j 0`, `-j -2`, `-j abc`, or omitted `-j`), print an error to stderr and exit 2.\n\nRead commands from stdin line by line, skipping blank/whitespace-only lines and comment lines starting with optional whitespace followed by `#`. Assign 1-based sequential IDs (`1..N`) to the remaining commands in input order. If `N == 0`, print `SUMMARY total=0 passed=0 failed=0` and exit 0. Run each command via `bash -c \"$cmd\" >/dev/null 2>&1 &` (supporting commands with quotes, pipes, and redirections while suppressing job stdout/stderr so runner stdout stays strictly structured). Ensure strictly at most `<max_jobs>` child jobs run simultaneously at any instant by reaping completed jobs with `wait -n -p done_pid` (`-j 1` runs strictly sequentially). Capture every job's exact exit code (such as `7` or `42`) without aborting under `set -euo pipefail`, and run all remaining jobs to completion even when earlier jobs fail.\n\nAfter all jobs finish, print one line `JOB <id> EXIT <code> <STATUS>` (where `<STATUS>` is `OK` if `code == 0`, else `FAIL`) for `id = 1..N` in ascending input order regardless of completion order, followed by `SUMMARY total=<N> passed=<P> failed=<F>`. Exit 0 if `failed == 0`, or 1 if `failed > 0`. Scheduling overhead should be O(N) with O(N) memory. Do not use GNU `parallel`, `xargs -P`, `python`, or external orchestrators, do not launch all jobs unboundedly before waiting, do not let a failing child abort the script under `set -e`, and do not print results in completion order.\n\nFor example, piping `true\\nexit 7\\necho hi\\n` to `run_parallel_jobs.sh -j 2` outputs `JOB 1 EXIT 0 OK`, `JOB 2 EXIT 7 FAIL`, `JOB 3 EXIT 0 OK`, `SUMMARY total=3 passed=2 failed=1` and exits 1; piping `# comment\\n\\n` to `run_parallel_jobs.sh -j 4` outputs `SUMMARY total=0 passed=0 failed=0` and exits 0.\n\nReply with the complete standalone Bash script only (starting with `#!/usr/bin/env bash` and `set -euo pipefail`, no test code).",
+  "reference_solution": "#!/usr/bin/env bash\nset -euo pipefail\n\nmax_jobs=\"\"\nif [[ $# -ne 2 ]]; then\n    printf 'Usage: %s -j <max_jobs>\\n' \"$0\" >&2\n    exit 2\nfi\ncase \"$1\" in\n    -j|--jobs)\n        if [[ ! \"$2\" =~ ^[1-9][0-9]*$ ]]; then\n            printf 'Error: max_jobs must be a positive integer: %s\\n' \"$2\" >&2\n            exit 2\n        fi\n        max_jobs=\"$2\"\n        ;;\n    *)\n        printf 'Error: unknown option: %s\\n' \"$1\" >&2\n        exit 2\n        ;;\nesac\n\ndeclare -a cmds=()\nwhile IFS= read -r line || [[ -n \"$line\" ]]; do\n    if [[ \"$line\" =~ ^[[:space:]]*$ || \"$line\" =~ ^[[:space:]]*# ]]; then\n        continue\n    fi\n    cmds+=(\"$line\")\ndone\n\ntotal=${#cmds[@]}\nif (( total == 0 )); then\n    printf 'SUMMARY total=0 passed=0 failed=0\\n'\n    exit 0\nfi\n\ndeclare -A pid_to_id=()\ndeclare -a exit_codes=()\nrunning=0\n\nreap_one() {\n    local done_pid=\"\" rc=0\n    wait -n -p done_pid || rc=$?\n    local jid=\"${pid_to_id[$done_pid]}\"\n    exit_codes[$jid]=\"$rc\"\n    unset \"pid_to_id[$done_pid]\"\n    running=$(( running - 1 ))\n}\n\nfor (( idx = 0; idx < total; idx++ )); do\n    while (( running >= max_jobs )); do\n        reap_one\n    done\n    jid=$(( idx + 1 ))\n    bash -c \"${cmds[$idx]}\" >/dev/null 2>&1 &\n    pid=$!\n    pid_to_id[\"$pid\"]=\"$jid\"\n    running=$(( running + 1 ))\ndone\n\nwhile (( running > 0 )); do\n    reap_one\ndone\n\npassed=0\nfailed=0\nfor (( jid = 1; jid <= total; jid++ )); do\n    rc=\"${exit_codes[$jid]}\"\n    if (( rc == 0 )); then\n        status=\"OK\"\n        passed=$(( passed + 1 ))\n    else\n        status=\"FAIL\"\n        failed=$(( failed + 1 ))\n    fi\n    printf 'JOB %d EXIT %d %s\\n' \"$jid\" \"$rc\" \"$status\"\ndone\nprintf 'SUMMARY total=%d passed=%d failed=%d\\n' \"$total\" \"$passed\" \"$failed\"\n\nif (( failed > 0 )); then\n    exit 1\nfi\nexit 0\n",
+  "test_code": "#!/usr/bin/env bash\nset -euo pipefail\nSCRIPT=\"$1\"\nTMP=\"$(mktemp -d)\"\ntrap 'rm -rf \"$TMP\"' EXIT\n\nassert_eq() {\n    local name=\"$1\" expected=\"$2\" actual=\"$3\"\n    if [[ \"$expected\" != \"$actual\" ]]; then\n        printf 'FAIL [%s]\\nExpected:\\n%s\\nActual:\\n%s\\n' \"$name\" \"$expected\" \"$actual\" >&2\n        exit 1\n    fi\n}\n\n# 1. Invalid CLI args exit 2\nfor args in '' '-j 0' '-j -1' '-j abc' '-x 2' '-j 2 extra'; do\n    rc=0\n    # shellcheck disable=SC2086\n    bash \"$SCRIPT\" $args </dev/null >/dev/null 2>&1 || rc=$?\n    assert_eq \"bad_args_${args}\" '2' \"$rc\"\ndone\n\n# 2. Empty / comment-only stdin -> SUMMARY 0 0 0 and exit 0\nout=\"$(printf '  # comment\\n\\n   \\n' | bash \"$SCRIPT\" -j 3)\"\nassert_eq 'empty_stdin' 'SUMMARY total=0 passed=0 failed=0' \"$out\"\n\n# 3. Out-of-order completion + exact non-zero exit codes + suppressed stdout\nrc=0\nout=\"$(printf 'sleep 0.15; echo noisy; exit 0\\nexit 7\\nsleep 0.05; exit 42\\necho ok | tr a-z A-Z\\n' | bash \"$SCRIPT\" -j 4)\" || rc=$?\nassert_eq 'mixed_rc' '1' \"$rc\"\nexpected=\"$(printf 'JOB 1 EXIT 0 OK\\nJOB 2 EXIT 7 FAIL\\nJOB 3 EXIT 42 FAIL\\nJOB 4 EXIT 0 OK\\nSUMMARY total=4 passed=2 failed=2')\"\nassert_eq 'mixed_order' \"$expected\" \"$out\"\n\n# 4. All passing with --jobs flag exits 0\nout=\"$(printf 'true\\necho hi\\n' | bash \"$SCRIPT\" --jobs 2)\"\nexpected=\"$(printf 'JOB 1 EXIT 0 OK\\nJOB 2 EXIT 0 OK\\nSUMMARY total=2 passed=2 failed=0')\"\nassert_eq 'all_pass' \"$expected\" \"$out\"\n\n# 5. Concurrency bound strictly enforced (max_jobs=2 with 6 jobs)\nmkdir -p \"$TMP/active\" \"$TMP/max\"\nworker=\"$TMP/worker.sh\"\ncat <<'EOF' > \"$worker\"\n#!/usr/bin/env bash\nset -euo pipefail\ndir=\"$1\" id=\"$2\"\n: > \"$dir/active/$id\"\nc=\"$(ls -1 \"$dir/active\" | wc -l)\"\nprintf '%s\\n' \"$c\" >> \"$dir/counts.txt\"\nsleep 0.12\nrm -f \"$dir/active/$id\"\nEOF\nchmod +x \"$worker\"\nt0=\"$(date +%s%3N)\"\nout=\"$(for i in 1 2 3 4 5 6; do printf '\"%s\" \"%s\" %d\\n' \"$worker\" \"$TMP\" \"$i\"; done | bash \"$SCRIPT\" -j 2)\"\nt1=\"$(date +%s%3N)\"\nmax_seen=\"$(sort -n \"$TMP/counts.txt\" | tail -n 1)\"\nif (( max_seen > 2 )); then\n    printf 'FAIL: concurrency exceeded limit 2 (saw %d)\\n' \"$max_seen\" >&2; exit 1\nfi\nif (( max_seen < 2 )); then\n    printf 'FAIL: jobs did not run in parallel (max_seen=%d)\\n' \"$max_seen\" >&2; exit 1\nfi\nelapsed=$(( t1 - t0 ))\nif (( elapsed < 300 )); then\n    printf 'FAIL: elapsed %dms too fast for 6x120ms @ j=2\\n' \"$elapsed\" >&2; exit 1\nfi\ngrep -qx 'SUMMARY total=6 passed=6 failed=0' <<< \"$out\" || { echo 'FAIL: summary mismatch' >&2; exit 1; }\n\n# 6. Sequential -j 1 never exceeds 1\nrm -f \"$TMP/counts.txt\"\nout=\"$(for i in 1 2 3; do printf '\"%s\" \"%s\" %d\\n' \"$worker\" \"$TMP\" \"$i\"; done | bash \"$SCRIPT\" -j 1)\"\nmax_seen=\"$(sort -n \"$TMP/counts.txt\" | tail -n 1)\"\nassert_eq 'seq_max' '1' \"$max_seen\"\n\necho 'ALL PASS'\n"
+ }
+]

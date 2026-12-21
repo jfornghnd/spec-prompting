@@ -1,0 +1,157 @@
+[
+  {
+    "id": "h_algo_03",
+    "category": "algo",
+    "title": "Business-day recurrence expansion",
+    "fn_name": "occurrences",
+    "signature": "def occurrences(start, rule):",
+    "starter_code": "",
+    "canonical": {
+      "goal": "Expand a fixed-interval recurrence into dates, shifting or dropping non-business days.",
+      "inputs": {
+        "start": "ISO date string 'YYYY-MM-DD'.",
+        "rule": "dict with key every (int >= 1, days between candidates) and optional keys count (int >= 0), until (ISO date string), shift ('next', 'prev' or 'drop'; default 'next'), holidays (list of ISO date strings) and exdates (list of ISO date strings)."
+      },
+      "outputs": "A list of ISO date strings in the order produced.",
+      "rules": [
+        {
+          "id": "R0",
+          "cond": "count is present and count == 0, or until is present and until < start",
+          "act": "return [] immediately before generating any candidates"
+        },
+        {
+          "id": "R1",
+          "cond": "neither count nor until is present",
+          "act": "raise ValueError"
+        },
+        {
+          "id": "R2",
+          "cond": "generating candidates",
+          "act": "candidate k is start + k * every days for k = 0, 1, 2, ...; at most 10000 candidates (k < 10000) are examined"
+        },
+        {
+          "id": "R3",
+          "cond": "a candidate is after until",
+          "act": "stop; until is inclusive and is compared with the candidate before any shifting"
+        },
+        {
+          "id": "R4",
+          "cond": "a candidate is in exdates",
+          "act": "skip it; exdates are compared with the unshifted candidate only"
+        },
+        {
+          "id": "R5",
+          "cond": "a candidate falls on a Saturday, Sunday or holiday",
+          "act": "with shift 'drop' skip it; with 'next' move it forward day by day, with 'prev' backward, to the nearest business day; a 'prev' result earlier than start is skipped"
+        },
+        {
+          "id": "R6",
+          "cond": "the resulting date was already produced",
+          "act": "skip it"
+        },
+        {
+          "id": "R7",
+          "cond": "count occurrences have been produced",
+          "act": "stop"
+        }
+      ],
+      "invariants": [
+        "Skipped candidates do not count towards count.",
+        "Shifted dates may lie after until."
+      ],
+      "edge_cases": [
+        "count 0 returns [].",
+        "until before start returns []."
+      ],
+      "complexity": "O(number of candidates examined * shift distance).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "occurrences('2026-01-01', {'every': 1, 'count': 4})",
+          "out": "['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06']"
+        },
+        {
+          "in": "occurrences('2026-01-01', {'every': 2, 'count': 3, 'shift': 'drop'})",
+          "out": "['2026-01-01', '2026-01-05', '2026-01-07']"
+        }
+      ]
+    },
+    "english_prose": "Our scheduler needs `occurrences(start, rule)`, which expands a fixed-interval recurrence into dates and shifts or drops days that aren't business days. `start` is an ISO date string 'YYYY-MM-DD'. `rule` is a dict with the key every (int >= 1, the days between candidates) and the optional keys count (int >= 0), until (an ISO date string), shift ('next', 'prev' or 'drop'; default 'next'), holidays (a list of ISO date strings) and exdates (a list of ISO date strings). Return a list of ISO date strings in the order produced.\n\nIf neither count nor until is present, raise ValueError. Candidate k is start + k * every days for k = 0, 1, 2, ..., and at most 10000 candidates (k < 10000) are examined. Stop when a candidate is after until; until is inclusive and is compared with the candidate before any shifting, so shifted dates may lie after until. Skip a candidate that is in exdates, which are compared with the unshifted candidate only.\n\nWhen a candidate falls on a Saturday, Sunday or holiday, shift 'drop' skips it, while 'next' moves it forward day by day and 'prev' moves it backward, to the nearest business day. A 'prev' result earlier than start is skipped. If the resulting date was already produced, skip it too. Stop once count occurrences have been produced; skipped candidates do not count towards count. count 0 returns [], and until before start returns []. O(number of candidates examined * shift distance) is fine.\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `occurrences('2026-01-01', {'every': 1, 'count': 4})` should give `['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06']`, and `occurrences('2026-01-01', {'every': 2, 'count': 3, 'shift': 'drop'})` should give `['2026-01-01', '2026-01-05', '2026-01-07']`.\n\nReply with the complete Python code only.",
+    "reference_solution": "from datetime import date, timedelta\n\n\ndef occurrences(start, rule):\n    count, until = rule.get('count'), rule.get('until')\n    if count is None and until is None:\n        raise ValueError('need count or until')\n    every, shift = rule['every'], rule.get('shift', 'next')\n    hol, ex = set(rule.get('holidays', ())), set(rule.get('exdates', ()))\n    d0 = date.fromisoformat(start)\n    end = date.fromisoformat(until) if until else None\n\n    def biz(d):\n        return d.weekday() < 5 and d.isoformat() not in hol\n\n    out, seen = [], set()\n    for k in range(10000):\n        if count is not None and len(out) >= count:\n            break\n        c = d0 + timedelta(days=every * k)\n        if end and c > end:\n            break\n        if c.isoformat() in ex:\n            continue\n        if not biz(c):\n            if shift == 'drop':\n                continue\n            step = timedelta(days=1 if shift == 'next' else -1)\n            while not biz(c):\n                c += step\n            if c < d0:\n                continue\n        s = c.isoformat()\n        if s not in seen:\n            seen.add(s)\n            out.append(s)\n    return out\n",
+    "test_code": "f = occurrences\nassert f('2026-01-01', {'every': 1, 'count': 4}) == ['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06']\nassert f('2026-01-03', {'every': 1, 'count': 2, 'shift': 'prev'}) == ['2026-01-05', '2026-01-06']\nassert f('2026-01-02', {'every': 1, 'until': '2026-01-03'}) == ['2026-01-02', '2026-01-05']\nassert f('2026-01-01', {'every': 1, 'count': 3, 'exdates': ['2026-01-02']}) == ['2026-01-01', '2026-01-05', '2026-01-06']\nassert f('2026-01-01', {'every': 1, 'count': 4, 'exdates': ['2026-01-05']}) == ['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06']\nassert f('2026-01-01', {'every': 1, 'count': 2, 'holidays': ['2026-01-01', '2026-01-02']}) == ['2026-01-05', '2026-01-06']\nassert f('2026-01-01', {'every': 2, 'count': 3, 'shift': 'drop'}) == ['2026-01-01', '2026-01-05', '2026-01-07']\ntry:\n    f('2026-01-01', {'every': 1})\n    raise AssertionError('no error')\nexcept ValueError:\n    pass\nassert f('2026-01-01', {'every': 1, 'count': 0}) == [] and f('2026-01-05', {'every': 1, 'until': '2026-01-04'}) == []\nassert f('2026-01-03', {'every': 7, 'count': 2, 'shift': 'drop'}) == []\nassert f('2026-01-05', {'every': 3, 'count': 10, 'until': '2026-01-14'}) == ['2026-01-05', '2026-01-08', '2026-01-12', '2026-01-14']\nassert f('2026-01-01', {'every': 1, 'until': '2026-01-05', 'shift': 'prev'}) == ['2026-01-01', '2026-01-02', '2026-01-05']\nassert len(f('2026-01-05', {'every': 1, 'count': 10**6})) == 7144\n"
+  },
+  {
+    "id": "h_agent_03",
+    "category": "agent",
+    "title": "Three-way file sync agent",
+    "fn_name": "sync",
+    "signature": "def sync(fs, base):",
+    "starter_code": "class Fs:\n    def __init__(self, local, remote):\n        self.local = dict(local)\n        self.remote = dict(remote)\n        self.trace = []\n\n    def _side(self, side):\n        return self.local if side == 'local' else self.remote\n\n    def list(self, side):\n        self.trace.append(('list', side))\n        return dict(self._side(side))\n\n    def copy(self, path, frm, to):\n        self.trace.append(('copy', path, frm, to))\n        self._side(to)[path] = self._side(frm)[path]\n\n    def delete(self, path, side):\n        self.trace.append(('delete', path, side))\n        del self._side(side)[path]\n\n\ndef sync(fs, base):\n    raise NotImplementedError\n",
+    "canonical": {
+      "goal": "Reconcile a local and a remote file tree against the state of the last sync, propagating edits and deletions.",
+      "inputs": {
+        "fs": "a Fs; fs.list(side) returns a dict path -> mtime (int) for side 'local' or 'remote'; fs.copy(path, frm, to) copies a file and its mtime from side frm to side to; fs.delete(path, side) deletes it.",
+        "base": "dict path -> mtime recorded at the last sync (both sides agreed then)."
+      },
+      "outputs": "A tuple (new_base, conflicts): new_base maps every path present on both sides after the sync to its mtime; conflicts lists conflicting paths in processing order.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "starting",
+          "act": "call fs.list('local') then fs.list('remote'), once each, before any change; process every path present on either side in ascending order"
+        },
+        {
+          "id": "R2",
+          "cond": "a path is on both sides with equal mtimes",
+          "act": "do nothing"
+        },
+        {
+          "id": "R3",
+          "cond": "a path is on both sides with different mtimes and one side's mtime equals base[path]",
+          "act": "only the other side changed: copy the changed side over the unchanged one"
+        },
+        {
+          "id": "R4",
+          "cond": "a path is on both sides, mtimes differ and neither equals base[path] (or the path is not in base)",
+          "act": "it is a conflict: append it to conflicts and copy the side with the larger mtime over the other"
+        },
+        {
+          "id": "R5",
+          "cond": "a path is on one side only and in base with the same mtime as that side",
+          "act": "it was deleted on the other side: delete it from this side"
+        },
+        {
+          "id": "R6",
+          "cond": "a path is on one side only and either not in base or with an mtime different from base[path]",
+          "act": "copy it to the other side (a modification beats a deletion)"
+        }
+      ],
+      "invariants": [
+        "Each path triggers at most one fs.copy or fs.delete call.",
+        "Paths in base but on neither side cause no call and are not in new_base."
+      ],
+      "edge_cases": [
+        "Empty sides and empty base return ({}, [])."
+      ],
+      "complexity": "O(n log n) plus the API calls.",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument",
+        "Reading or changing attributes of the API object other than by calling its documented methods",
+        "Calling fs.list('local') or fs.list('remote') more than once per sync (compute new_base from your tracked state, not by re-listing)"
+      ],
+      "examples": [
+        {
+          "in": "sync(Fs({'a': 7}, {'a': 5}), {'a': 5})",
+          "out": "({'a': 7}, [])"
+        }
+      ]
+    },
+    "english_prose": "Please write `sync(fs, base)`, a sync agent that reconciles a local and a remote file tree against the state of the last sync, propagating edits and deletions. The Fs class below comes from the test harness exactly as shown, so leave it unchanged. On `fs`, fs.list(side) returns a dict path -> mtime (int) for side 'local' or 'remote', fs.copy(path, frm, to) copies a file and its mtime from side frm to side to, and fs.delete(path, side) deletes it. `base` is a dict path -> mtime recorded at the last sync, when both sides agreed. Return a tuple (new_base, conflicts): new_base maps every path present on both sides after the sync to its mtime, and conflicts lists conflicting paths in processing order.\n\nStart by calling fs.list('local') then fs.list('remote'), once each, before any change, and process every path present on either side in ascending order. If a path is on both sides with equal mtimes, do nothing. If the mtimes differ and one side's mtime equals base[path], only the other side changed, so copy the changed side over the unchanged one. If the mtimes differ and neither equals base[path] (or the path is not in base), it is a conflict: append it to conflicts and copy the side with the larger mtime over the other.\n\nA path on one side only that is in base with the same mtime as that side was deleted on the other side, so delete it from this side. A path on one side only that is either not in base or has an mtime different from base[path] is copied to the other side, because a modification beats a deletion. Each path triggers at most one fs.copy or fs.delete call. Paths in base but on neither side cause no call and are not in new_base. Empty sides and empty base return ({}, []). Expect O(n log n) plus the API calls.\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. Only touch the API object by calling its documented methods; don't read or change its attributes any other way. For example, `sync(Fs({'a': 7}, {'a': 5}), {'a': 5})` should give `({'a': 7}, [])`.\n\nHere is the current code:\n\n```python\nclass Fs:\n    def __init__(self, local, remote):\n        self.local = dict(local)\n        self.remote = dict(remote)\n        self.trace = []\n\n    def _side(self, side):\n        return self.local if side == 'local' else self.remote\n\n    def list(self, side):\n        self.trace.append(('list', side))\n        return dict(self._side(side))\n\n    def copy(self, path, frm, to):\n        self.trace.append(('copy', path, frm, to))\n        self._side(to)[path] = self._side(frm)[path]\n\n    def delete(self, path, side):\n        self.trace.append(('delete', path, side))\n        del self._side(side)[path]\n\n\ndef sync(fs, base):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "def sync(fs, base):\n    local, remote = fs.list('local'), fs.list('remote')\n    new, conflicts = {}, []\n    for p in sorted(set(local) | set(remote)):\n        b, l, r = base.get(p), local.get(p), remote.get(p)\n        if l is not None and r is not None:\n            if l != r:\n                if r == b or (l != b and l > r):\n                    fs.copy(p, 'local', 'remote')\n                else:\n                    fs.copy(p, 'remote', 'local')\n                if b not in (l, r):\n                    conflicts.append(p)\n            new[p] = l if r == b or (l != b and l > r) else r\n        else:\n            side, mt = ('local', l) if l is not None else ('remote', r)\n            if b is not None and mt == b:\n                fs.delete(p, side)\n            else:\n                fs.copy(p, side, 'remote' if side == 'local' else 'local')\n                new[p] = mt\n    return new, conflicts\n",
+    "test_code": "class Fs:\n    def __init__(self, local, remote):\n        self.local = dict(local)\n        self.remote = dict(remote)\n        self.trace = []\n\n    def _side(self, side):\n        return self.local if side == 'local' else self.remote\n\n    def list(self, side):\n        self.trace.append(('list', side))\n        return dict(self._side(side))\n\n    def copy(self, path, frm, to):\n        self.trace.append(('copy', path, frm, to))\n        self._side(to)[path] = self._side(frm)[path]\n\n    def delete(self, path, side):\n        self.trace.append(('delete', path, side))\n        del self._side(side)[path]\n\ndef f(local, remote, base):\n    fs = Fs(local, remote)\n    out = sync(fs, base)\n    return out, fs.trace[2:], fs.trace[:2], (fs.local, fs.remote)\nassert f({}, {}, {}) == (({}, []), [], [('list', 'local'), ('list', 'remote')], ({}, {}))\nassert f({'a': 5}, {}, {})[:2] == (({'a': 5}, []), [('copy', 'a', 'local', 'remote')])\nassert f({'a': 5}, {'a': 5}, {'a': 1})[:2] == (({'a': 5}, []), [])\nassert f({'a': 7}, {'a': 5}, {'a': 5})[:2] == (({'a': 7}, []), [('copy', 'a', 'local', 'remote')])\nassert f({'a': 5}, {'a': 9}, {'a': 5})[:2] == (({'a': 9}, []), [('copy', 'a', 'remote', 'local')])\nassert f({'a': 7}, {'a': 9}, {'a': 5})[:2] == (({'a': 9}, ['a']), [('copy', 'a', 'remote', 'local')])\nassert f({'a': 3}, {'a': 2}, {})[:2] == (({'a': 3}, ['a']), [('copy', 'a', 'local', 'remote')])\nassert f({'a': 5}, {}, {'a': 5})[:2] == (({}, []), [('delete', 'a', 'local')])\nassert f({'a': 6}, {}, {'a': 5})[:2] == (({'a': 6}, []), [('copy', 'a', 'local', 'remote')])\nassert f({}, {'a': 4}, {'a': 5})[:2] == (({'a': 4}, []), [('copy', 'a', 'remote', 'local')])\nassert f({}, {}, {'a': 5})[:2] == (({}, []), [])\nassert f({'b': 1, 'a': 2}, {'c': 3}, {})[1] == [('copy', 'a', 'local', 'remote'), ('copy', 'b', 'local', 'remote'), ('copy', 'c', 'remote', 'local')]\nassert f({'x': 2, 'y': 1}, {'x': 4, 'z': 8}, {'x': 3, 'y': 1, 'z': 8})[:2] == (({'x': 4}, ['x']), [('copy', 'x', 'remote', 'local'), ('delete', 'y', 'local'), ('delete', 'z', 'remote')])\n"
+  }
+]

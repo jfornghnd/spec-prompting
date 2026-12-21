@@ -1,0 +1,2844 @@
+[
+  {
+    "id": "sql_algo_01",
+    "lang": "sql",
+    "category": "algo",
+    "fn_name": "pulse_sessions",
+    "title": "Reset-aware session islands",
+    "signature": "pulse_sessions(device, session_no, start_tick, end_tick, n, total_score, opening_eid)",
+    "canonical": {
+      "goal": "Combine overlapping activity pulses into numbered sessions per device.",
+      "inputs": {
+        "schema": "CREATE TABLE events(eid INTEGER PRIMARY KEY, device TEXT NOT NULL, tick INTEGER NOT NULL, duration INTEGER NOT NULL, score INTEGER NOT NULL, reset INTEGER NOT NULL);"
+      },
+      "outputs": "Return columns (device, session_no, start_tick, end_tick, n, total_score, opening_eid) in that order. Order by device, session_no (ascending unless marked DESC).",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "At each (device,tick)",
+          "act": "keep only the highest score, breaking ties by smallest eid. Discarded rows have no effect."
+        },
+        {
+          "id": "R2",
+          "cond": "For each device",
+          "act": "scan winners by increasing tick. Start at session 1. A winner covers tick through tick+duration inclusive, with duration >= 0."
+        },
+        {
+          "id": "R3",
+          "cond": "When a winner has reset=1",
+          "act": "open a fresh session at its tick even during existing coverage. Forget all earlier coverage. Otherwise reset=0."
+        },
+        {
+          "id": "R4",
+          "cond": "For any other winner after the first",
+          "act": "continue when tick <= the current session maximum covered tick + 2, else open the next session."
+        },
+        {
+          "id": "R5",
+          "cond": "For each session",
+          "act": "emit its first tick, maximum covered tick without cooldown, winner count, sum of winner scores and first winner eid after device and consecutive session number."
+        }
+      ],
+      "invariants": [
+        "Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database."
+      ],
+      "edge_cases": [
+        "A reset on the first winner still starts session 1. Scores and ticks may be negative."
+      ],
+      "complexity": "Handle arbitrary valid rows within the stated bounds.",
+      "forbidden": [
+        "using only the previous end tick",
+        "carrying coverage across resets"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO events VALUES (4,'a',0,2,5,0),(2,'a',4,0,1,0),(3,'a',7,0,8,0);",
+          "out": "[[\"a\",1,0,4,2,6,4],[\"a\",2,7,7,1,8,3]]"
+        }
+      ]
+    },
+    "english_prose": "Combine overlapping activity pulses into numbered sessions per device. The result signature is `pulse_sessions(device, session_no, start_tick, end_tick, n, total_score, opening_eid)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE events(eid INTEGER PRIMARY KEY, device TEXT NOT NULL, tick INTEGER NOT NULL, duration INTEGER NOT NULL, score INTEGER NOT NULL, reset INTEGER NOT NULL);\n\nAt each (device,tick), keep only the highest score, breaking ties by smallest eid. Discarded rows have no effect. For each device, scan winners by increasing tick. Start at session 1. A winner covers tick through tick+duration inclusive, with duration >= 0. When a winner has reset=1, open a fresh session at its tick even during existing coverage. Forget all earlier coverage. Otherwise reset=0. For any other winner after the first, continue when tick <= the current session maximum covered tick + 2, else open the next session. For each session, emit its first tick, maximum covered tick without cooldown, winner count, sum of winner scores and first winner eid after device and consecutive session number. A reset on the first winner still starts session 1. Scores and ticks may be negative. Return columns (device, session_no, start_tick, end_tick, n, total_score, opening_eid) in that order. Order by device, session_no (ascending unless marked DESC). Avoid using only the previous end tick, carrying coverage across resets.\n\nFor example, given INSERT INTO events VALUES (4,'a',0,2,5,0),(2,'a',4,0,1,0),(3,'a',7,0,8,0); the ordered rows are [[\"a\",1,0,4,2,6,4],[\"a\",2,7,7,1,8,3]].",
+    "english_prompt": "Combine overlapping activity pulses into numbered sessions per device. The result signature is `pulse_sessions(device, session_no, start_tick, end_tick, n, total_score, opening_eid)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE events(eid INTEGER PRIMARY KEY, device TEXT NOT NULL, tick INTEGER NOT NULL, duration INTEGER NOT NULL, score INTEGER NOT NULL, reset INTEGER NOT NULL);\n\nAt each (device,tick), keep only the highest score, breaking ties by smallest eid. Discarded rows have no effect. For each device, scan winners by increasing tick. Start at session 1. A winner covers tick through tick+duration inclusive, with duration >= 0. When a winner has reset=1, open a fresh session at its tick even during existing coverage. Forget all earlier coverage. Otherwise reset=0. For any other winner after the first, continue when tick <= the current session maximum covered tick + 2, else open the next session. For each session, emit its first tick, maximum covered tick without cooldown, winner count, sum of winner scores and first winner eid after device and consecutive session number. A reset on the first winner still starts session 1. Scores and ticks may be negative. Return columns (device, session_no, start_tick, end_tick, n, total_score, opening_eid) in that order. Order by device, session_no (ascending unless marked DESC). Avoid using only the previous end tick, carrying coverage across resets.\n\nFor example, given INSERT INTO events VALUES (4,'a',0,2,5,0),(2,'a',4,0,1,0),(3,'a',7,0,8,0); the ordered rows are [[\"a\",1,0,4,2,6,4],[\"a\",2,7,7,1,8,3]].",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "At each (device,tick)",
+        "act": "keep only the highest score, breaking ties by smallest eid. Discarded rows have no effect."
+      },
+      {
+        "id": "R2",
+        "cond": "For each device",
+        "act": "scan winners by increasing tick. Start at session 1. A winner covers tick through tick+duration inclusive, with duration >= 0."
+      },
+      {
+        "id": "R3",
+        "cond": "When a winner has reset=1",
+        "act": "open a fresh session at its tick even during existing coverage. Forget all earlier coverage. Otherwise reset=0."
+      },
+      {
+        "id": "R4",
+        "cond": "For any other winner after the first",
+        "act": "continue when tick <= the current session maximum covered tick + 2, else open the next session."
+      },
+      {
+        "id": "R5",
+        "cond": "For each session",
+        "act": "emit its first tick, maximum covered tick without cooldown, winner count, sum of winner scores and first winner eid after device and consecutive session number."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO events VALUES (4,'a',0,2,5,0),(2,'a',4,0,1,0),(3,'a',7,0,8,0);",
+        "out": "[[\"a\",1,0,4,2,6,4],[\"a\",2,7,7,1,8,3]]"
+      }
+    ],
+    "edge_cases": [
+      "A reset on the first winner still starts session 1. Scores and ticks may be negative."
+    ],
+    "anti_patterns": [
+      "using only the previous end tick",
+      "carrying coverage across resets"
+    ],
+    "setup_sql": "CREATE TABLE events(eid INTEGER PRIMARY KEY, device TEXT NOT NULL, tick INTEGER NOT NULL, duration INTEGER NOT NULL, score INTEGER NOT NULL, reset INTEGER NOT NULL);",
+    "starter_code": "",
+    "reference_code": "WITH ranked AS (\n  SELECT *, row_number() OVER(PARTITION BY device,tick ORDER BY score DESC,eid) AS pos\n  FROM events\n), epochs AS (\n  SELECT *, sum(reset) OVER(PARTITION BY device ORDER BY tick) AS epoch\n  FROM ranked WHERE pos=1\n), horizons AS (\n  SELECT *, max(tick+duration) OVER(PARTITION BY device,epoch ORDER BY tick\n            ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS horizon\n  FROM epochs\n), islands AS (\n  SELECT *, sum(CASE WHEN horizon IS NULL OR tick>horizon+2 THEN 1 ELSE 0 END)\n            OVER(PARTITION BY device ORDER BY tick) AS sn\n  FROM horizons\n), tagged AS (\n  SELECT *, first_value(eid) OVER(PARTITION BY device,sn ORDER BY tick) AS opener\n  FROM islands\n)\nSELECT device,sn,min(tick),max(tick+duration),count(*),sum(score),min(opener)\nFROM tagged GROUP BY device,sn ORDER BY device,sn",
+    "reference_solution": "WITH ranked AS (\n  SELECT *, row_number() OVER(PARTITION BY device,tick ORDER BY score DESC,eid) AS pos\n  FROM events\n), epochs AS (\n  SELECT *, sum(reset) OVER(PARTITION BY device ORDER BY tick) AS epoch\n  FROM ranked WHERE pos=1\n), horizons AS (\n  SELECT *, max(tick+duration) OVER(PARTITION BY device,epoch ORDER BY tick\n            ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS horizon\n  FROM epochs\n), islands AS (\n  SELECT *, sum(CASE WHEN horizon IS NULL OR tick>horizon+2 THEN 1 ELSE 0 END)\n            OVER(PARTITION BY device ORDER BY tick) AS sn\n  FROM horizons\n), tagged AS (\n  SELECT *, first_value(eid) OVER(PARTITION BY device,sn ORDER BY tick) AS opener\n  FROM islands\n)\nSELECT device,sn,min(tick),max(tick+duration),count(*),sum(score),min(opener)\nFROM tagged GROUP BY device,sn ORDER BY device,sn",
+    "test_code": [
+      {
+        "name": "boundary",
+        "fixture_sql": "INSERT INTO events VALUES (4,'a',0,2,5,0),(2,'a',4,0,1,0),(3,'a',7,0,8,0);",
+        "expected": [
+          [
+            "a",
+            1,
+            0,
+            4,
+            2,
+            6,
+            4
+          ],
+          [
+            "a",
+            2,
+            7,
+            7,
+            1,
+            8,
+            3
+          ]
+        ]
+      },
+      {
+        "name": "nested",
+        "fixture_sql": "INSERT INTO events VALUES (9,'x',2,18,5,0),(3,'x',3,0,1,0),(6,'x',22,3,1,0),(1,'x',27,1,0,0);",
+        "expected": [
+          [
+            "x",
+            1,
+            2,
+            28,
+            4,
+            7,
+            9
+          ]
+        ]
+      },
+      {
+        "name": "reset",
+        "fixture_sql": "INSERT INTO events VALUES (9,'b',-3,80,-1,1),(6,'b',1,0,-3,1),(3,'b',5,0,1,0),(8,'b',6,0,2,1);",
+        "expected": [
+          [
+            "b",
+            1,
+            -3,
+            77,
+            1,
+            -1,
+            9
+          ],
+          [
+            "b",
+            2,
+            1,
+            1,
+            1,
+            -3,
+            6
+          ],
+          [
+            "b",
+            3,
+            5,
+            5,
+            1,
+            1,
+            3
+          ],
+          [
+            "b",
+            4,
+            6,
+            6,
+            1,
+            2,
+            8
+          ]
+        ]
+      },
+      {
+        "name": "ties",
+        "fixture_sql": "INSERT INTO events VALUES (7,'z',2,0,3,0),(8,'z',2,100,3,1),(6,'z',2,9,1,0),(5,'z',1,1,2,0),(3,'z',6,1,-4,0);",
+        "expected": [
+          [
+            "z",
+            1,
+            1,
+            2,
+            2,
+            5,
+            5
+          ],
+          [
+            "z",
+            2,
+            6,
+            7,
+            1,
+            -4,
+            3
+          ]
+        ]
+      },
+      {
+        "name": "interleaved",
+        "fixture_sql": "INSERT INTO events VALUES (1,'a',22,1,1,0),(2,'c',22,4,3,0),(3,'b',11,2,-4,0),(4,'b',24,5,4,0),(5,'a',24,3,4,0),(6,'a',7,1,0,1),(7,'c',4,0,-1,1),(8,'a',-2,0,0,1),(9,'b',15,0,-2,1),(10,'b',6,2,-3,0),(11,'b',10,4,4,1),(12,'a',12,1,1,1),(13,'c',17,0,3,1),(14,'c',9,1,1,0),(15,'b',15,4,-4,1),(16,'a',7,0,-2,0),(17,'c',8,2,0,1),(18,'c',18,2,-4,1),(19,'b',4,3,5,0),(20,'a',29,5,2,0),(21,'a',10,5,2,0),(22,'b',10,2,0,0),(23,'a',4,4,-1,0),(24,'b',6,5,3,0),(25,'b',24,0,1,1),(26,'a',29,2,-1,0),(27,'a',22,2,1,0),(28,'a',-4,5,2,1),(29,'a',5,0,1,0),(30,'b',28,2,4,0),(31,'b',12,4,-1,0),(32,'a',28,5,-3,0),(33,'a',29,0,-1,0),(34,'a',9,2,3,0),(35,'c',22,5,3,1),(36,'c',3,3,2,0),(37,'a',17,4,5,0),(38,'b',-1,3,5,1),(39,'c',12,5,-4,0),(40,'c',29,4,1,0),(41,'c',7,1,5,1),(42,'a',0,5,3,1),(43,'a',8,1,2,0),(44,'b',12,3,3,1),(45,'c',9,0,4,0),(46,'b',23,4,2,0),(47,'b',16,4,-3,0),(48,'c',12,0,0,1),(49,'a',4,3,2,1),(50,'a',12,4,5,0),(51,'c',27,3,-4,0),(52,'a',21,2,3,0),(53,'b',19,3,3,0),(54,'a',2,4,4,0),(55,'a',21,0,-1,1),(56,'c',15,5,4,0),(57,'b',20,3,-3,0),(58,'c',23,4,-4,0),(59,'b',10,3,4,0),(60,'c',20,3,1,0),(61,'a',8,5,5,0),(62,'a',19,2,5,0),(63,'c',-4,0,-1,0),(64,'a',-2,1,0,0),(65,'a',15,1,0,0);",
+        "expected": [
+          [
+            "a",
+            1,
+            -4,
+            1,
+            1,
+            2,
+            28
+          ],
+          [
+            "a",
+            2,
+            -2,
+            -2,
+            1,
+            0,
+            8
+          ],
+          [
+            "a",
+            3,
+            0,
+            6,
+            2,
+            7,
+            42
+          ],
+          [
+            "a",
+            4,
+            4,
+            7,
+            2,
+            3,
+            49
+          ],
+          [
+            "a",
+            5,
+            7,
+            34,
+            13,
+            32,
+            6
+          ],
+          [
+            "b",
+            1,
+            -1,
+            11,
+            3,
+            13,
+            38
+          ],
+          [
+            "b",
+            2,
+            10,
+            14,
+            2,
+            0,
+            11
+          ],
+          [
+            "b",
+            3,
+            12,
+            15,
+            1,
+            3,
+            44
+          ],
+          [
+            "b",
+            4,
+            15,
+            30,
+            7,
+            5,
+            9
+          ],
+          [
+            "c",
+            1,
+            -4,
+            -4,
+            1,
+            -1,
+            63
+          ],
+          [
+            "c",
+            2,
+            3,
+            6,
+            1,
+            2,
+            36
+          ],
+          [
+            "c",
+            3,
+            4,
+            4,
+            1,
+            -1,
+            7
+          ],
+          [
+            "c",
+            4,
+            7,
+            8,
+            1,
+            5,
+            41
+          ],
+          [
+            "c",
+            5,
+            8,
+            10,
+            2,
+            4,
+            17
+          ],
+          [
+            "c",
+            6,
+            12,
+            12,
+            1,
+            0,
+            48
+          ],
+          [
+            "c",
+            7,
+            15,
+            20,
+            1,
+            4,
+            56
+          ],
+          [
+            "c",
+            8,
+            17,
+            17,
+            1,
+            3,
+            13
+          ],
+          [
+            "c",
+            9,
+            18,
+            33,
+            6,
+            -7,
+            18
+          ]
+        ]
+      },
+      {
+        "name": "zero-chain",
+        "fixture_sql": "INSERT INTO events VALUES (0,'dev',0,0,1,0),(1,'dev',2,0,1,0),(2,'dev',4,0,1,0),(3,'dev',6,0,1,0),(4,'dev',8,0,1,0),(5,'dev',10,0,1,0),(6,'dev',12,0,1,0);",
+        "expected": [
+          [
+            "dev",
+            1,
+            0,
+            12,
+            7,
+            7,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "winning-reset",
+        "fixture_sql": "INSERT INTO events VALUES (10,'a',0,30,8,0),(11,'a',3,0,6,0),(15,'a',3,0,7,1),(16,'a',6,1,8,0);",
+        "expected": [
+          [
+            "a",
+            1,
+            0,
+            30,
+            1,
+            8,
+            10
+          ],
+          [
+            "a",
+            2,
+            3,
+            3,
+            1,
+            7,
+            15
+          ],
+          [
+            "a",
+            3,
+            6,
+            7,
+            1,
+            8,
+            16
+          ]
+        ]
+      },
+      {
+        "name": "back-to-back",
+        "fixture_sql": "INSERT INTO events VALUES (4,'a',7,9,2,1),(3,'a',6,7,3,1),(1,'a',5,4,2,1);",
+        "expected": [
+          [
+            "a",
+            1,
+            5,
+            9,
+            1,
+            2,
+            1
+          ],
+          [
+            "a",
+            2,
+            6,
+            13,
+            1,
+            3,
+            3
+          ],
+          [
+            "a",
+            3,
+            7,
+            16,
+            1,
+            2,
+            4
+          ]
+        ]
+      },
+      {
+        "name": "losing-reset",
+        "fixture_sql": "INSERT INTO events VALUES (2,'e',4,10,1,0),(6,'e',5,0,5,0),(9,'e',5,0,5,1),(1,'e',14,1,0,0);",
+        "expected": [
+          [
+            "e",
+            1,
+            4,
+            15,
+            3,
+            6,
+            2
+          ]
+        ]
+      },
+      {
+        "name": "empty",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "sql_algo_02",
+    "lang": "sql",
+    "category": "algo",
+    "fn_name": "signal_paths",
+    "title": "Weighted multi-origin DAG",
+    "signature": "signal_paths(node, best_score, hops, path, best_count)",
+    "canonical": {
+      "goal": "Find the strongest signal at every node of a directed acyclic graph with a recursive CTE.",
+      "inputs": {
+        "schema": "CREATE TABLE nodes(node TEXT PRIMARY KEY NOT NULL, seed INTEGER);\nCREATE TABLE edges(src TEXT NOT NULL, dst TEXT NOT NULL, gain INTEGER NOT NULL, PRIMARY KEY(src,dst));"
+      },
+      "outputs": "Return columns (node, best_score, hops, path, best_count) in that order. Order by node (ascending unless marked DESC).",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "For each non-NULL seed",
+          "act": "start a path there with that score and zero hops, even if the node also has incoming edges."
+        },
+        {
+          "id": "R2",
+          "cond": "When extending a path",
+          "act": "add edge gain only. Never add the destination seed. Node names are uppercase ASCII letters or strings of them. All endpoints exist."
+        },
+        {
+          "id": "R3",
+          "cond": "At each reachable node",
+          "act": "count all distinct paths attaining the maximum score BEFORE tie-breaking. Choose fewest edges among them, then smallest complete slash-joined path by SQLite BINARY order."
+        },
+        {
+          "id": "R4",
+          "cond": "For an unreachable node",
+          "act": "emit NULL for score, hops and path, and zero for best_count."
+        }
+      ],
+      "invariants": [
+        "Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database."
+      ],
+      "edge_cases": [
+        "Include both endpoints without leading or trailing slashes. Gains and seeds may be negative or zero. At most 20 nodes and 5000 paths."
+      ],
+      "complexity": "Handle arbitrary valid rows within the stated bounds.",
+      "forbidden": [
+        "collapsing equal-score routes",
+        "starting only at roots"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO nodes VALUES ('A',1),('B',4),('C',NULL); INSERT INTO edges VALUES ('A','B',3);",
+          "out": "[[\"A\",1,0,\"A\",1],[\"B\",4,0,\"B\",2],[\"C\",null,null,null,0]]"
+        }
+      ]
+    },
+    "english_prose": "Find the strongest signal at every node of a directed acyclic graph with a recursive CTE. The result signature is `signal_paths(node, best_score, hops, path, best_count)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE nodes(node TEXT PRIMARY KEY NOT NULL, seed INTEGER);\nCREATE TABLE edges(src TEXT NOT NULL, dst TEXT NOT NULL, gain INTEGER NOT NULL, PRIMARY KEY(src,dst));\n\nFor each non-NULL seed, start a path there with that score and zero hops, even if the node also has incoming edges. When extending a path, add edge gain only. Never add the destination seed. Node names are uppercase ASCII letters or strings of them. All endpoints exist. At each reachable node, count all distinct paths attaining the maximum score BEFORE tie-breaking. Choose fewest edges among them, then smallest complete slash-joined path by SQLite BINARY order. For an unreachable node, emit NULL for score, hops and path, and zero for best_count. Include both endpoints without leading or trailing slashes. Gains and seeds may be negative or zero. At most 20 nodes and 5000 paths. Return columns (node, best_score, hops, path, best_count) in that order. Order by node (ascending unless marked DESC). Avoid collapsing equal-score routes, starting only at roots.\n\nFor example, given INSERT INTO nodes VALUES ('A',1),('B',4),('C',NULL); INSERT INTO edges VALUES ('A','B',3); the ordered rows are [[\"A\",1,0,\"A\",1],[\"B\",4,0,\"B\",2],[\"C\",null,null,null,0]].",
+    "english_prompt": "Find the strongest signal at every node of a directed acyclic graph with a recursive CTE. The result signature is `signal_paths(node, best_score, hops, path, best_count)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE nodes(node TEXT PRIMARY KEY NOT NULL, seed INTEGER);\nCREATE TABLE edges(src TEXT NOT NULL, dst TEXT NOT NULL, gain INTEGER NOT NULL, PRIMARY KEY(src,dst));\n\nFor each non-NULL seed, start a path there with that score and zero hops, even if the node also has incoming edges. When extending a path, add edge gain only. Never add the destination seed. Node names are uppercase ASCII letters or strings of them. All endpoints exist. At each reachable node, count all distinct paths attaining the maximum score BEFORE tie-breaking. Choose fewest edges among them, then smallest complete slash-joined path by SQLite BINARY order. For an unreachable node, emit NULL for score, hops and path, and zero for best_count. Include both endpoints without leading or trailing slashes. Gains and seeds may be negative or zero. At most 20 nodes and 5000 paths. Return columns (node, best_score, hops, path, best_count) in that order. Order by node (ascending unless marked DESC). Avoid collapsing equal-score routes, starting only at roots.\n\nFor example, given INSERT INTO nodes VALUES ('A',1),('B',4),('C',NULL); INSERT INTO edges VALUES ('A','B',3); the ordered rows are [[\"A\",1,0,\"A\",1],[\"B\",4,0,\"B\",2],[\"C\",null,null,null,0]].",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "For each non-NULL seed",
+        "act": "start a path there with that score and zero hops, even if the node also has incoming edges."
+      },
+      {
+        "id": "R2",
+        "cond": "When extending a path",
+        "act": "add edge gain only. Never add the destination seed. Node names are uppercase ASCII letters or strings of them. All endpoints exist."
+      },
+      {
+        "id": "R3",
+        "cond": "At each reachable node",
+        "act": "count all distinct paths attaining the maximum score BEFORE tie-breaking. Choose fewest edges among them, then smallest complete slash-joined path by SQLite BINARY order."
+      },
+      {
+        "id": "R4",
+        "cond": "For an unreachable node",
+        "act": "emit NULL for score, hops and path, and zero for best_count."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO nodes VALUES ('A',1),('B',4),('C',NULL); INSERT INTO edges VALUES ('A','B',3);",
+        "out": "[[\"A\",1,0,\"A\",1],[\"B\",4,0,\"B\",2],[\"C\",null,null,null,0]]"
+      }
+    ],
+    "edge_cases": [
+      "Include both endpoints without leading or trailing slashes. Gains and seeds may be negative or zero. At most 20 nodes and 5000 paths."
+    ],
+    "anti_patterns": [
+      "collapsing equal-score routes",
+      "starting only at roots"
+    ],
+    "setup_sql": "CREATE TABLE nodes(node TEXT PRIMARY KEY NOT NULL, seed INTEGER);\nCREATE TABLE edges(src TEXT NOT NULL, dst TEXT NOT NULL, gain INTEGER NOT NULL, PRIMARY KEY(src,dst));",
+    "starter_code": "",
+    "reference_code": "WITH RECURSIVE walk(node,score,hops,path) AS (\n  SELECT node,seed,0,node FROM nodes WHERE seed IS NOT NULL\n  UNION ALL\n  SELECT e.dst,w.score+e.gain,w.hops+1,w.path||'/'||e.dst\n  FROM walk w JOIN edges e ON w.node=e.src\n), choices AS (\n  SELECT *,count(*) OVER(PARTITION BY node,score) AS n,\n         row_number() OVER(PARTITION BY node ORDER BY score DESC,hops,path) AS rn\n  FROM walk\n)\nSELECT n.node,c.score,c.hops,c.path,coalesce(c.n,0)\nFROM nodes n LEFT JOIN choices c ON n.node=c.node AND c.rn=1 ORDER BY n.node",
+    "reference_solution": "WITH RECURSIVE walk(node,score,hops,path) AS (\n  SELECT node,seed,0,node FROM nodes WHERE seed IS NOT NULL\n  UNION ALL\n  SELECT e.dst,w.score+e.gain,w.hops+1,w.path||'/'||e.dst\n  FROM walk w JOIN edges e ON w.node=e.src\n), choices AS (\n  SELECT *,count(*) OVER(PARTITION BY node,score) AS n,\n         row_number() OVER(PARTITION BY node ORDER BY score DESC,hops,path) AS rn\n  FROM walk\n)\nSELECT n.node,c.score,c.hops,c.path,coalesce(c.n,0)\nFROM nodes n LEFT JOIN choices c ON n.node=c.node AND c.rn=1 ORDER BY n.node",
+    "test_code": [
+      {
+        "name": "seed tie",
+        "fixture_sql": "INSERT INTO nodes VALUES ('A',1),('B',4),('C',NULL);\nINSERT INTO edges VALUES ('A','B',3);",
+        "expected": [
+          [
+            "A",
+            1,
+            0,
+            "A",
+            1
+          ],
+          [
+            "B",
+            4,
+            0,
+            "B",
+            2
+          ],
+          [
+            "C",
+            null,
+            null,
+            null,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "diamond",
+        "fixture_sql": "INSERT INTO nodes VALUES ('Z',0),('A',NULL),('B',NULL),('Q',NULL);\nINSERT INTO edges VALUES ('Z','B',-2),('Z','A',-3),('B','Q',0),('A','Q',1),('Z','Q',-2);",
+        "expected": [
+          [
+            "A",
+            -3,
+            1,
+            "Z/A",
+            1
+          ],
+          [
+            "B",
+            -2,
+            1,
+            "Z/B",
+            1
+          ],
+          [
+            "Q",
+            -2,
+            1,
+            "Z/Q",
+            3
+          ],
+          [
+            "Z",
+            0,
+            0,
+            "Z",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "lexical",
+        "fixture_sql": "INSERT INTO nodes VALUES ('AA',2),('A',2),('T',NULL),('X',NULL),('Z',NULL);\nINSERT INTO edges VALUES ('AA','T',2),('A','T',2),('T','X',-10),('Z','X',100);",
+        "expected": [
+          [
+            "A",
+            2,
+            0,
+            "A",
+            1
+          ],
+          [
+            "AA",
+            2,
+            0,
+            "AA",
+            1
+          ],
+          [
+            "T",
+            4,
+            1,
+            "A/T",
+            2
+          ],
+          [
+            "X",
+            -6,
+            2,
+            "A/T/X",
+            2
+          ],
+          [
+            "Z",
+            null,
+            null,
+            null,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "no seeds",
+        "fixture_sql": "INSERT INTO nodes VALUES ('A',NULL),('B',NULL);\nINSERT INTO edges VALUES ('A','B',99);",
+        "expected": [
+          [
+            "A",
+            null,
+            null,
+            null,
+            0
+          ],
+          [
+            "B",
+            null,
+            null,
+            null,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "many paths",
+        "fixture_sql": "INSERT INTO nodes VALUES ('A',0),('B',0),('C',NULL),('D',NULL),('E',-2),('F',NULL),('G',NULL);\nINSERT INTO edges VALUES ('A','B',0),('A','C',0),('A','D',0),('A','E',0),('A','F',0),('A','G',0),('B','C',0),('B','D',0),('B','E',0),('B','F',0),('B','G',0),('C','D',0),('C','E',0),('C','F',0),('C','G',0),('D','E',0),('D','F',0),('D','G',0),('E','F',0),('E','G',0),('F','G',0);",
+        "expected": [
+          [
+            "A",
+            0,
+            0,
+            "A",
+            1
+          ],
+          [
+            "B",
+            0,
+            0,
+            "B",
+            2
+          ],
+          [
+            "C",
+            0,
+            1,
+            "A/C",
+            3
+          ],
+          [
+            "D",
+            0,
+            1,
+            "A/D",
+            6
+          ],
+          [
+            "E",
+            0,
+            1,
+            "A/E",
+            12
+          ],
+          [
+            "F",
+            0,
+            1,
+            "A/F",
+            24
+          ],
+          [
+            "G",
+            0,
+            1,
+            "A/G",
+            48
+          ]
+        ]
+      },
+      {
+        "name": "full path",
+        "fixture_sql": "INSERT INTO nodes VALUES ('P',5),('Z',NULL),('Q',3),('A',NULL),('C',NULL);\nINSERT INTO edges VALUES ('P','Z',0),('Q','A',2),('Z','C',1),('A','C',1);",
+        "expected": [
+          [
+            "A",
+            5,
+            1,
+            "Q/A",
+            1
+          ],
+          [
+            "C",
+            6,
+            2,
+            "P/Z/C",
+            2
+          ],
+          [
+            "P",
+            5,
+            0,
+            "P",
+            1
+          ],
+          [
+            "Q",
+            3,
+            0,
+            "Q",
+            1
+          ],
+          [
+            "Z",
+            5,
+            1,
+            "P/Z",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "single",
+        "fixture_sql": "INSERT INTO nodes VALUES ('SOLO',-12);",
+        "expected": [
+          [
+            "SOLO",
+            -12,
+            0,
+            "SOLO",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "restart",
+        "fixture_sql": "INSERT INTO nodes VALUES ('Z',-2),('B',1),('C',-9);\nINSERT INTO edges VALUES ('Z','B',2),('B','C',-3);",
+        "expected": [
+          [
+            "B",
+            1,
+            0,
+            "B",
+            1
+          ],
+          [
+            "C",
+            -2,
+            1,
+            "B/C",
+            1
+          ],
+          [
+            "Z",
+            -2,
+            0,
+            "Z",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "parallel origins",
+        "fixture_sql": "INSERT INTO nodes VALUES ('Z',4),('A',7),('B',NULL),('C',NULL);\nINSERT INTO edges VALUES ('Z','B',3),('A','B',0),('B','C',5);",
+        "expected": [
+          [
+            "A",
+            7,
+            0,
+            "A",
+            1
+          ],
+          [
+            "B",
+            7,
+            1,
+            "A/B",
+            2
+          ],
+          [
+            "C",
+            12,
+            2,
+            "A/B/C",
+            2
+          ],
+          [
+            "Z",
+            4,
+            0,
+            "Z",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "indirect",
+        "fixture_sql": "INSERT INTO nodes VALUES ('M',2),('N',NULL),('O',9);\nINSERT INTO edges VALUES ('M','N',20),('M','O',6),('N','O',-10);",
+        "expected": [
+          [
+            "M",
+            2,
+            0,
+            "M",
+            1
+          ],
+          [
+            "N",
+            22,
+            1,
+            "M/N",
+            1
+          ],
+          [
+            "O",
+            12,
+            2,
+            "M/N/O",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "empty",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "sql_bugfix_01",
+    "lang": "sql",
+    "category": "bugfix",
+    "fn_name": "open_dues",
+    "title": "Nullable blocklist and capped refunds",
+    "signature": "open_dues(aid, charge_count, unpaid_count, outstanding)",
+    "canonical": {
+      "goal": "Repair the receivables summary so eligible accounts survive even when they owe nothing.",
+      "inputs": {
+        "schema": "CREATE TABLE accounts(aid INTEGER PRIMARY KEY, state TEXT);\nCREATE TABLE charges(cid INTEGER PRIMARY KEY, aid INTEGER NOT NULL, amount INTEGER NOT NULL, status TEXT);\nCREATE TABLE refunds(rid INTEGER PRIMARY KEY, cid INTEGER NOT NULL, amount INTEGER NOT NULL, approved INTEGER);\nCREATE TABLE blocks(aid INTEGER);"
+      },
+      "outputs": "Return columns (aid, charge_count, unpaid_count, outstanding) in that order. Order by aid (ascending unless marked DESC).",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "For accounts",
+          "act": "exclude state exactly closed and any aid with a matching non-NULL blocks.aid. NULL state is eligible."
+        },
+        {
+          "id": "R2",
+          "cond": "For charges",
+          "act": "count each posted or NULL-status charge once. Ignore all other statuses. Amounts are nonnegative integers."
+        },
+        {
+          "id": "R3",
+          "cond": "Per qualifying charge",
+          "act": "subtract the sum of all refunds with approved=1, then floor the remainder at zero before aggregation."
+        },
+        {
+          "id": "R4",
+          "cond": "Per eligible account",
+          "act": "count positive remainders as unpaid and sum all remainders as outstanding. Use three zeros when no charges qualify."
+        }
+      ],
+      "invariants": [
+        "Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database."
+      ],
+      "edge_cases": [
+        "Block rows can repeat or be NULL. Equal refund amounts on distinct rows both count. NULL approval is unapproved."
+      ],
+      "complexity": "Handle arbitrary valid rows within the stated bounds.",
+      "forbidden": [
+        "NULL-poisoned NOT IN",
+        "summing duplicated charge amounts",
+        "pooling excess refunds across charges"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO accounts VALUES (1,NULL),(2,'open'); INSERT INTO charges VALUES (3,2,10,'void');",
+          "out": "[[1,0,0,0],[2,0,0,0]]"
+        }
+      ]
+    },
+    "english_prose": "Repair the receivables summary so eligible accounts survive even when they owe nothing. The result signature is `open_dues(aid, charge_count, unpaid_count, outstanding)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE accounts(aid INTEGER PRIMARY KEY, state TEXT);\nCREATE TABLE charges(cid INTEGER PRIMARY KEY, aid INTEGER NOT NULL, amount INTEGER NOT NULL, status TEXT);\nCREATE TABLE refunds(rid INTEGER PRIMARY KEY, cid INTEGER NOT NULL, amount INTEGER NOT NULL, approved INTEGER);\nCREATE TABLE blocks(aid INTEGER);\n\nFor accounts, exclude state exactly closed and any aid with a matching non-NULL blocks.aid. NULL state is eligible. For charges, count each posted or NULL-status charge once. Ignore all other statuses. Amounts are nonnegative integers. Per qualifying charge, subtract the sum of all refunds with approved=1, then floor the remainder at zero before aggregation. Per eligible account, count positive remainders as unpaid and sum all remainders as outstanding. Use three zeros when no charges qualify. Block rows can repeat or be NULL. Equal refund amounts on distinct rows both count. NULL approval is unapproved. Return columns (aid, charge_count, unpaid_count, outstanding) in that order. Order by aid (ascending unless marked DESC). Avoid NULL-poisoned NOT IN, summing duplicated charge amounts, pooling excess refunds across charges.\n\nFor example, given INSERT INTO accounts VALUES (1,NULL),(2,'open'); INSERT INTO charges VALUES (3,2,10,'void'); the ordered rows are [[1,0,0,0],[2,0,0,0]].\n\nReplace this incomplete query:\n```sql\nSELECT a.aid,count(c.cid),sum(c.amount>coalesce(r.amount,0)),\n       max(0,sum(c.amount)-coalesce(sum(r.amount),0))\nFROM accounts a LEFT JOIN charges c ON a.aid=c.aid\nLEFT JOIN refunds r ON r.cid=c.cid\nWHERE a.state<>'closed' AND a.aid NOT IN (SELECT aid FROM blocks)\n  AND c.status='posted' AND r.approved=1\nGROUP BY a.aid ORDER BY a.aid\n```",
+    "english_prompt": "Repair the receivables summary so eligible accounts survive even when they owe nothing. The result signature is `open_dues(aid, charge_count, unpaid_count, outstanding)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE accounts(aid INTEGER PRIMARY KEY, state TEXT);\nCREATE TABLE charges(cid INTEGER PRIMARY KEY, aid INTEGER NOT NULL, amount INTEGER NOT NULL, status TEXT);\nCREATE TABLE refunds(rid INTEGER PRIMARY KEY, cid INTEGER NOT NULL, amount INTEGER NOT NULL, approved INTEGER);\nCREATE TABLE blocks(aid INTEGER);\n\nFor accounts, exclude state exactly closed and any aid with a matching non-NULL blocks.aid. NULL state is eligible. For charges, count each posted or NULL-status charge once. Ignore all other statuses. Amounts are nonnegative integers. Per qualifying charge, subtract the sum of all refunds with approved=1, then floor the remainder at zero before aggregation. Per eligible account, count positive remainders as unpaid and sum all remainders as outstanding. Use three zeros when no charges qualify. Block rows can repeat or be NULL. Equal refund amounts on distinct rows both count. NULL approval is unapproved. Return columns (aid, charge_count, unpaid_count, outstanding) in that order. Order by aid (ascending unless marked DESC). Avoid NULL-poisoned NOT IN, summing duplicated charge amounts, pooling excess refunds across charges.\n\nFor example, given INSERT INTO accounts VALUES (1,NULL),(2,'open'); INSERT INTO charges VALUES (3,2,10,'void'); the ordered rows are [[1,0,0,0],[2,0,0,0]].\n\nReplace this incomplete query:\n```sql\nSELECT a.aid,count(c.cid),sum(c.amount>coalesce(r.amount,0)),\n       max(0,sum(c.amount)-coalesce(sum(r.amount),0))\nFROM accounts a LEFT JOIN charges c ON a.aid=c.aid\nLEFT JOIN refunds r ON r.cid=c.cid\nWHERE a.state<>'closed' AND a.aid NOT IN (SELECT aid FROM blocks)\n  AND c.status='posted' AND r.approved=1\nGROUP BY a.aid ORDER BY a.aid\n```",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "For accounts",
+        "act": "exclude state exactly closed and any aid with a matching non-NULL blocks.aid. NULL state is eligible."
+      },
+      {
+        "id": "R2",
+        "cond": "For charges",
+        "act": "count each posted or NULL-status charge once. Ignore all other statuses. Amounts are nonnegative integers."
+      },
+      {
+        "id": "R3",
+        "cond": "Per qualifying charge",
+        "act": "subtract the sum of all refunds with approved=1, then floor the remainder at zero before aggregation."
+      },
+      {
+        "id": "R4",
+        "cond": "Per eligible account",
+        "act": "count positive remainders as unpaid and sum all remainders as outstanding. Use three zeros when no charges qualify."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO accounts VALUES (1,NULL),(2,'open'); INSERT INTO charges VALUES (3,2,10,'void');",
+        "out": "[[1,0,0,0],[2,0,0,0]]"
+      }
+    ],
+    "edge_cases": [
+      "Block rows can repeat or be NULL. Equal refund amounts on distinct rows both count. NULL approval is unapproved."
+    ],
+    "anti_patterns": [
+      "NULL-poisoned NOT IN",
+      "summing duplicated charge amounts",
+      "pooling excess refunds across charges"
+    ],
+    "setup_sql": "CREATE TABLE accounts(aid INTEGER PRIMARY KEY, state TEXT);\nCREATE TABLE charges(cid INTEGER PRIMARY KEY, aid INTEGER NOT NULL, amount INTEGER NOT NULL, status TEXT);\nCREATE TABLE refunds(rid INTEGER PRIMARY KEY, cid INTEGER NOT NULL, amount INTEGER NOT NULL, approved INTEGER);\nCREATE TABLE blocks(aid INTEGER);",
+    "starter_code": "SELECT a.aid,count(c.cid),sum(c.amount>coalesce(r.amount,0)),\n       max(0,sum(c.amount)-coalesce(sum(r.amount),0))\nFROM accounts a LEFT JOIN charges c ON a.aid=c.aid\nLEFT JOIN refunds r ON r.cid=c.cid\nWHERE a.state<>'closed' AND a.aid NOT IN (SELECT aid FROM blocks)\n  AND c.status='posted' AND r.approved=1\nGROUP BY a.aid ORDER BY a.aid",
+    "reference_code": "WITH credits AS (\n  SELECT cid,sum(amount) AS credit FROM refunds WHERE approved=1 GROUP BY cid\n), due AS (\n  SELECT c.aid,c.cid,max(0,c.amount-coalesce(r.credit,0)) AS remaining\n  FROM charges c LEFT JOIN credits r USING(cid)\n  WHERE c.status='posted' OR c.status IS NULL\n)\nSELECT a.aid,count(d.cid),count(CASE WHEN d.remaining>0 THEN 1 END),coalesce(sum(d.remaining),0)\nFROM accounts a LEFT JOIN due d ON d.aid=a.aid\nWHERE a.state IS NOT 'closed' AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.aid=a.aid)\nGROUP BY a.aid ORDER BY a.aid",
+    "reference_solution": "WITH credits AS (\n  SELECT cid,sum(amount) AS credit FROM refunds WHERE approved=1 GROUP BY cid\n), due AS (\n  SELECT c.aid,c.cid,max(0,c.amount-coalesce(r.credit,0)) AS remaining\n  FROM charges c LEFT JOIN credits r USING(cid)\n  WHERE c.status='posted' OR c.status IS NULL\n)\nSELECT a.aid,count(d.cid),count(CASE WHEN d.remaining>0 THEN 1 END),coalesce(sum(d.remaining),0)\nFROM accounts a LEFT JOIN due d ON d.aid=a.aid\nWHERE a.state IS NOT 'closed' AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.aid=a.aid)\nGROUP BY a.aid ORDER BY a.aid",
+    "test_code": [
+      {
+        "name": "idle",
+        "fixture_sql": "INSERT INTO accounts VALUES (1,NULL),(2,'open');\nINSERT INTO charges VALUES (3,2,10,'void');",
+        "expected": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "blocks",
+        "fixture_sql": "INSERT INTO accounts VALUES (1,'open'),(2,'open'),(3,'open'),(4,'open');\nINSERT INTO blocks VALUES (NULL),(2),(2),(4);",
+        "expected": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "fanout",
+        "fixture_sql": "INSERT INTO accounts VALUES (7,'open');\nINSERT INTO charges VALUES (1,7,20,'posted'),(2,7,20,'posted');\nINSERT INTO refunds VALUES (11,1,3,1),(12,1,3,1),(13,2,23,1);",
+        "expected": [
+          [
+            7,
+            2,
+            1,
+            14
+          ]
+        ]
+      },
+      {
+        "name": "caps",
+        "fixture_sql": "INSERT INTO accounts VALUES (9,'open');\nINSERT INTO charges VALUES (4,9,6,NULL),(5,9,12,'posted'),(6,9,0,'posted');\nINSERT INTO refunds VALUES (1,4,50,1),(2,5,8,NULL),(3,5,14,0);",
+        "expected": [
+          [
+            9,
+            3,
+            1,
+            12
+          ]
+        ]
+      },
+      {
+        "name": "mixed",
+        "fixture_sql": "INSERT INTO accounts VALUES (8,'closed'),(3,NULL),(2,'open'),(5,'new');\nINSERT INTO charges VALUES (2,3,9,NULL),(3,3,9,'void'),(6,8,100,'posted'),(9,2,11,'posted');\nINSERT INTO refunds VALUES (5,3,2,1),(7,2,1,1);\nINSERT INTO blocks VALUES (2);",
+        "expected": [
+          [
+            3,
+            1,
+            1,
+            8
+          ],
+          [
+            5,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "no credits",
+        "fixture_sql": "INSERT INTO accounts VALUES (3,'new');\nINSERT INTO charges VALUES (2,3,17,'posted');",
+        "expected": [
+          [
+            3,
+            1,
+            1,
+            17
+          ]
+        ]
+      },
+      {
+        "name": "case",
+        "fixture_sql": "INSERT INTO accounts VALUES (1,'Closed'),(2,'closed');\nINSERT INTO charges VALUES (5,1,10,'POSTED'),(6,1,7,NULL),(7,2,5,NULL);",
+        "expected": [
+          [
+            1,
+            1,
+            1,
+            7
+          ]
+        ]
+      },
+      {
+        "name": "matched",
+        "fixture_sql": "INSERT INTO accounts VALUES (1,NULL);\nINSERT INTO charges VALUES (3,1,9,'posted');\nINSERT INTO refunds VALUES (1,3,4,1),(2,3,5,1),(3,3,8,0);",
+        "expected": [
+          [
+            1,
+            1,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "null block",
+        "fixture_sql": "INSERT INTO accounts VALUES (7,'open');\nINSERT INTO blocks VALUES (NULL);\nINSERT INTO charges VALUES (1,7,23,'posted');\nINSERT INTO refunds VALUES (1,1,6,1);",
+        "expected": [
+          [
+            7,
+            1,
+            1,
+            17
+          ]
+        ]
+      },
+      {
+        "name": "empty",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "sql_bugfix_02",
+    "lang": "sql",
+    "category": "bugfix",
+    "fn_name": "drawdown",
+    "title": "Intratick balance crossings",
+    "signature": "drawdown(wid, mid, before_balance, after_balance, drawdown, entered_debt)",
+    "canonical": {
+      "goal": "Fix a wallet ledger so it reports the before and after balance, drawdown and overdraft entry per live movement.",
+      "inputs": {
+        "schema": "CREATE TABLE wallets(wid TEXT PRIMARY KEY NOT NULL, opening INTEGER NOT NULL);\nCREATE TABLE moves(mid INTEGER PRIMARY KEY, wid TEXT NOT NULL, tick INTEGER NOT NULL, delta INTEGER NOT NULL, voided INTEGER);"
+      },
+      "outputs": "Return columns (wid, mid, before_balance, after_balance, drawdown, entered_debt) in that order. Order by wid, tick, debit group (negative first), mid (ascending unless marked DESC).",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "Before ordering",
+          "act": "discard only voided=1. Every movement belongs to a wallet."
+        },
+        {
+          "id": "R2",
+          "cond": "Within each wallet",
+          "act": "start at opening. Process one movement at a time by increasing tick, negative deltas before nonnegative at a tie, then increasing mid within each group."
+        },
+        {
+          "id": "R3",
+          "cond": "For each movement",
+          "act": "before_balance precedes its delta and after_balance includes it. Drawdown is the highest balance seen through this movement including opening, minus after_balance."
+        },
+        {
+          "id": "R4",
+          "cond": "For entered_debt",
+          "act": "emit 1 only for a transition from nonnegative to negative, otherwise 0."
+        }
+      ],
+      "invariants": [
+        "Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database."
+      ],
+      "edge_cases": [
+        "Openings may be negative. Zero deltas are live unless voided. Omit wallets without live movements."
+      ],
+      "complexity": "Handle arbitrary valid rows within the stated bounds.",
+      "forbidden": [
+        "peer-group cumulative sums",
+        "ordering equal ticks by delta magnitude"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO wallets VALUES ('a',3); INSERT INTO moves VALUES (1,'a',4,7,0),(2,'a',4,-5,0);",
+          "out": "[[\"a\",2,3,-2,5,1],[\"a\",1,-2,5,0,0]]"
+        }
+      ]
+    },
+    "english_prose": "Fix a wallet ledger so it reports the before and after balance, drawdown and overdraft entry per live movement. The result signature is `drawdown(wid, mid, before_balance, after_balance, drawdown, entered_debt)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE wallets(wid TEXT PRIMARY KEY NOT NULL, opening INTEGER NOT NULL);\nCREATE TABLE moves(mid INTEGER PRIMARY KEY, wid TEXT NOT NULL, tick INTEGER NOT NULL, delta INTEGER NOT NULL, voided INTEGER);\n\nBefore ordering, discard only voided=1. Every movement belongs to a wallet. Within each wallet, start at opening. Process one movement at a time by increasing tick, negative deltas before nonnegative at a tie, then increasing mid within each group. For each movement, before_balance precedes its delta and after_balance includes it. Drawdown is the highest balance seen through this movement including opening, minus after_balance. For entered_debt, emit 1 only for a transition from nonnegative to negative, otherwise 0. Openings may be negative. Zero deltas are live unless voided. Omit wallets without live movements. Return columns (wid, mid, before_balance, after_balance, drawdown, entered_debt) in that order. Order by wid, tick, debit group (negative first), mid (ascending unless marked DESC). Avoid peer-group cumulative sums, ordering equal ticks by delta magnitude.\n\nFor example, given INSERT INTO wallets VALUES ('a',3); INSERT INTO moves VALUES (1,'a',4,7,0),(2,'a',4,-5,0); the ordered rows are [[\"a\",2,3,-2,5,1],[\"a\",1,-2,5,0,0]].\n\nReplace this incomplete query:\n```sql\nWITH b AS (\n  SELECT m.*,opening+sum(delta) OVER(PARTITION BY wid ORDER BY tick) AS bal\n  FROM moves m JOIN wallets USING(wid) WHERE voided=0\n)\nSELECT wid,mid,bal-delta,bal,max(bal) OVER(PARTITION BY wid ORDER BY tick)-bal,bal<0\nFROM b ORDER BY wid,tick,mid\n```",
+    "english_prompt": "Fix a wallet ledger so it reports the before and after balance, drawdown and overdraft entry per live movement. The result signature is `drawdown(wid, mid, before_balance, after_balance, drawdown, entered_debt)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE wallets(wid TEXT PRIMARY KEY NOT NULL, opening INTEGER NOT NULL);\nCREATE TABLE moves(mid INTEGER PRIMARY KEY, wid TEXT NOT NULL, tick INTEGER NOT NULL, delta INTEGER NOT NULL, voided INTEGER);\n\nBefore ordering, discard only voided=1. Every movement belongs to a wallet. Within each wallet, start at opening. Process one movement at a time by increasing tick, negative deltas before nonnegative at a tie, then increasing mid within each group. For each movement, before_balance precedes its delta and after_balance includes it. Drawdown is the highest balance seen through this movement including opening, minus after_balance. For entered_debt, emit 1 only for a transition from nonnegative to negative, otherwise 0. Openings may be negative. Zero deltas are live unless voided. Omit wallets without live movements. Return columns (wid, mid, before_balance, after_balance, drawdown, entered_debt) in that order. Order by wid, tick, debit group (negative first), mid (ascending unless marked DESC). Avoid peer-group cumulative sums, ordering equal ticks by delta magnitude.\n\nFor example, given INSERT INTO wallets VALUES ('a',3); INSERT INTO moves VALUES (1,'a',4,7,0),(2,'a',4,-5,0); the ordered rows are [[\"a\",2,3,-2,5,1],[\"a\",1,-2,5,0,0]].\n\nReplace this incomplete query:\n```sql\nWITH b AS (\n  SELECT m.*,opening+sum(delta) OVER(PARTITION BY wid ORDER BY tick) AS bal\n  FROM moves m JOIN wallets USING(wid) WHERE voided=0\n)\nSELECT wid,mid,bal-delta,bal,max(bal) OVER(PARTITION BY wid ORDER BY tick)-bal,bal<0\nFROM b ORDER BY wid,tick,mid\n```",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "Before ordering",
+        "act": "discard only voided=1. Every movement belongs to a wallet."
+      },
+      {
+        "id": "R2",
+        "cond": "Within each wallet",
+        "act": "start at opening. Process one movement at a time by increasing tick, negative deltas before nonnegative at a tie, then increasing mid within each group."
+      },
+      {
+        "id": "R3",
+        "cond": "For each movement",
+        "act": "before_balance precedes its delta and after_balance includes it. Drawdown is the highest balance seen through this movement including opening, minus after_balance."
+      },
+      {
+        "id": "R4",
+        "cond": "For entered_debt",
+        "act": "emit 1 only for a transition from nonnegative to negative, otherwise 0."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO wallets VALUES ('a',3); INSERT INTO moves VALUES (1,'a',4,7,0),(2,'a',4,-5,0);",
+        "out": "[[\"a\",2,3,-2,5,1],[\"a\",1,-2,5,0,0]]"
+      }
+    ],
+    "edge_cases": [
+      "Openings may be negative. Zero deltas are live unless voided. Omit wallets without live movements."
+    ],
+    "anti_patterns": [
+      "peer-group cumulative sums",
+      "ordering equal ticks by delta magnitude"
+    ],
+    "setup_sql": "CREATE TABLE wallets(wid TEXT PRIMARY KEY NOT NULL, opening INTEGER NOT NULL);\nCREATE TABLE moves(mid INTEGER PRIMARY KEY, wid TEXT NOT NULL, tick INTEGER NOT NULL, delta INTEGER NOT NULL, voided INTEGER);",
+    "starter_code": "WITH b AS (\n  SELECT m.*,opening+sum(delta) OVER(PARTITION BY wid ORDER BY tick) AS bal\n  FROM moves m JOIN wallets USING(wid) WHERE voided=0\n)\nSELECT wid,mid,bal-delta,bal,max(bal) OVER(PARTITION BY wid ORDER BY tick)-bal,bal<0\nFROM b ORDER BY wid,tick,mid",
+    "reference_code": "WITH live AS (\n  SELECT m.*,opening,delta>=0 AS grp FROM moves m JOIN wallets USING(wid) WHERE voided IS NOT 1\n), balances AS (\n  SELECT *,opening+sum(delta) OVER(PARTITION BY wid ORDER BY tick,grp,mid\n      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS bal\n  FROM live\n)\nSELECT wid,mid,bal-delta,bal,\n       max(opening,max(bal) OVER(PARTITION BY wid ORDER BY tick,grp,mid ROWS UNBOUNDED PRECEDING))-bal,\n       (bal-delta>=0 AND bal<0)\nFROM balances ORDER BY wid,tick,grp,mid",
+    "reference_solution": "WITH live AS (\n  SELECT m.*,opening,delta>=0 AS grp FROM moves m JOIN wallets USING(wid) WHERE voided IS NOT 1\n), balances AS (\n  SELECT *,opening+sum(delta) OVER(PARTITION BY wid ORDER BY tick,grp,mid\n      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS bal\n  FROM live\n)\nSELECT wid,mid,bal-delta,bal,\n       max(opening,max(bal) OVER(PARTITION BY wid ORDER BY tick,grp,mid ROWS UNBOUNDED PRECEDING))-bal,\n       (bal-delta>=0 AND bal<0)\nFROM balances ORDER BY wid,tick,grp,mid",
+    "test_code": [
+      {
+        "name": "simultaneous",
+        "fixture_sql": "INSERT INTO wallets VALUES ('a',3);\nINSERT INTO moves VALUES (1,'a',4,7,0),(2,'a',4,-5,0);",
+        "expected": [
+          [
+            "a",
+            2,
+            3,
+            -2,
+            5,
+            1
+          ],
+          [
+            "a",
+            1,
+            -2,
+            5,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "peak",
+        "fixture_sql": "INSERT INTO wallets VALUES ('x',10);\nINSERT INTO moves VALUES (11,'x',0,-4,0),(2,'x',1,-10,0),(4,'x',5,-1,0);",
+        "expected": [
+          [
+            "x",
+            11,
+            10,
+            6,
+            4,
+            0
+          ],
+          [
+            "x",
+            2,
+            6,
+            -4,
+            14,
+            1
+          ],
+          [
+            "x",
+            4,
+            -4,
+            -5,
+            15,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "reentry",
+        "fixture_sql": "INSERT INTO wallets VALUES ('x',-3);\nINSERT INTO moves VALUES (0,'x',0,2,NULL),(1,'x',1,1,NULL),(2,'x',2,-1,NULL),(3,'x',3,0,NULL),(4,'x',4,5,NULL),(5,'x',5,-6,NULL);",
+        "expected": [
+          [
+            "x",
+            0,
+            -3,
+            -1,
+            0,
+            0
+          ],
+          [
+            "x",
+            1,
+            -1,
+            0,
+            0,
+            0
+          ],
+          [
+            "x",
+            2,
+            0,
+            -1,
+            1,
+            1
+          ],
+          [
+            "x",
+            3,
+            -1,
+            -1,
+            1,
+            0
+          ],
+          [
+            "x",
+            4,
+            -1,
+            4,
+            0,
+            0
+          ],
+          [
+            "x",
+            5,
+            4,
+            -2,
+            6,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "voided",
+        "fixture_sql": "INSERT INTO wallets VALUES ('a',0),('b',100);\nINSERT INTO moves VALUES (1,'a',-1,80,1),(2,'a',1,-2,NULL),(3,'b',0,80,1);",
+        "expected": [
+          [
+            "a",
+            2,
+            0,
+            -2,
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "shuffle",
+        "fixture_sql": "INSERT INTO wallets VALUES ('b',4),('a',-1);\nINSERT INTO moves VALUES (1,'a',3,0,0),(2,'b',0,5,NULL),(3,'b',1,-1,0),(4,'b',2,-8,NULL),(5,'b',0,-9,1),(6,'b',3,5,NULL),(7,'b',1,4,0),(8,'a',3,0,0),(9,'b',2,-7,0),(10,'b',3,0,1),(11,'a',0,3,0),(12,'a',1,7,1),(13,'b',3,7,NULL),(14,'a',0,-3,0),(15,'b',3,9,0),(16,'a',1,4,0),(17,'b',1,-6,1),(18,'b',3,4,NULL),(19,'b',2,8,0),(20,'b',2,1,0),(21,'a',2,-6,0),(22,'a',2,1,0),(23,'a',1,1,0);",
+        "expected": [
+          [
+            "a",
+            14,
+            -1,
+            -4,
+            3,
+            0
+          ],
+          [
+            "a",
+            11,
+            -4,
+            -1,
+            0,
+            0
+          ],
+          [
+            "a",
+            16,
+            -1,
+            3,
+            0,
+            0
+          ],
+          [
+            "a",
+            23,
+            3,
+            4,
+            0,
+            0
+          ],
+          [
+            "a",
+            21,
+            4,
+            -2,
+            6,
+            1
+          ],
+          [
+            "a",
+            22,
+            -2,
+            -1,
+            5,
+            0
+          ],
+          [
+            "a",
+            1,
+            -1,
+            -1,
+            5,
+            0
+          ],
+          [
+            "a",
+            8,
+            -1,
+            -1,
+            5,
+            0
+          ],
+          [
+            "b",
+            2,
+            4,
+            9,
+            0,
+            0
+          ],
+          [
+            "b",
+            3,
+            9,
+            8,
+            1,
+            0
+          ],
+          [
+            "b",
+            7,
+            8,
+            12,
+            0,
+            0
+          ],
+          [
+            "b",
+            4,
+            12,
+            4,
+            8,
+            0
+          ],
+          [
+            "b",
+            9,
+            4,
+            -3,
+            15,
+            1
+          ],
+          [
+            "b",
+            19,
+            -3,
+            5,
+            7,
+            0
+          ],
+          [
+            "b",
+            20,
+            5,
+            6,
+            6,
+            0
+          ],
+          [
+            "b",
+            6,
+            6,
+            11,
+            1,
+            0
+          ],
+          [
+            "b",
+            13,
+            11,
+            18,
+            0,
+            0
+          ],
+          [
+            "b",
+            15,
+            18,
+            27,
+            0,
+            0
+          ],
+          [
+            "b",
+            18,
+            27,
+            31,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "magnitude",
+        "fixture_sql": "INSERT INTO wallets VALUES ('w',2);\nINSERT INTO moves VALUES (9,'w',8,-8,0),(6,'w',8,-1,0),(1,'w',8,0,0),(7,'w',8,3,0);",
+        "expected": [
+          [
+            "w",
+            6,
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            "w",
+            9,
+            1,
+            -7,
+            9,
+            1
+          ],
+          [
+            "w",
+            1,
+            -7,
+            -7,
+            9,
+            0
+          ],
+          [
+            "w",
+            7,
+            -7,
+            -4,
+            6,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "late high",
+        "fixture_sql": "INSERT INTO wallets VALUES ('w',-9);\nINSERT INTO moves VALUES (0,'w',0,4,0),(1,'w',1,7,0),(2,'w',2,3,0),(3,'w',3,-8,0),(4,'w',4,20,0),(5,'w',5,-21,0);",
+        "expected": [
+          [
+            "w",
+            0,
+            -9,
+            -5,
+            0,
+            0
+          ],
+          [
+            "w",
+            1,
+            -5,
+            2,
+            0,
+            0
+          ],
+          [
+            "w",
+            2,
+            2,
+            5,
+            0,
+            0
+          ],
+          [
+            "w",
+            3,
+            5,
+            -3,
+            8,
+            1
+          ],
+          [
+            "w",
+            4,
+            -3,
+            17,
+            0,
+            0
+          ],
+          [
+            "w",
+            5,
+            17,
+            -4,
+            21,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "blank",
+        "fixture_sql": "INSERT INTO wallets VALUES ('x',4);",
+        "expected": []
+      },
+      {
+        "name": "all void",
+        "fixture_sql": "INSERT INTO wallets VALUES ('a',0),('b',1);\nINSERT INTO moves VALUES (1,'b',1,-8,1),(2,'a',1,0,1);",
+        "expected": []
+      },
+      {
+        "name": "empty",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "sql_refactor_01",
+    "lang": "sql",
+    "category": "refactor",
+    "fn_name": "cohort_flow",
+    "title": "Calendar retention with reactivation",
+    "signature": "cohort_flow(cohort, age, size, active, retained, churned, reactivated)",
+    "canonical": {
+      "goal": "Refactor the sparse activity report into a dense monthly cohort table, tracking user transitions.",
+      "inputs": {
+        "schema": "CREATE TABLE members(uid INTEGER PRIMARY KEY, joined TEXT NOT NULL);\nCREATE TABLE visits(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL);\nCREATE TABLE report(cutoff TEXT NOT NULL);"
+      },
+      "outputs": "Return columns (cohort, age, size, active, retained, churned, reactivated) in that order. Order by cohort, age (ascending unless marked DESC).",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "Given exactly one cutoff row and ISO YYYY-MM-DD dates",
+          "act": "include members joined on or before cutoff. Group by join month YYYY-MM."
+        },
+        {
+          "id": "R2",
+          "cond": "For each nonempty cohort",
+          "act": "emit one row for every calendar month from age 0 (join month) to age 3 inclusive, stopping at the cutoff month inclusive. Size is the fixed member count."
+        },
+        {
+          "id": "R3",
+          "cond": "For each member-month",
+          "act": "count as active only with at least one use visit on or after their join date and on or before cutoff. Signup alone gives no activity."
+        },
+        {
+          "id": "R4",
+          "cond": "Between consecutive calendar months",
+          "act": "retained counts active in both, churned counts active previously but absent now. Reactivated means active now, inactive last month, and active in some earlier month."
+        },
+        {
+          "id": "R5",
+          "cond": "At age 0",
+          "act": "set all three transition counts to zero."
+        }
+      ],
+      "invariants": [
+        "Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database."
+      ],
+      "edge_cases": [
+        "Keep all-zero activity months. A first use after a gap is not a reactivation. Repeated and non-use visits must not inflate counts."
+      ],
+      "complexity": "Handle arbitrary valid rows within the stated bounds.",
+      "forbidden": [
+        "lagging only observed visit months",
+        "using 30-day buckets"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO report VALUES ('2024-03-12'); INSERT INTO members VALUES (1,'2024-01-31'); INSERT INTO visits VALUES (1,'2024-01-31','use'),(1,'2024-03-01','use');",
+          "out": "[[\"2024-01\",0,1,1,0,0,0],[\"2024-01\",1,1,0,0,1,0],[\"2024-01\",2,1,1,0,0,1]]"
+        }
+      ]
+    },
+    "english_prose": "Refactor the sparse activity report into a dense monthly cohort table, tracking user transitions. The result signature is `cohort_flow(cohort, age, size, active, retained, churned, reactivated)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE members(uid INTEGER PRIMARY KEY, joined TEXT NOT NULL);\nCREATE TABLE visits(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL);\nCREATE TABLE report(cutoff TEXT NOT NULL);\n\nGiven exactly one cutoff row and ISO YYYY-MM-DD dates, include members joined on or before cutoff. Group by join month YYYY-MM. For each nonempty cohort, emit one row for every calendar month from age 0 (join month) to age 3 inclusive, stopping at the cutoff month inclusive. Size is the fixed member count. For each member-month, count as active only with at least one use visit on or after their join date and on or before cutoff. Signup alone gives no activity. Between consecutive calendar months, retained counts active in both, churned counts active previously but absent now. Reactivated means active now, inactive last month, and active in some earlier month. At age 0, set all three transition counts to zero. Keep all-zero activity months. A first use after a gap is not a reactivation. Repeated and non-use visits must not inflate counts. Return columns (cohort, age, size, active, retained, churned, reactivated) in that order. Order by cohort, age (ascending unless marked DESC). Avoid lagging only observed visit months, using 30-day buckets.\n\nFor example, given INSERT INTO report VALUES ('2024-03-12'); INSERT INTO members VALUES (1,'2024-01-31'); INSERT INTO visits VALUES (1,'2024-01-31','use'),(1,'2024-03-01','use'); the ordered rows are [[\"2024-01\",0,1,1,0,0,0],[\"2024-01\",1,1,0,0,1,0],[\"2024-01\",2,1,1,0,0,1]].\n\nReplace this incomplete query:\n```sql\nWITH observed AS (\n  SELECT substr(joined,1,7) AS cohort,substr(day,1,7) AS period,count(DISTINCT m.uid) AS active\n  FROM members m JOIN visits v ON m.uid=v.uid CROSS JOIN report\n  WHERE kind='use' AND day BETWEEN joined AND cutoff GROUP BY 1,2\n)\nSELECT cohort,row_number() OVER w - 1,max(active) OVER (PARTITION BY cohort),\n       active,min(active,lag(active,1,0) OVER w),max(0,lag(active,1,0) OVER w-active),0\nFROM observed WINDOW w AS (PARTITION BY cohort ORDER BY period) ORDER BY cohort,period\n```",
+    "english_prompt": "Refactor the sparse activity report into a dense monthly cohort table, tracking user transitions. The result signature is `cohort_flow(cohort, age, size, active, retained, churned, reactivated)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE members(uid INTEGER PRIMARY KEY, joined TEXT NOT NULL);\nCREATE TABLE visits(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL);\nCREATE TABLE report(cutoff TEXT NOT NULL);\n\nGiven exactly one cutoff row and ISO YYYY-MM-DD dates, include members joined on or before cutoff. Group by join month YYYY-MM. For each nonempty cohort, emit one row for every calendar month from age 0 (join month) to age 3 inclusive, stopping at the cutoff month inclusive. Size is the fixed member count. For each member-month, count as active only with at least one use visit on or after their join date and on or before cutoff. Signup alone gives no activity. Between consecutive calendar months, retained counts active in both, churned counts active previously but absent now. Reactivated means active now, inactive last month, and active in some earlier month. At age 0, set all three transition counts to zero. Keep all-zero activity months. A first use after a gap is not a reactivation. Repeated and non-use visits must not inflate counts. Return columns (cohort, age, size, active, retained, churned, reactivated) in that order. Order by cohort, age (ascending unless marked DESC). Avoid lagging only observed visit months, using 30-day buckets.\n\nFor example, given INSERT INTO report VALUES ('2024-03-12'); INSERT INTO members VALUES (1,'2024-01-31'); INSERT INTO visits VALUES (1,'2024-01-31','use'),(1,'2024-03-01','use'); the ordered rows are [[\"2024-01\",0,1,1,0,0,0],[\"2024-01\",1,1,0,0,1,0],[\"2024-01\",2,1,1,0,0,1]].\n\nReplace this incomplete query:\n```sql\nWITH observed AS (\n  SELECT substr(joined,1,7) AS cohort,substr(day,1,7) AS period,count(DISTINCT m.uid) AS active\n  FROM members m JOIN visits v ON m.uid=v.uid CROSS JOIN report\n  WHERE kind='use' AND day BETWEEN joined AND cutoff GROUP BY 1,2\n)\nSELECT cohort,row_number() OVER w - 1,max(active) OVER (PARTITION BY cohort),\n       active,min(active,lag(active,1,0) OVER w),max(0,lag(active,1,0) OVER w-active),0\nFROM observed WINDOW w AS (PARTITION BY cohort ORDER BY period) ORDER BY cohort,period\n```",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "Given exactly one cutoff row and ISO YYYY-MM-DD dates",
+        "act": "include members joined on or before cutoff. Group by join month YYYY-MM."
+      },
+      {
+        "id": "R2",
+        "cond": "For each nonempty cohort",
+        "act": "emit one row for every calendar month from age 0 (join month) to age 3 inclusive, stopping at the cutoff month inclusive. Size is the fixed member count."
+      },
+      {
+        "id": "R3",
+        "cond": "For each member-month",
+        "act": "count as active only with at least one use visit on or after their join date and on or before cutoff. Signup alone gives no activity."
+      },
+      {
+        "id": "R4",
+        "cond": "Between consecutive calendar months",
+        "act": "retained counts active in both, churned counts active previously but absent now. Reactivated means active now, inactive last month, and active in some earlier month."
+      },
+      {
+        "id": "R5",
+        "cond": "At age 0",
+        "act": "set all three transition counts to zero."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO report VALUES ('2024-03-12'); INSERT INTO members VALUES (1,'2024-01-31'); INSERT INTO visits VALUES (1,'2024-01-31','use'),(1,'2024-03-01','use');",
+        "out": "[[\"2024-01\",0,1,1,0,0,0],[\"2024-01\",1,1,0,0,1,0],[\"2024-01\",2,1,1,0,0,1]]"
+      }
+    ],
+    "edge_cases": [
+      "Keep all-zero activity months. A first use after a gap is not a reactivation. Repeated and non-use visits must not inflate counts."
+    ],
+    "anti_patterns": [
+      "lagging only observed visit months",
+      "using 30-day buckets"
+    ],
+    "setup_sql": "CREATE TABLE members(uid INTEGER PRIMARY KEY, joined TEXT NOT NULL);\nCREATE TABLE visits(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL);\nCREATE TABLE report(cutoff TEXT NOT NULL);",
+    "starter_code": "WITH observed AS (\n  SELECT substr(joined,1,7) AS cohort,substr(day,1,7) AS period,count(DISTINCT m.uid) AS active\n  FROM members m JOIN visits v ON m.uid=v.uid CROSS JOIN report\n  WHERE kind='use' AND day BETWEEN joined AND cutoff GROUP BY 1,2\n)\nSELECT cohort,row_number() OVER w - 1,max(active) OVER (PARTITION BY cohort),\n       active,min(active,lag(active,1,0) OVER w),max(0,lag(active,1,0) OVER w-active),0\nFROM observed WINDOW w AS (PARTITION BY cohort ORDER BY period) ORDER BY cohort,period",
+    "reference_code": "WITH ages(k) AS (VALUES(0),(1),(2),(3)),\ngrid AS (\n  SELECT m.uid,m.joined,r.cutoff,substr(joined,1,7) AS cohort,k,\n         date(joined,'start of month','+'||k||' months') AS first_day\n  FROM members m CROSS JOIN report r CROSS JOIN ages WHERE joined<=cutoff\n), activity AS (\n  SELECT g.*,EXISTS (\n    SELECT 1 FROM visits v WHERE v.uid=g.uid AND v.kind='use'\n      AND v.day BETWEEN g.joined AND g.cutoff\n      AND v.day>=g.first_day AND v.day<date(g.first_day,'+1 month')\n  ) AS on_now FROM grid g WHERE first_day<=cutoff\n), flags AS (\n  SELECT *,lag(on_now,1,0) OVER w AS prev,max(on_now) OVER w AS seen\n  FROM activity WINDOW w AS (PARTITION BY uid ORDER BY k ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)\n)\nSELECT cohort,k,count(*),sum(on_now),sum(prev AND on_now),sum(prev AND NOT on_now),\n       sum(on_now AND NOT prev AND coalesce(seen,0))\nFROM flags GROUP BY cohort,k ORDER BY cohort,k",
+    "reference_solution": "WITH ages(k) AS (VALUES(0),(1),(2),(3)),\ngrid AS (\n  SELECT m.uid,m.joined,r.cutoff,substr(joined,1,7) AS cohort,k,\n         date(joined,'start of month','+'||k||' months') AS first_day\n  FROM members m CROSS JOIN report r CROSS JOIN ages WHERE joined<=cutoff\n), activity AS (\n  SELECT g.*,EXISTS (\n    SELECT 1 FROM visits v WHERE v.uid=g.uid AND v.kind='use'\n      AND v.day BETWEEN g.joined AND g.cutoff\n      AND v.day>=g.first_day AND v.day<date(g.first_day,'+1 month')\n  ) AS on_now FROM grid g WHERE first_day<=cutoff\n), flags AS (\n  SELECT *,lag(on_now,1,0) OVER w AS prev,max(on_now) OVER w AS seen\n  FROM activity WINDOW w AS (PARTITION BY uid ORDER BY k ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)\n)\nSELECT cohort,k,count(*),sum(on_now),sum(prev AND on_now),sum(prev AND NOT on_now),\n       sum(on_now AND NOT prev AND coalesce(seen,0))\nFROM flags GROUP BY cohort,k ORDER BY cohort,k",
+    "test_code": [
+      {
+        "name": "gap",
+        "fixture_sql": "INSERT INTO report VALUES ('2024-03-12');\nINSERT INTO members VALUES (1,'2024-01-31');\nINSERT INTO visits VALUES (1,'2024-01-31','use'),(1,'2024-03-01','use');",
+        "expected": [
+          [
+            "2024-01",
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            "2024-01",
+            1,
+            1,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            "2024-01",
+            2,
+            1,
+            1,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "silent",
+        "fixture_sql": "INSERT INTO report VALUES ('2024-06-01');\nINSERT INTO members VALUES (1,'2023-12-30'),(2,'2024-06-02'),(3,'2024-06-01');",
+        "expected": [
+          [
+            "2023-12",
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2023-12",
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2023-12",
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2023-12",
+            3,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2024-06",
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "partial",
+        "fixture_sql": "INSERT INTO report VALUES ('2024-02-14');\nINSERT INTO members VALUES (1,'2024-01-15'),(2,'2024-01-20');\nINSERT INTO visits VALUES (1,'2024-01-11','use'),(1,'2024-01-15','login'),(2,'2024-01-20','use'),(2,'2024-01-20','use'),(2,'2024-02-15','use'),(1,'2024-02-14','use');",
+        "expected": [
+          [
+            "2024-01",
+            0,
+            2,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            "2024-01",
+            1,
+            2,
+            1,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "turnover",
+        "fixture_sql": "INSERT INTO report VALUES ('2024-04-30');\nINSERT INTO members VALUES (1,'2023-12-28'),(2,'2023-12-30'),(3,'2024-02-29');\nINSERT INTO visits VALUES (1,'2023-12-29','use'),(2,'2024-01-30','use'),(1,'2024-02-29','use'),(2,'2024-02-29','use'),(3,'2024-03-01','use'),(1,'2024-03-01','use'),(2,'2024-04-01','use');",
+        "expected": [
+          [
+            "2023-12",
+            0,
+            2,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            "2023-12",
+            1,
+            2,
+            1,
+            0,
+            1,
+            0
+          ],
+          [
+            "2023-12",
+            2,
+            2,
+            2,
+            1,
+            0,
+            1
+          ],
+          [
+            "2023-12",
+            3,
+            2,
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            "2024-02",
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2024-02",
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            "2024-02",
+            2,
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "censored",
+        "fixture_sql": "INSERT INTO report VALUES ('2025-01-01');\nINSERT INTO members VALUES (1,'2025-02-01');\nINSERT INTO visits VALUES (1,'2025-02-02','use');",
+        "expected": []
+      },
+      {
+        "name": "age cap",
+        "fixture_sql": "INSERT INTO members VALUES (1,'2023-12-31');\nINSERT INTO visits VALUES (1,'2024-04-01','use');\nINSERT INTO report VALUES ('2025-08-10');",
+        "expected": [
+          [
+            "2023-12",
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2023-12",
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2023-12",
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2023-12",
+            3,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "leap",
+        "fixture_sql": "INSERT INTO members VALUES (5,'2024-02-29');\nINSERT INTO visits VALUES (5,'2024-02-29','use'),(5,'2024-03-01','use');\nINSERT INTO report VALUES ('2024-03-01');",
+        "expected": [
+          [
+            "2024-02",
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            "2024-02",
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "long return",
+        "fixture_sql": "INSERT INTO members VALUES (3,'2024-10-01'),(4,'2024-10-31');\nINSERT INTO visits VALUES (3,'2024-10-01','use'),(3,'2025-01-01','use'),(4,'2025-01-01','use');\nINSERT INTO report VALUES ('2025-01-01');",
+        "expected": [
+          [
+            "2024-10",
+            0,
+            2,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            "2024-10",
+            1,
+            2,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            "2024-10",
+            2,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2024-10",
+            3,
+            2,
+            2,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "name": "churn twice",
+        "fixture_sql": "INSERT INTO members VALUES (7,'2025-03-31');\nINSERT INTO visits VALUES (7,'2025-03-31','use'),(7,'2025-05-30','use');\nINSERT INTO report VALUES ('2025-06-30');",
+        "expected": [
+          [
+            "2025-03",
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            "2025-03",
+            1,
+            1,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            "2025-03",
+            2,
+            1,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            "2025-03",
+            3,
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "empty",
+        "fixture_sql": "INSERT INTO report VALUES ('2024-01-01');",
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "sql_agent_01",
+    "lang": "sql",
+    "category": "agent",
+    "fn_name": "reserve_slots",
+    "title": "Two-horizon inventory leases",
+    "signature": "reserve_slots(sku, rid, available_before, granted, available_after, expires_at)",
+    "canonical": {
+      "goal": "Reconstruct the fulfillment agent log without mutating inventory. Each accepted request temporarily reserves units.",
+      "inputs": {
+        "schema": "CREATE TABLE stock(sku TEXT PRIMARY KEY NOT NULL, capacity INTEGER NOT NULL);\nCREATE TABLE requests(rid INTEGER PRIMARY KEY, sku TEXT NOT NULL, tick INTEGER NOT NULL, priority INTEGER NOT NULL, want INTEGER NOT NULL, minimum INTEGER NOT NULL, ttl INTEGER NOT NULL);"
+      },
+      "outputs": "Return columns (sku, rid, available_before, granted, available_after, expires_at) in that order. Order by sku, tick, priority DESC, rid (ascending unless marked DESC).",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "For each sku independently",
+          "act": "start without holds and with its fixed nonnegative capacity. Every request sku exists. Process ascending tick, then descending priority, then ascending rid."
+        },
+        {
+          "id": "R2",
+          "cond": "Before each request",
+          "act": "release all holds whose expiry tick is <= this tick. Available means capacity minus the sum of all still-held quantities."
+        },
+        {
+          "id": "R3",
+          "cond": "If available is at least minimum",
+          "act": "grant min(want, available). Reserve that many units immediately through but excluding tick+ttl. Emit that expiry tick."
+        },
+        {
+          "id": "R4",
+          "cond": "Otherwise",
+          "act": "grant zero, leave availability unchanged and emit NULL expiry."
+        },
+        {
+          "id": "R5",
+          "cond": "For every request",
+          "act": "emit one row including available immediately before and after its own grant. Later same-tick requests see earlier grants."
+        }
+      ],
+      "invariants": [
+        "Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database."
+      ],
+      "edge_cases": [
+        "ttl is 1 or 2 ticks. Ticks are nonnegative integers and can skip values. 1 <= minimum <= want. At most 200 requests per sku."
+      ],
+      "complexity": "Handle arbitrary valid rows within the stated bounds.",
+      "forbidden": [
+        "subtracting rejected quantities",
+        "releasing same-tick grants early",
+        "processing lower priority first"
+      ],
+      "examples": [
+        {
+          "in": "INSERT INTO stock VALUES ('A',4); INSERT INTO requests VALUES (2,'A',0,1,4,1,1),(1,'A',0,3,3,2,2),(3,'A',1,0,2,1,1);",
+          "out": "[[\"A\",1,4,3,1,2],[\"A\",2,1,1,0,1],[\"A\",3,1,1,0,2]]"
+        }
+      ]
+    },
+    "english_prose": "Reconstruct the fulfillment agent log without mutating inventory. Each accepted request temporarily reserves units. The result signature is `reserve_slots(sku, rid, available_before, granted, available_after, expires_at)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE stock(sku TEXT PRIMARY KEY NOT NULL, capacity INTEGER NOT NULL);\nCREATE TABLE requests(rid INTEGER PRIMARY KEY, sku TEXT NOT NULL, tick INTEGER NOT NULL, priority INTEGER NOT NULL, want INTEGER NOT NULL, minimum INTEGER NOT NULL, ttl INTEGER NOT NULL);\n\nFor each sku independently, start without holds and with its fixed nonnegative capacity. Every request sku exists. Process ascending tick, then descending priority, then ascending rid. Before each request, release all holds whose expiry tick is <= this tick. Available means capacity minus the sum of all still-held quantities. If available is at least minimum, grant min(want, available). Reserve that many units immediately through but excluding tick+ttl. Emit that expiry tick. Otherwise, grant zero, leave availability unchanged and emit NULL expiry. For every request, emit one row including available immediately before and after its own grant. Later same-tick requests see earlier grants. ttl is 1 or 2 ticks. Ticks are nonnegative integers and can skip values. 1 <= minimum <= want. At most 200 requests per sku. Return columns (sku, rid, available_before, granted, available_after, expires_at) in that order. Order by sku, tick, priority DESC, rid (ascending unless marked DESC). Avoid subtracting rejected quantities, releasing same-tick grants early, processing lower priority first.\n\nFor example, given INSERT INTO stock VALUES ('A',4); INSERT INTO requests VALUES (2,'A',0,1,4,1,1),(1,'A',0,3,3,2,2),(3,'A',1,0,2,1,1); the ordered rows are [[\"A\",1,4,3,1,2],[\"A\",2,1,1,0,1],[\"A\",3,1,1,0,2]].\n\nReplace this incomplete query:\n```sql\nWITH q AS (\n  SELECT r.*,max(0,capacity-coalesce(sum(want) OVER (\n    PARTITION BY r.sku ORDER BY tick,priority DESC,rid ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n  ),0)) AS free\n  FROM requests r JOIN stock USING(sku)\n)\nSELECT sku,rid,free,min(free,want),free-min(free,want),tick+ttl\nFROM q ORDER BY sku,tick,priority DESC,rid\n```",
+    "english_prompt": "Reconstruct the fulfillment agent log without mutating inventory. Each accepted request temporarily reserves units. The result signature is `reserve_slots(sku, rid, available_before, granted, available_after, expires_at)`. Use one read-only SQLite3 SELECT or WITH ... SELECT. Return rows only, without changing the database.\n\nCREATE TABLE stock(sku TEXT PRIMARY KEY NOT NULL, capacity INTEGER NOT NULL);\nCREATE TABLE requests(rid INTEGER PRIMARY KEY, sku TEXT NOT NULL, tick INTEGER NOT NULL, priority INTEGER NOT NULL, want INTEGER NOT NULL, minimum INTEGER NOT NULL, ttl INTEGER NOT NULL);\n\nFor each sku independently, start without holds and with its fixed nonnegative capacity. Every request sku exists. Process ascending tick, then descending priority, then ascending rid. Before each request, release all holds whose expiry tick is <= this tick. Available means capacity minus the sum of all still-held quantities. If available is at least minimum, grant min(want, available). Reserve that many units immediately through but excluding tick+ttl. Emit that expiry tick. Otherwise, grant zero, leave availability unchanged and emit NULL expiry. For every request, emit one row including available immediately before and after its own grant. Later same-tick requests see earlier grants. ttl is 1 or 2 ticks. Ticks are nonnegative integers and can skip values. 1 <= minimum <= want. At most 200 requests per sku. Return columns (sku, rid, available_before, granted, available_after, expires_at) in that order. Order by sku, tick, priority DESC, rid (ascending unless marked DESC). Avoid subtracting rejected quantities, releasing same-tick grants early, processing lower priority first.\n\nFor example, given INSERT INTO stock VALUES ('A',4); INSERT INTO requests VALUES (2,'A',0,1,4,1,1),(1,'A',0,3,3,2,2),(3,'A',1,0,2,1,1); the ordered rows are [[\"A\",1,4,3,1,2],[\"A\",2,1,1,0,1],[\"A\",3,1,1,0,2]].\n\nReplace this incomplete query:\n```sql\nWITH q AS (\n  SELECT r.*,max(0,capacity-coalesce(sum(want) OVER (\n    PARTITION BY r.sku ORDER BY tick,priority DESC,rid ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n  ),0)) AS free\n  FROM requests r JOIN stock USING(sku)\n)\nSELECT sku,rid,free,min(free,want),free-min(free,want),tick+ttl\nFROM q ORDER BY sku,tick,priority DESC,rid\n```",
+    "rules": [
+      {
+        "id": "R1",
+        "cond": "For each sku independently",
+        "act": "start without holds and with its fixed nonnegative capacity. Every request sku exists. Process ascending tick, then descending priority, then ascending rid."
+      },
+      {
+        "id": "R2",
+        "cond": "Before each request",
+        "act": "release all holds whose expiry tick is <= this tick. Available means capacity minus the sum of all still-held quantities."
+      },
+      {
+        "id": "R3",
+        "cond": "If available is at least minimum",
+        "act": "grant min(want, available). Reserve that many units immediately through but excluding tick+ttl. Emit that expiry tick."
+      },
+      {
+        "id": "R4",
+        "cond": "Otherwise",
+        "act": "grant zero, leave availability unchanged and emit NULL expiry."
+      },
+      {
+        "id": "R5",
+        "cond": "For every request",
+        "act": "emit one row including available immediately before and after its own grant. Later same-tick requests see earlier grants."
+      }
+    ],
+    "examples": [
+      {
+        "in": "INSERT INTO stock VALUES ('A',4); INSERT INTO requests VALUES (2,'A',0,1,4,1,1),(1,'A',0,3,3,2,2),(3,'A',1,0,2,1,1);",
+        "out": "[[\"A\",1,4,3,1,2],[\"A\",2,1,1,0,1],[\"A\",3,1,1,0,2]]"
+      }
+    ],
+    "edge_cases": [
+      "ttl is 1 or 2 ticks. Ticks are nonnegative integers and can skip values. 1 <= minimum <= want. At most 200 requests per sku."
+    ],
+    "anti_patterns": [
+      "subtracting rejected quantities",
+      "releasing same-tick grants early",
+      "processing lower priority first"
+    ],
+    "setup_sql": "CREATE TABLE stock(sku TEXT PRIMARY KEY NOT NULL, capacity INTEGER NOT NULL);\nCREATE TABLE requests(rid INTEGER PRIMARY KEY, sku TEXT NOT NULL, tick INTEGER NOT NULL, priority INTEGER NOT NULL, want INTEGER NOT NULL, minimum INTEGER NOT NULL, ttl INTEGER NOT NULL);",
+    "starter_code": "WITH q AS (\n  SELECT r.*,max(0,capacity-coalesce(sum(want) OVER (\n    PARTITION BY r.sku ORDER BY tick,priority DESC,rid ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n  ),0)) AS free\n  FROM requests r JOIN stock USING(sku)\n)\nSELECT sku,rid,free,min(free,want),free-min(free,want),tick+ttl\nFROM q ORDER BY sku,tick,priority DESC,rid",
+    "reference_code": "WITH RECURSIVE ordered AS (\n  SELECT r.*,capacity,row_number() OVER (PARTITION BY sku ORDER BY tick,priority DESC,rid) AS seq\n  FROM requests r JOIN stock USING(sku)\n), state(sku,seq,tick,phase,short,long,free,qty) AS (\n  SELECT sku,0,-2,1,0,0,capacity,0 FROM stock\n  UNION ALL\n  SELECT o.sku,o.seq,o.tick,0,\n         CASE o.tick-s.tick WHEN 0 THEN s.short WHEN 1 THEN s.long ELSE 0 END,\n         CASE WHEN o.tick=s.tick THEN s.long ELSE 0 END,\n         o.capacity-CASE o.tick-s.tick WHEN 0 THEN s.short+s.long WHEN 1 THEN s.long ELSE 0 END,0\n  FROM state s JOIN ordered o ON o.sku=s.sku AND o.seq=s.seq+1\n  WHERE s.phase=1\n  UNION ALL\n  SELECT s.sku,s.seq,s.tick,1,\n         s.short+CASE WHEN o.ttl=1 AND s.free>=o.minimum THEN min(o.want,s.free) ELSE 0 END,\n         s.long+CASE WHEN o.ttl=2 AND s.free>=o.minimum THEN min(o.want,s.free) ELSE 0 END,\n         s.free,CASE WHEN s.free>=o.minimum THEN min(o.want,s.free) ELSE 0 END\n  FROM state s JOIN ordered o ON o.sku=s.sku AND o.seq=s.seq\n  WHERE s.phase=0\n)\nSELECT s.sku,o.rid,s.free,s.qty,s.free-s.qty,CASE WHEN s.qty>0 THEN o.tick+o.ttl END\nFROM state s JOIN ordered o ON o.sku=s.sku AND o.seq=s.seq\nWHERE s.phase=1 ORDER BY s.sku,s.seq",
+    "reference_solution": "WITH RECURSIVE ordered AS (\n  SELECT r.*,capacity,row_number() OVER (PARTITION BY sku ORDER BY tick,priority DESC,rid) AS seq\n  FROM requests r JOIN stock USING(sku)\n), state(sku,seq,tick,phase,short,long,free,qty) AS (\n  SELECT sku,0,-2,1,0,0,capacity,0 FROM stock\n  UNION ALL\n  SELECT o.sku,o.seq,o.tick,0,\n         CASE o.tick-s.tick WHEN 0 THEN s.short WHEN 1 THEN s.long ELSE 0 END,\n         CASE WHEN o.tick=s.tick THEN s.long ELSE 0 END,\n         o.capacity-CASE o.tick-s.tick WHEN 0 THEN s.short+s.long WHEN 1 THEN s.long ELSE 0 END,0\n  FROM state s JOIN ordered o ON o.sku=s.sku AND o.seq=s.seq+1\n  WHERE s.phase=1\n  UNION ALL\n  SELECT s.sku,s.seq,s.tick,1,\n         s.short+CASE WHEN o.ttl=1 AND s.free>=o.minimum THEN min(o.want,s.free) ELSE 0 END,\n         s.long+CASE WHEN o.ttl=2 AND s.free>=o.minimum THEN min(o.want,s.free) ELSE 0 END,\n         s.free,CASE WHEN s.free>=o.minimum THEN min(o.want,s.free) ELSE 0 END\n  FROM state s JOIN ordered o ON o.sku=s.sku AND o.seq=s.seq\n  WHERE s.phase=0\n)\nSELECT s.sku,o.rid,s.free,s.qty,s.free-s.qty,CASE WHEN s.qty>0 THEN o.tick+o.ttl END\nFROM state s JOIN ordered o ON o.sku=s.sku AND o.seq=s.seq\nWHERE s.phase=1 ORDER BY s.sku,s.seq",
+    "test_code": [
+      {
+        "name": "boundary",
+        "fixture_sql": "INSERT INTO stock VALUES ('A',4);\nINSERT INTO requests VALUES (2,'A',0,1,4,1,1),(1,'A',0,3,3,2,2),(3,'A',1,0,2,1,1);",
+        "expected": [
+          [
+            "A",
+            1,
+            4,
+            3,
+            1,
+            2
+          ],
+          [
+            "A",
+            2,
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            "A",
+            3,
+            1,
+            1,
+            0,
+            2
+          ]
+        ]
+      },
+      {
+        "name": "reject",
+        "fixture_sql": "INSERT INTO stock VALUES ('B',5);\nINSERT INTO requests VALUES (1,'B',2,1,9,7,2),(2,'B',2,1,4,4,1),(3,'B',2,0,2,2,1),(4,'B',2,0,1,1,1);",
+        "expected": [
+          [
+            "B",
+            1,
+            5,
+            0,
+            5,
+            null
+          ],
+          [
+            "B",
+            2,
+            5,
+            4,
+            1,
+            3
+          ],
+          [
+            "B",
+            3,
+            1,
+            0,
+            1,
+            null
+          ],
+          [
+            "B",
+            4,
+            1,
+            1,
+            0,
+            3
+          ]
+        ]
+      },
+      {
+        "name": "mixed expiry",
+        "fixture_sql": "INSERT INTO stock VALUES ('C',8);\nINSERT INTO requests VALUES (1,'C',5,0,3,2,2),(2,'C',5,0,4,2,1),(3,'C',6,0,9,1,2),(4,'C',7,0,5,1,1),(5,'C',8,0,8,8,2);",
+        "expected": [
+          [
+            "C",
+            1,
+            8,
+            3,
+            5,
+            7
+          ],
+          [
+            "C",
+            2,
+            5,
+            4,
+            1,
+            6
+          ],
+          [
+            "C",
+            3,
+            5,
+            5,
+            0,
+            8
+          ],
+          [
+            "C",
+            4,
+            3,
+            3,
+            0,
+            8
+          ],
+          [
+            "C",
+            5,
+            8,
+            8,
+            0,
+            10
+          ]
+        ]
+      },
+      {
+        "name": "gap",
+        "fixture_sql": "INSERT INTO stock VALUES ('A',0),('B',3),('C',10);\nINSERT INTO requests VALUES (9,'A',1,3,1,1,1),(5,'B',1,0,3,2,2),(2,'B',100,0,3,3,1);",
+        "expected": [
+          [
+            "A",
+            9,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "B",
+            5,
+            3,
+            3,
+            0,
+            3
+          ],
+          [
+            "B",
+            2,
+            3,
+            3,
+            0,
+            101
+          ]
+        ]
+      },
+      {
+        "name": "queue",
+        "fixture_sql": "INSERT INTO stock VALUES ('a',8),('b',11);\nINSERT INTO requests VALUES (1,'b',6,0,7,3,1),(2,'b',5,-1,4,2,2),(3,'b',3,0,4,2,1),(4,'a',8,2,7,4,2),(5,'a',0,1,5,2,1),(6,'b',0,-2,9,3,1),(7,'a',4,-1,9,1,1),(8,'b',2,1,9,2,1),(9,'a',7,-1,4,3,1),(10,'a',0,-1,6,1,2),(11,'a',0,-1,5,2,2),(12,'a',0,2,6,4,2),(13,'a',8,0,7,3,1),(14,'b',7,0,7,1,1),(15,'a',0,1,6,3,1),(16,'b',7,0,5,1,1),(17,'a',2,-2,8,3,1),(18,'a',0,2,5,1,1),(19,'a',9,-1,5,2,2),(20,'a',8,-1,8,2,1),(21,'b',9,-2,5,3,2),(22,'a',0,0,5,4,2),(23,'b',8,2,5,2,1),(24,'a',9,2,6,4,1),(25,'b',0,2,5,2,2),(26,'a',6,2,7,2,2),(27,'b',8,-2,4,3,2),(28,'a',0,-2,5,2,1),(29,'b',9,0,4,1,2),(30,'b',7,0,9,4,1),(31,'b',6,1,8,3,2),(32,'b',5,-1,7,1,1),(33,'a',8,0,4,1,1),(34,'b',0,-1,8,2,1),(35,'b',8,0,9,1,1),(36,'b',2,2,6,2,1),(37,'a',0,2,5,3,2),(38,'a',8,-2,7,2,1),(39,'a',9,-1,4,1,1),(40,'b',5,0,6,1,1),(41,'b',6,-1,5,4,2),(42,'b',8,0,5,4,2),(43,'b',4,0,5,1,1),(44,'a',3,0,4,3,2);",
+        "expected": [
+          [
+            "a",
+            12,
+            8,
+            6,
+            2,
+            2
+          ],
+          [
+            "a",
+            18,
+            2,
+            2,
+            0,
+            1
+          ],
+          [
+            "a",
+            37,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            5,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            15,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            22,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            10,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            11,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            28,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            17,
+            8,
+            8,
+            0,
+            3
+          ],
+          [
+            "a",
+            44,
+            8,
+            4,
+            4,
+            5
+          ],
+          [
+            "a",
+            7,
+            4,
+            4,
+            0,
+            5
+          ],
+          [
+            "a",
+            26,
+            8,
+            7,
+            1,
+            8
+          ],
+          [
+            "a",
+            9,
+            1,
+            0,
+            1,
+            null
+          ],
+          [
+            "a",
+            4,
+            8,
+            7,
+            1,
+            10
+          ],
+          [
+            "a",
+            13,
+            1,
+            0,
+            1,
+            null
+          ],
+          [
+            "a",
+            33,
+            1,
+            1,
+            0,
+            9
+          ],
+          [
+            "a",
+            20,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            38,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "a",
+            24,
+            1,
+            0,
+            1,
+            null
+          ],
+          [
+            "a",
+            19,
+            1,
+            0,
+            1,
+            null
+          ],
+          [
+            "a",
+            39,
+            1,
+            1,
+            0,
+            10
+          ],
+          [
+            "b",
+            25,
+            11,
+            5,
+            6,
+            2
+          ],
+          [
+            "b",
+            34,
+            6,
+            6,
+            0,
+            1
+          ],
+          [
+            "b",
+            6,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "b",
+            36,
+            11,
+            6,
+            5,
+            3
+          ],
+          [
+            "b",
+            8,
+            5,
+            5,
+            0,
+            3
+          ],
+          [
+            "b",
+            3,
+            11,
+            4,
+            7,
+            4
+          ],
+          [
+            "b",
+            43,
+            11,
+            5,
+            6,
+            5
+          ],
+          [
+            "b",
+            40,
+            11,
+            6,
+            5,
+            6
+          ],
+          [
+            "b",
+            2,
+            5,
+            4,
+            1,
+            7
+          ],
+          [
+            "b",
+            32,
+            1,
+            1,
+            0,
+            6
+          ],
+          [
+            "b",
+            31,
+            7,
+            7,
+            0,
+            8
+          ],
+          [
+            "b",
+            1,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "b",
+            41,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "b",
+            14,
+            4,
+            4,
+            0,
+            8
+          ],
+          [
+            "b",
+            16,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "b",
+            30,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "b",
+            23,
+            11,
+            5,
+            6,
+            9
+          ],
+          [
+            "b",
+            35,
+            6,
+            6,
+            0,
+            9
+          ],
+          [
+            "b",
+            42,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "b",
+            27,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "b",
+            29,
+            11,
+            4,
+            7,
+            11
+          ],
+          [
+            "b",
+            21,
+            7,
+            5,
+            2,
+            11
+          ]
+        ]
+      },
+      {
+        "name": "priority",
+        "fixture_sql": "INSERT INTO stock VALUES ('x',7);\nINSERT INTO requests VALUES (1,'x',3,-5,6,2,1),(3,'x',3,9,4,3,2),(2,'x',3,9,4,3,1);",
+        "expected": [
+          [
+            "x",
+            2,
+            7,
+            4,
+            3,
+            4
+          ],
+          [
+            "x",
+            3,
+            3,
+            3,
+            0,
+            5
+          ],
+          [
+            "x",
+            1,
+            0,
+            0,
+            0,
+            null
+          ]
+        ]
+      },
+      {
+        "name": "same horizon",
+        "fixture_sql": "INSERT INTO stock VALUES ('P',8);\nINSERT INTO requests VALUES (1,'P',0,0,4,1,2),(2,'P',1,0,5,2,1),(3,'P',2,0,9,8,1);",
+        "expected": [
+          [
+            "P",
+            1,
+            8,
+            4,
+            4,
+            2
+          ],
+          [
+            "P",
+            2,
+            4,
+            4,
+            0,
+            2
+          ],
+          [
+            "P",
+            3,
+            8,
+            8,
+            0,
+            3
+          ]
+        ]
+      },
+      {
+        "name": "full release",
+        "fixture_sql": "INSERT INTO stock VALUES ('z',1);\nINSERT INTO requests VALUES (0,'z',0,1,1,1,2),(1,'z',1,1,1,1,2),(2,'z',2,1,1,1,2),(3,'z',3,1,1,1,2),(4,'z',4,1,1,1,2),(5,'z',5,1,1,1,2),(6,'z',6,1,1,1,2),(7,'z',7,1,1,1,2);",
+        "expected": [
+          [
+            "z",
+            0,
+            1,
+            1,
+            0,
+            2
+          ],
+          [
+            "z",
+            1,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "z",
+            2,
+            1,
+            1,
+            0,
+            4
+          ],
+          [
+            "z",
+            3,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "z",
+            4,
+            1,
+            1,
+            0,
+            6
+          ],
+          [
+            "z",
+            5,
+            0,
+            0,
+            0,
+            null
+          ],
+          [
+            "z",
+            6,
+            1,
+            1,
+            0,
+            8
+          ],
+          [
+            "z",
+            7,
+            0,
+            0,
+            0,
+            null
+          ]
+        ]
+      },
+      {
+        "name": "alternating",
+        "fixture_sql": "INSERT INTO stock VALUES ('x',10);\nINSERT INTO requests VALUES (8,'x',2,2,7,2,2),(3,'x',3,4,9,6,1),(4,'x',3,2,5,3,2),(5,'x',4,0,10,1,1);",
+        "expected": [
+          [
+            "x",
+            8,
+            10,
+            7,
+            3,
+            4
+          ],
+          [
+            "x",
+            3,
+            3,
+            0,
+            3,
+            null
+          ],
+          [
+            "x",
+            4,
+            3,
+            3,
+            0,
+            5
+          ],
+          [
+            "x",
+            5,
+            7,
+            7,
+            0,
+            5
+          ]
+        ]
+      },
+      {
+        "name": "empty",
+        "fixture_sql": "",
+        "expected": []
+      }
+    ]
+  }
+]

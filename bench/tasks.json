@@ -1,0 +1,1510 @@
+[
+ {
+  "id": "algo_01",
+  "category": "algo",
+  "title": "Priority timeline with short-segment absorption",
+  "fn_name": "build_timeline",
+  "signature": "def build_timeline(intervals, minlen):",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Flatten overlapping prioritised intervals into a timeline of owners, then absorb segments that are too short.",
+   "inputs": {
+    "intervals": "list of (start, end, prio) integer tuples, half-open [start, end), in any order; an interval's index is its position in this list.",
+    "minlen": "integer >= 0."
+   },
+   "outputs": "A list of (start, end, index) tuples in increasing start order.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "an interval has start >= end",
+     "act": "ignore it, but it still occupies its index"
+    },
+    {
+     "id": "R2",
+     "cond": "several intervals cover the same instant",
+     "act": "the owner is the one with the highest prio; on equal prio the larger index owns it"
+    },
+    {
+     "id": "R3",
+     "cond": "ownership is known for every instant",
+     "act": "form raw segments, the maximal contiguous runs with one owner; uncovered time produces no segment. Then visit raw segments once from left to right, building the output list"
+    },
+    {
+     "id": "R4",
+     "cond": "the visited segment has length < minlen and the last output segment ends exactly at its start",
+     "act": "extend that last output segment to the visited segment's end, keeping the last output segment's index"
+    },
+    {
+     "id": "R5",
+     "cond": "the visited segment has length < minlen, no output segment ends at its start, and the next raw segment starts exactly at its end",
+     "act": "move the next raw segment's start back to the visited segment's start (the next segment's length is judged after this extension) and output nothing now"
+    },
+    {
+     "id": "R6",
+     "cond": "the visited segment has length < minlen and neither neighbour condition applies",
+     "act": "drop it"
+    },
+    {
+     "id": "R7",
+     "cond": "the visited segment has length >= minlen",
+     "act": "append it, except that if the last output segment ends exactly at its start and has the same index, extend that last output segment instead"
+    }
+   ],
+   "invariants": [
+    "Output segments never overlap.",
+    "Two touching output segments never share an index."
+   ],
+   "edge_cases": [
+    "An empty interval list returns an empty list.",
+    "With minlen 0 or 1 nothing is absorbed."
+   ],
+   "complexity": "O(n^2) or better in the number of intervals; coordinates can be as large as 10**12, so do not iterate over individual time units.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "build_timeline([(0, 10, 1), (4, 6, 5)], 3)",
+     "out": "[(0, 10, 0)]"
+    },
+    {
+     "in": "build_timeline([(0, 2, 9), (2, 8, 1)], 3)",
+     "out": "[(0, 8, 1)]"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `build_timeline` with the signature `def build_timeline(intervals, minlen):`.\n\nGoal: Flatten overlapping prioritised intervals into a timeline of owners, then absorb segments that are too short.\n\nThe inputs are as follows. `intervals`: list of (start, end, prio) integer tuples, half-open [start, end), in any order; an interval's index is its position in this list. `minlen`: integer >= 0.\n\nThe function must return the following. A list of (start, end, index) tuples in increasing start order.\n\nThe rules are:\n1. Case: an interval has start >= end. Required behaviour: ignore it, but it still occupies its index.\n2. Case: several intervals cover the same instant. Required behaviour: the owner is the one with the highest prio; on equal prio the larger index owns it.\n3. Case: ownership is known for every instant. Required behaviour: form raw segments, the maximal contiguous runs with one owner; uncovered time produces no segment. Then visit raw segments once from left to right, building the output list.\n4. Case: the visited segment has length < minlen and the last output segment ends exactly at its start. Required behaviour: extend that last output segment to the visited segment's end, keeping the last output segment's index.\n5. Case: the visited segment has length < minlen, no output segment ends at its start, and the next raw segment starts exactly at its end. Required behaviour: move the next raw segment's start back to the visited segment's start (the next segment's length is judged after this extension) and output nothing now.\n6. Case: the visited segment has length < minlen and neither neighbour condition applies. Required behaviour: drop it.\n7. Case: the visited segment has length >= minlen. Required behaviour: append it, except that if the last output segment ends exactly at its start and has the same index, extend that last output segment instead.\n\nThe following must always hold:\n- Output segments never overlap.\n- Two touching output segments never share an index.\n\nTake care of these edge cases:\n- An empty interval list returns an empty list.\n- With minlen 0 or 1 nothing is absorbed.\n\nComplexity expectation: O(n^2) or better in the number of intervals; coordinates can be as large as 10**12, so do not iterate over individual time units.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `build_timeline([(0, 10, 1), (4, 6, 5)], 3)` gives `[(0, 10, 0)]`\n- `build_timeline([(0, 2, 9), (2, 8, 1)], 3)` gives `[(0, 8, 1)]`\n\nReply with the complete Python code only.",
+  "reference_solution": "def build_timeline(intervals, minlen):\n    iv = [(s, e, p, i) for i, (s, e, p) in enumerate(intervals) if s < e]\n    pts = sorted({x for s, e, _, _ in iv for x in (s, e)})\n    raw = []\n    for a, b in zip(pts, pts[1:]):\n        c = [(p, i) for s, e, p, i in iv if s <= a and b <= e]\n        if not c:\n            continue\n        o = max(c)[1]\n        if raw and raw[-1][1] == a and raw[-1][2] == o:\n            raw[-1][1] = b\n        else:\n            raw.append([a, b, o])\n    out = []\n    for k, (s, e, o) in enumerate(raw):\n        s = raw[k][0]\n        touch = bool(out) and out[-1][1] == s\n        if e - s < minlen:\n            if touch:\n                out[-1][1] = e\n            elif k + 1 < len(raw) and raw[k + 1][0] == e:\n                raw[k + 1][0] = s\n        elif touch and out[-1][2] == o:\n            out[-1][1] = e\n        else:\n            out.append([s, e, o])\n    return [tuple(x) for x in out]\n",
+  "test_code": "f = build_timeline\nassert f([], 5) == []\nassert f([(0, 10, 1), (4, 6, 5)], 3) == [(0, 10, 0)]\nassert f([(0, 10, 1), (4, 6, 5)], 2) == [(0, 4, 0), (4, 6, 1), (6, 10, 0)]\nassert f([(0, 2, 9), (2, 8, 1)], 3) == [(0, 8, 1)]\nassert f([(0, 5, 1), (3, 8, 1)], 0) == [(0, 3, 0), (3, 8, 1)]\nassert f([(5, 5, 9), (7, 3, 9), (0, 4, 0)], 1) == [(0, 4, 2)]\nassert f([(0, 2, 1), (5, 9, 1)], 3) == [(5, 9, 1)]\nassert f([(0, 1, 1), (1, 2, 1), (2, 3, 1)], 3) == [(0, 3, 2)]\nassert f([(0, 1, 1), (1, 2, 1), (2, 3, 1)], 4) == []\nassert f([(0, 1, 1), (1, 4, 1), (4, 5, 1), (7, 8, 1)], 2) == [(0, 5, 1)]\nassert f([(0, 10**12, 1), (5, 10**12 - 5, 2)], 6) == [(0, 10**12, 1)]\nassert f([(0, 10, 1), (10, 12, 7), (12, 20, 1), (10, 20, 0)], 3) == [(0, 12, 0), (12, 20, 2)]\n"
+ },
+ {
+  "id": "algo_02",
+  "category": "algo",
+  "title": "Token-toll shortest route",
+  "fn_name": "cheapest_route",
+  "signature": "def cheapest_route(edges, src, dst, tokens):",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Find the cheapest walk from src to dst in a directed multigraph with toll tokens, ferry limits and surcharges.",
+   "inputs": {
+    "edges": "list of (u, v, cost, kind) tuples; cost is an integer >= 0 and kind is 'road', 'toll' or 'ferry'.",
+    "src": "start node (string).",
+    "dst": "target node (string).",
+    "tokens": "integer >= 0, the number of tokens held at the start."
+   },
+   "outputs": "A tuple (total_cost, edge_count) for the best walk, or None if dst cannot be reached.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "traversing any edge without a token",
+     "act": "pay its cost, after any surcharge"
+    },
+    {
+     "id": "R2",
+     "cond": "traversing a 'toll' edge while holding at least one token",
+     "act": "you may choose to spend one token and pay 0 for that edge instead"
+    },
+    {
+     "id": "R3",
+     "cond": "the previous edge of the walk was paid with a token",
+     "act": "a surcharge applies to the current edge: its cost is doubled; if the current edge is itself paid with a token it still costs 0 and the edge after it is surcharged in turn"
+    },
+    {
+     "id": "R4",
+     "cond": "the previous edge of the walk was a 'ferry'",
+     "act": "the current edge must not be a 'ferry'"
+    },
+    {
+     "id": "R5",
+     "cond": "several walks have the same minimal total cost",
+     "act": "choose the smallest edge count among them"
+    }
+   ],
+   "invariants": [
+    "Nodes and edges may be reused within a walk.",
+    "Edges are one-way only."
+   ],
+   "edge_cases": [
+    "If src equals dst the answer is (0, 0), even if src appears in no edge.",
+    "Parallel edges and zero-cost edges can occur."
+   ],
+   "complexity": "Dijkstra-like over an expanded state space; must handle a few hundred edges and about 10 tokens in well under a second.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "cheapest_route([('a','b',5,'toll'),('b','c',4,'road')], 'a', 'c', 1)",
+     "out": "(8, 2)"
+    },
+    {
+     "in": "cheapest_route([('a','b',1,'ferry'),('b','c',1,'ferry')], 'a', 'c', 0)",
+     "out": "None"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `cheapest_route` with the signature `def cheapest_route(edges, src, dst, tokens):`.\n\nGoal: Find the cheapest walk from src to dst in a directed multigraph with toll tokens, ferry limits and surcharges.\n\nThe inputs are as follows. `edges`: list of (u, v, cost, kind) tuples; cost is an integer >= 0 and kind is 'road', 'toll' or 'ferry'. `src`: start node (string). `dst`: target node (string). `tokens`: integer >= 0, the number of tokens held at the start.\n\nThe function must return the following. A tuple (total_cost, edge_count) for the best walk, or None if dst cannot be reached.\n\nThe rules are:\n1. Case: traversing any edge without a token. Required behaviour: pay its cost, after any surcharge.\n2. Case: traversing a 'toll' edge while holding at least one token. Required behaviour: you may choose to spend one token and pay 0 for that edge instead.\n3. Case: the previous edge of the walk was paid with a token. Required behaviour: a surcharge applies to the current edge: its cost is doubled; if the current edge is itself paid with a token it still costs 0 and the edge after it is surcharged in turn.\n4. Case: the previous edge of the walk was a 'ferry'. Required behaviour: the current edge must not be a 'ferry'.\n5. Case: several walks have the same minimal total cost. Required behaviour: choose the smallest edge count among them.\n\nThe following must always hold:\n- Nodes and edges may be reused within a walk.\n- Edges are one-way only.\n\nTake care of these edge cases:\n- If src equals dst the answer is (0, 0), even if src appears in no edge.\n- Parallel edges and zero-cost edges can occur.\n\nComplexity expectation: Dijkstra-like over an expanded state space; must handle a few hundred edges and about 10 tokens in well under a second.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `cheapest_route([('a','b',5,'toll'),('b','c',4,'road')], 'a', 'c', 1)` gives `(8, 2)`\n- `cheapest_route([('a','b',1,'ferry'),('b','c',1,'ferry')], 'a', 'c', 0)` gives `None`\n\nReply with the complete Python code only.",
+  "reference_solution": "import heapq\n\ndef cheapest_route(edges, src, dst, tokens):\n    adj = {}\n    for u, v, c, k in edges:\n        adj.setdefault(u, []).append((v, c, k))\n    pq = [(0, 0, src, tokens, False, False)]\n    seen = set()\n    while pq:\n        cost, hops, u, t, fer, dbl = heapq.heappop(pq)\n        if u == dst:\n            return (cost, hops)\n        st = (u, t, fer, dbl)\n        if st in seen:\n            continue\n        seen.add(st)\n        for v, c, k in adj.get(u, ()):\n            if k == 'ferry' and fer:\n                continue\n            heapq.heappush(pq, (cost + (2 * c if dbl else c), hops + 1, v, t, k == 'ferry', False))\n            if k == 'toll' and t > 0:\n                heapq.heappush(pq, (cost, hops + 1, v, t - 1, False, True))\n    return None\n",
+  "test_code": "f = cheapest_route\nassert f([], 'x', 'x', 0) == (0, 0)\nassert f([('a', 'b', 1, 'road')], 'b', 'a', 3) is None\nassert f([('a','b',5,'toll'),('b','c',4,'road')], 'a', 'c', 1) == (8, 2)\nassert f([('a','b',3,'toll'),('b','c',4,'road')], 'a', 'c', 1) == (7, 2)\nassert f([('a','b',1,'ferry'),('b','c',1,'ferry')], 'a', 'c', 0) is None\nassert f([('a','b',1,'ferry'),('b','c',1,'ferry'),('b','b',2,'road')], 'a', 'c', 0) == (4, 3)\nassert f([('a','b',9,'toll'),('b','c',9,'toll'),('c','d',5,'road')], 'a', 'd', 2) == (10, 3)\nassert f([('a','b',9,'toll'),('b','c',9,'toll'),('c','d',5,'road')], 'a', 'd', 1) == (19, 3)\nassert f([('a','b',9,'toll'),('b','c',8,'road'),('b','b',0,'road')], 'a', 'c', 1) == (8, 3)\nassert f([('a','b',0,'road'),('b','c',4,'road'),('a','c',4,'road')], 'a', 'c', 0) == (4, 1)\nassert f([('a','b',1,'ferry'),('a','b',3,'road'),('b','c',1,'ferry'),('b','c',9,'road')], 'a', 'c', 0) == (4, 2)\nassert f([(str(i), str(i + 1), 2, 'toll') for i in range(200)], '0', '200', 10) == (380, 200)\n"
+ },
+ {
+  "id": "algo_03",
+  "category": "algo",
+  "title": "Odd-precedence expression evaluator",
+  "fn_name": "evaluate",
+  "signature": "def evaluate(expr, env):",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Parse and evaluate an integer expression language with unusual precedence and exact error positions.",
+   "inputs": {
+    "expr": "string. Tokens are decimal integers ([0-9]+), names ([a-z]+), and the single characters ! + - * ^ ( ). Spaces separate tokens and are otherwise ignored.",
+    "env": "dict mapping names to integers."
+   },
+   "outputs": "The integer value, or on failure the string 'ERR:' followed by a 0-based character position in expr.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "binary operator '!'",
+     "act": "a ! b is max(a, b); it has the lowest precedence and is left-associative"
+    },
+    {
+     "id": "R2",
+     "cond": "binary operators '+' and '-'",
+     "act": "they share the next higher precedence and are RIGHT-associative, so 10 - 3 - 2 is 10 - (3 - 2) and 10 - 3 + 2 is 10 - (3 + 2)"
+    },
+    {
+     "id": "R3",
+     "cond": "binary operator '*'",
+     "act": "it binds tighter than '+' and '-' and is left-associative"
+    },
+    {
+     "id": "R4",
+     "cond": "prefix operator '-'",
+     "act": "it negates; it binds tighter than '*' but looser than '^', and may be repeated, as in --3"
+    },
+    {
+     "id": "R5",
+     "cond": "postfix operator '^'",
+     "act": "it squares its operand, binds tightest, and may be repeated, so 2^^ is 16 and -3^ is -9"
+    },
+    {
+     "id": "R6",
+     "cond": "the token sequence is not a valid expression",
+     "act": "return 'ERR:p' where p is the start position of the first token that cannot follow the tokens before it, or len(expr) if the expression ends too early. A character that belongs to no token counts as a token that can never be accepted"
+    },
+    {
+     "id": "R7",
+     "cond": "the syntax is valid but a name is missing from env",
+     "act": "return 'ERR:p' where p is the start position of the leftmost missing name"
+    }
+   ],
+   "invariants": [
+    "A syntax error always takes precedence over a missing name, wherever each occurs."
+   ],
+   "edge_cases": [
+    "An empty or all-space expr fails at len(expr).",
+    "Adjacent tokens such as '2a' are an integer followed by a name, which is a syntax error at the name."
+   ],
+   "complexity": "Linear in len(expr).",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument",
+    "eval, exec or the ast module"
+   ],
+   "examples": [
+    {
+     "in": "evaluate('10 - 3 - 2', {})",
+     "out": "9"
+    },
+    {
+     "in": "evaluate('2 * (x + 1', {})",
+     "out": "'ERR:10'"
+    },
+    {
+     "in": "evaluate('-3^ ! 2', {})",
+     "out": "2"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `evaluate` with the signature `def evaluate(expr, env):`.\n\nGoal: Parse and evaluate an integer expression language with unusual precedence and exact error positions.\n\nThe inputs are as follows. `expr`: string. Tokens are decimal integers ([0-9]+), names ([a-z]+), and the single characters ! + - * ^ ( ). Spaces separate tokens and are otherwise ignored. `env`: dict mapping names to integers.\n\nThe function must return the following. The integer value, or on failure the string 'ERR:' followed by a 0-based character position in expr.\n\nThe rules are:\n1. Case: binary operator '!'. Required behaviour: a ! b is max(a, b); it has the lowest precedence and is left-associative.\n2. Case: binary operators '+' and '-'. Required behaviour: they share the next higher precedence and are RIGHT-associative, so 10 - 3 - 2 is 10 - (3 - 2) and 10 - 3 + 2 is 10 - (3 + 2).\n3. Case: binary operator '*'. Required behaviour: it binds tighter than '+' and '-' and is left-associative.\n4. Case: prefix operator '-'. Required behaviour: it negates; it binds tighter than '*' but looser than '^', and may be repeated, as in --3.\n5. Case: postfix operator '^'. Required behaviour: it squares its operand, binds tightest, and may be repeated, so 2^^ is 16 and -3^ is -9.\n6. Case: the token sequence is not a valid expression. Required behaviour: return 'ERR:p' where p is the start position of the first token that cannot follow the tokens before it, or len(expr) if the expression ends too early. A character that belongs to no token counts as a token that can never be accepted.\n7. Case: the syntax is valid but a name is missing from env. Required behaviour: return 'ERR:p' where p is the start position of the leftmost missing name.\n\nThe following must always hold:\n- A syntax error always takes precedence over a missing name, wherever each occurs.\n\nTake care of these edge cases:\n- An empty or all-space expr fails at len(expr).\n- Adjacent tokens such as '2a' are an integer followed by a name, which is a syntax error at the name.\n\nComplexity expectation: Linear in len(expr).\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n- eval, exec or the ast module\n\nExamples:\n- `evaluate('10 - 3 - 2', {})` gives `9`\n- `evaluate('2 * (x + 1', {})` gives `'ERR:10'`\n- `evaluate('-3^ ! 2', {})` gives `2`\n\nReply with the complete Python code only.",
+  "reference_solution": "import re\n\ndef evaluate(expr, env):\n    toks = []\n    i = 0\n    while i < len(expr):\n        if expr[i] == ' ':\n            i += 1\n            continue\n        m = re.compile(r'[0-9]+|[a-z]+|[!+\\-*^()]').match(expr, i)\n        if not m:\n            toks.append(('?', i))\n            break\n        toks.append((m.group(), i))\n        i = m.end()\n    toks.append(('', len(expr)))\n    pos = 0\n    missing = []\n\n    class Bad(Exception):\n        pass\n\n    def peek():\n        return toks[pos][0]\n\n    def low():\n        nonlocal pos\n        v = add()\n        while peek() == '!':\n            pos += 1\n            v = max(v, add())\n        return v\n\n    def add():\n        nonlocal pos\n        terms = [mul()]\n        ops = []\n        while peek() in ('+', '-'):\n            ops.append(peek())\n            pos += 1\n            terms.append(mul())\n        v = terms.pop()\n        while ops:\n            a = terms.pop()\n            v = a + v if ops.pop() == '+' else a - v\n        return v\n\n    def mul():\n        nonlocal pos\n        v = un()\n        while peek() == '*':\n            pos += 1\n            v *= un()\n        return v\n\n    def un():\n        nonlocal pos\n        sign = 1\n        while peek() == '-':\n            pos += 1\n            sign = -sign\n        t, p = toks[pos]\n        if t == '(':\n            pos += 1\n            v = low()\n            if peek() != ')':\n                raise Bad\n        elif t and t[0] in '0123456789':\n            v = int(t)\n        elif t and 'a' <= t[0] <= 'z':\n            if t not in env:\n                missing.append(p)\n            v = env.get(t, 0)\n        else:\n            raise Bad\n        pos += 1\n        while peek() == '^':\n            pos += 1\n            v = v * v\n        return sign * v\n\n    try:\n        v = low()\n        if peek() != '':\n            raise Bad\n    except Bad:\n        return 'ERR:%d' % toks[pos][1]\n    return 'ERR:%d' % missing[0] if missing else v\n",
+  "test_code": "f = evaluate\nassert f('10 - 3 - 2', {}) == 9\nassert f('10 - 3 + 2 ! 4', {}) == 5\nassert f('-3^ ! 2', {}) == 2\nassert f('2^^ - -3^', {}) == 25\nassert f('2 * -x * 3 + 1', {'x': 4}) == -23\nassert f('--(1 ! 5)^ * 2', {}) == 50\nassert f('2 * (x + 1', {}) == 'ERR:10'\nassert f('   ', {}) == 'ERR:3'\nassert f('1 + y * zz', {'y': 1}) == 'ERR:8'\nassert f('q + 2a', {}) == 'ERR:5'\nassert f('1 + ) $', {}) == 'ERR:4' and f('1 $ + )', {}) == 'ERR:2'\nassert f('(1))', {}) == 'ERR:3' and f('^2', {}) == 'ERR:0'\nassert f('5 - 4 - 3 - 2 * 2 - 1', {}) == 5 - (4 - (3 - (4 - 1)))\nassert f('b + a', {}) == 'ERR:0' and f('1 ! ! 2', {}) == 'ERR:4'\n"
+ },
+ {
+  "id": "algo_04",
+  "category": "algo",
+  "title": "Activity plan with rest bonuses",
+  "fn_name": "best_plan",
+  "signature": "def best_plan(days, switch, max_streak):",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Choose one action per day to maximise total score and return the lexicographically smallest optimal plan.",
+   "inputs": {
+    "days": "list of (a, b) integer tuples: the reward of activity A and of activity B on that day; rewards may be negative.",
+    "switch": "integer >= 0, the switching penalty.",
+    "max_streak": "integer >= 1."
+   },
+   "outputs": "A tuple (best_total, plan) where plan is a string over 'A', 'B', 'R' with one character per day.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "the day's action is 'R' (rest)",
+     "act": "it scores 0, and the next day must not also be 'R'"
+    },
+    {
+     "id": "R2",
+     "cond": "the day's action is 'A' or 'B' and the previous day was 'R'",
+     "act": "if that day's reward is positive it is doubled; a zero or negative reward is unchanged"
+    },
+    {
+     "id": "R3",
+     "cond": "the day's action is 'A' or 'B' and the previous day was the other activity",
+     "act": "subtract switch from the total; a rest between the two activities avoids this penalty"
+    },
+    {
+     "id": "R4",
+     "cond": "the same activity is chosen on consecutive days",
+     "act": "at most max_streak consecutive days in a row may have it; a rest or the other activity resets the streak"
+    },
+    {
+     "id": "R5",
+     "cond": "several plans reach the best total",
+     "act": "return the lexicographically smallest plan string, with 'A' < 'B' < 'R'"
+    }
+   ],
+   "invariants": [
+    "The plan has exactly len(days) characters.",
+    "The first day never counts as following a rest."
+   ],
+   "edge_cases": [
+    "An empty days list returns (0, '')."
+   ],
+   "complexity": "Polynomial in len(days) and max_streak; 200 days with max_streak 5 must run in well under a second, so do not enumerate plans.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "best_plan([(3, 1), (4, 1), (5, 2)], 1, 2)",
+     "out": "(13, 'ARA')"
+    },
+    {
+     "in": "best_plan([(-1, -2)], 0, 1)",
+     "out": "(0, 'R')"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `best_plan` with the signature `def best_plan(days, switch, max_streak):`.\n\nGoal: Choose one action per day to maximise total score and return the lexicographically smallest optimal plan.\n\nThe inputs are as follows. `days`: list of (a, b) integer tuples: the reward of activity A and of activity B on that day; rewards may be negative. `switch`: integer >= 0, the switching penalty. `max_streak`: integer >= 1.\n\nThe function must return the following. A tuple (best_total, plan) where plan is a string over 'A', 'B', 'R' with one character per day.\n\nThe rules are:\n1. Case: the day's action is 'R' (rest). Required behaviour: it scores 0, and the next day must not also be 'R'.\n2. Case: the day's action is 'A' or 'B' and the previous day was 'R'. Required behaviour: if that day's reward is positive it is doubled; a zero or negative reward is unchanged.\n3. Case: the day's action is 'A' or 'B' and the previous day was the other activity. Required behaviour: subtract switch from the total; a rest between the two activities avoids this penalty.\n4. Case: the same activity is chosen on consecutive days. Required behaviour: at most max_streak consecutive days in a row may have it; a rest or the other activity resets the streak.\n5. Case: several plans reach the best total. Required behaviour: return the lexicographically smallest plan string, with 'A' < 'B' < 'R'.\n\nThe following must always hold:\n- The plan has exactly len(days) characters.\n- The first day never counts as following a rest.\n\nTake care of these edge cases:\n- An empty days list returns (0, '').\n\nComplexity expectation: Polynomial in len(days) and max_streak; 200 days with max_streak 5 must run in well under a second, so do not enumerate plans.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `best_plan([(3, 1), (4, 1), (5, 2)], 1, 2)` gives `(13, 'ARA')`\n- `best_plan([(-1, -2)], 0, 1)` gives `(0, 'R')`\n\nReply with the complete Python code only.",
+  "reference_solution": "def best_plan(days, switch, max_streak):\n    st = {('', 0): (0, '')}\n    for a, b in days:\n        nx = {}\n        for (last, run), (tot, plan) in st.items():\n            for c in 'ABR':\n                if c == last and (c == 'R' or run >= max_streak):\n                    continue\n                g = 0\n                if c != 'R':\n                    g = a if c == 'A' else b\n                    if last == 'R':\n                        g = max(g, 2 * g)\n                    elif last and last != c:\n                        g -= switch\n                key = (c, run + 1 if c == last else 1)\n                cand = (tot + g, plan + c)\n                old = nx.get(key)\n                if old is None or (-cand[0], cand[1]) < (-old[0], old[1]):\n                    nx[key] = cand\n        st = nx\n    return min(st.values(), key=lambda x: (-x[0], x[1]))\n",
+  "test_code": "import itertools, random\ndef _brute(days, switch, ms):\n    best = None\n    for p in itertools.product('ABR', repeat=len(days)):\n        p = ''.join(p)\n        if 'RR' in p or 'A' * (ms + 1) in p or 'B' * (ms + 1) in p:\n            continue\n        t = 0\n        for i, c in enumerate(p):\n            if c == 'R':\n                continue\n            g = days[i]['AB'.index(c)]\n            if i and p[i - 1] == 'R' and g > 0:\n                g *= 2\n            if i and p[i - 1] not in ('R', c):\n                g -= switch\n            t += g\n        if best is None or (-t, p) < (-best[0], best[1]):\n            best = (t, p)\n    return best\nf = best_plan\nassert f([], 3, 1) == (0, '')\nassert f([(-1, -2)], 0, 1) == (0, 'R')\nassert f([(0, 0)], 0, 1) == (0, 'A')\nassert f([(3, 1), (4, 1), (5, 2)], 1, 2) == (13, 'ARA')\nassert f([(5, 5), (5, 5)], 0, 1) == (10, 'AB')\nassert f([(-5, -5), (-5, -5), (-5, -5)], 0, 3) == (-5, 'RAR')\nassert f([(4, 0), (4, 0), (4, 0)], 9, 1) == (12, 'ARA')\nassert f([(1, 1), (1, 1), (1, 1), (1, 1)], 0, 4) == (4, 'AAAA')\n_r = random.Random(7)\n_c = [([(_r.randint(-4, 6), _r.randint(-4, 6)) for _ in range(_r.randint(1, 6))], _r.randint(0, 3), _r.randint(1, 3)) for _ in range(40)]\nassert all(f(*c) == _brute(*c) for c in _c[:20])\nassert all(f(*c) == _brute(*c) for c in _c[20:])\n_b = f([(i % 7 - 2, i % 5 - 1) for i in range(200)], 2, 5)\nassert len(_b[1]) == 200 and 'RR' not in _b[1]\n"
+ },
+ {
+  "id": "algo_05",
+  "category": "algo",
+  "title": "Session tracker with expiry and resume",
+  "fn_name": "track_sessions",
+  "signature": "def track_sessions(events, timeout, grace, end):",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Replay login events and report every user session with its closing reason.",
+   "inputs": {
+    "events": "list of (t, user, kind) tuples in non-decreasing integer t; kind is 'login', 'ping', 'logout' or 'lock'. For 'lock' the user field is '*'.",
+    "timeout": "integer >= 0.",
+    "grace": "integer >= 0.",
+    "end": "integer, the observation end time, not before any event."
+   },
+   "outputs": "A list of (user, start, stop, reason) tuples, sorted by (start, user, stop, reason); reason is 'logout', 'expired', 'locked' or 'open'.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "a user has an open session and the time since its last activity is strictly greater than timeout when that user's next event, a lock, or end is reached",
+     "act": "that session first closes with stop = last activity + timeout and reason 'expired'; only then is the event handled"
+    },
+    {
+     "id": "R2",
+     "cond": "'login' arrives",
+     "act": "if the user has an open session it just counts as activity; otherwise it starts a new session at t, even within grace of an expired one"
+    },
+    {
+     "id": "R3",
+     "cond": "'ping' arrives and the user has an open session",
+     "act": "it counts as activity at t"
+    },
+    {
+     "id": "R4",
+     "cond": "'ping' arrives, the user has no open session, their most recently closed session has reason 'expired', and t - its stop <= grace",
+     "act": "that session is resumed: it is open again with its original start and activity at t, and its expired record disappears"
+    },
+    {
+     "id": "R5",
+     "cond": "'ping' arrives in any other case, or 'logout' arrives with no open session",
+     "act": "ignore it"
+    },
+    {
+     "id": "R6",
+     "cond": "'logout' arrives with an open session",
+     "act": "close it with stop = t and reason 'logout'"
+    },
+    {
+     "id": "R7",
+     "cond": "'lock' arrives",
+     "act": "every session still open closes with stop = t and reason 'locked'"
+    },
+    {
+     "id": "R8",
+     "cond": "end is reached",
+     "act": "every session still open is reported with stop = end and reason 'open'"
+    }
+   ],
+   "invariants": [
+    "Each user has at most one open session at any time."
+   ],
+   "edge_cases": [
+    "A gap exactly equal to timeout does not expire the session.",
+    "A session closed by 'logout' or 'locked' can never be resumed.",
+    "No events gives an empty list."
+   ],
+   "complexity": "O(n log n) apart from lock events, which may scan all users.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "track_sessions([(0,'a','login'),(20,'a','ping')], 10, 10, 25)",
+     "out": "[('a', 0, 25, 'open')]"
+    },
+    {
+     "in": "track_sessions([(0,'a','login'),(21,'a','ping')], 10, 10, 25)",
+     "out": "[('a', 0, 10, 'expired')]"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `track_sessions` with the signature `def track_sessions(events, timeout, grace, end):`.\n\nGoal: Replay login events and report every user session with its closing reason.\n\nThe inputs are as follows. `events`: list of (t, user, kind) tuples in non-decreasing integer t; kind is 'login', 'ping', 'logout' or 'lock'. For 'lock' the user field is '*'. `timeout`: integer >= 0. `grace`: integer >= 0. `end`: integer, the observation end time, not before any event.\n\nThe function must return the following. A list of (user, start, stop, reason) tuples, sorted by (start, user, stop, reason); reason is 'logout', 'expired', 'locked' or 'open'.\n\nThe rules are:\n1. Case: a user has an open session and the time since its last activity is strictly greater than timeout when that user's next event, a lock, or end is reached. Required behaviour: that session first closes with stop = last activity + timeout and reason 'expired'; only then is the event handled.\n2. Case: 'login' arrives. Required behaviour: if the user has an open session it just counts as activity; otherwise it starts a new session at t, even within grace of an expired one.\n3. Case: 'ping' arrives and the user has an open session. Required behaviour: it counts as activity at t.\n4. Case: 'ping' arrives, the user has no open session, their most recently closed session has reason 'expired', and t - its stop <= grace. Required behaviour: that session is resumed: it is open again with its original start and activity at t, and its expired record disappears.\n5. Case: 'ping' arrives in any other case, or 'logout' arrives with no open session. Required behaviour: ignore it.\n6. Case: 'logout' arrives with an open session. Required behaviour: close it with stop = t and reason 'logout'.\n7. Case: 'lock' arrives. Required behaviour: every session still open closes with stop = t and reason 'locked'.\n8. Case: end is reached. Required behaviour: every session still open is reported with stop = end and reason 'open'.\n\nThe following must always hold:\n- Each user has at most one open session at any time.\n\nTake care of these edge cases:\n- A gap exactly equal to timeout does not expire the session.\n- A session closed by 'logout' or 'locked' can never be resumed.\n- No events gives an empty list.\n\nComplexity expectation: O(n log n) apart from lock events, which may scan all users.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `track_sessions([(0,'a','login'),(20,'a','ping')], 10, 10, 25)` gives `[('a', 0, 25, 'open')]`\n- `track_sessions([(0,'a','login'),(21,'a','ping')], 10, 10, 25)` gives `[('a', 0, 10, 'expired')]`\n\nReply with the complete Python code only.",
+  "reference_solution": "def track_sessions(events, timeout, grace, end):\n    opened = {}\n    done = {}\n\n    def expire(u, t):\n        if u in opened and t - opened[u][1] > timeout:\n            s, last = opened.pop(u)\n            done.setdefault(u, []).append((u, s, last + timeout, 'expired'))\n\n    for t, u, k in events:\n        if k == 'lock':\n            for w in list(opened):\n                expire(w, t)\n                if w in opened:\n                    done.setdefault(w, []).append((w, opened.pop(w)[0], t, 'locked'))\n            continue\n        expire(u, t)\n        if k == 'login':\n            if u in opened:\n                opened[u][1] = t\n            else:\n                opened[u] = [t, t]\n        elif k == 'ping':\n            if u in opened:\n                opened[u][1] = t\n            elif done.get(u) and done[u][-1][3] == 'expired' and t - done[u][-1][2] <= grace:\n                opened[u] = [done[u].pop()[1], t]\n        elif u in opened:\n            done.setdefault(u, []).append((u, opened.pop(u)[0], t, 'logout'))\n    for w in list(opened):\n        expire(w, end)\n        if w in opened:\n            done.setdefault(w, []).append((w, opened[w][0], end, 'open'))\n    return sorted((r for v in done.values() for r in v), key=lambda r: (r[1], r[0], r[2], r[3]))\n",
+  "test_code": "f = track_sessions\nL, P, O = 'login', 'ping', 'logout'\nassert f([], 5, 5, 10) == []\nassert f([(0,'a',L),(20,'a',P)], 10, 10, 25) == [('a', 0, 25, 'open')]\nassert f([(0,'a',L),(21,'a',P)], 10, 10, 25) == [('a', 0, 10, 'expired')]\nassert f([(0,'a',L),(10,'a',P),(20,'a',O)], 10, 0, 99) == [('a', 0, 20, 'logout')]\nassert f([(0,'a',L),(12,'a',L)], 10, 50, 13) == [('a', 0, 10, 'expired'), ('a', 12, 13, 'open')]\nassert f([(0,'a',L),(12,'a',O),(13,'a',P)], 10, 5, 15) == [('a', 0, 15, 'open')]\nassert f([(0,'a',L),(3,'a',O),(4,'a',P)], 10, 5, 15) == [('a', 0, 3, 'logout')]\nassert f([(0,'b',L),(5,'a',L),(12,'*','lock'),(13,'a',P),(13,'b',P)], 10, 5, 14) == [('b', 0, 14, 'open'), ('a', 5, 12, 'locked')]\nassert f([(0,'a',L),(8,'a',L),(17,'a',P)], 10, 0, 40) == [('a', 0, 27, 'expired')]\nassert f([(5,'b',L),(5,'a',L)], 3, 0, 8) == [('a', 5, 8, 'open'), ('b', 5, 8, 'open')]\nassert f([(0,'a',L),(15,'a',P),(30,'a',P),(46,'a',P)], 10, 5, 47) == [('a', 0, 40, 'expired')]\nassert f([(0,'a',L),(0,'a',O),(0,'a',L),(1,'a',O),(2,'a',P)], 0, 9, 3) == [('a', 0, 0, 'logout'), ('a', 0, 2, 'expired')]\n"
+ },
+ {
+  "id": "bugfix_01",
+  "category": "bugfix",
+  "title": "TTL + LRU cache simulator",
+  "fn_name": "simulate_cache",
+  "signature": "def simulate_cache(ops, capacity, ttl):",
+  "starter_code": "def simulate_cache(ops, capacity, ttl):\n    values = {}\n    expires = {}\n    order = []          # least recently used first\n    results = []\n    now = 0\n\n    def drop(key):\n        values.pop(key, None)\n        expires.pop(key, None)\n        if key in order:\n            order.remove(key)\n\n    def live(key, t):\n        return key in values and t <= expires[key]\n\n    for op in ops:\n        kind, now, key = op[0], op[1], op[2]\n        if kind == 'get':\n            if live(key, now):\n                order.remove(key)\n                order.append(key)\n                expires[key] = now + ttl\n                results.append(values[key])\n            else:\n                drop(key)\n                results.append(None)\n        elif kind == 'del':\n            drop(key)\n        elif kind == 'put':\n            if capacity == 0:\n                continue\n            if live(key, now):\n                values[key] = op[3]\n                expires[key] = now + ttl\n                order.remove(key)\n                order.append(key)\n                continue\n            drop(key)\n            if len(order) >= capacity:\n                drop(order[0])\n            values[key] = op[3]\n            expires[key] = now + ttl\n            order.append(key)\n    return results, [k for k in order if live(k, now)]\n",
+  "canonical": {
+   "goal": "Simulate a cache with time-to-live expiry and least-recently-used eviction.",
+   "inputs": {
+    "ops": "list of ('put', t, key, value), ('get', t, key) or ('del', t, key) tuples with non-decreasing integer t.",
+    "capacity": "integer >= 0.",
+    "ttl": "integer >= 1."
+   },
+   "outputs": "A tuple (results, keys): results has one entry per 'get', in order (the value, or None on a miss); keys lists the keys still stored after the last op, from least to most recently used, leaving out entries that are expired at the time of the last op.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "an entry was last put at time p",
+     "act": "it is expired at every time t >= p + ttl, and an expired entry behaves as if absent"
+    },
+    {
+     "id": "R2",
+     "cond": "'get' hits a live entry",
+     "act": "return its value and make it the most recently used; its expiry time does not change"
+    },
+    {
+     "id": "R3",
+     "cond": "'put' on a key that is live",
+     "act": "replace the value, restart its ttl from t and make it the most recently used; nothing is evicted"
+    },
+    {
+     "id": "R4",
+     "cond": "'put' on a key that is not live",
+     "act": "first remove every expired entry; then, if the cache still holds capacity entries, evict the least recently used one; then store the new entry as most recently used"
+    },
+    {
+     "id": "R5",
+     "cond": "'del'",
+     "act": "remove the key if present; otherwise do nothing"
+    }
+   ],
+   "invariants": [
+    "The cache never holds more than capacity live entries.",
+    "Stored values may be any object, including None or 0."
+   ],
+   "edge_cases": [
+    "With capacity 0 every put is ignored.",
+    "Empty ops returns ([], [])."
+   ],
+   "complexity": "O(n * capacity) is acceptable.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "simulate_cache([('put',0,'a',1),('get',4,'a'),('get',5,'a')], 2, 5)",
+     "out": "([1, None], [])"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `simulate_cache` below (signature `def simulate_cache(ops, capacity, ttl):`) contains several bugs. Return a corrected, complete version that satisfies the specification.\n\nGoal: Simulate a cache with time-to-live expiry and least-recently-used eviction.\n\nThe inputs are as follows. `ops`: list of ('put', t, key, value), ('get', t, key) or ('del', t, key) tuples with non-decreasing integer t. `capacity`: integer >= 0. `ttl`: integer >= 1.\n\nThe function must return the following. A tuple (results, keys): results has one entry per 'get', in order (the value, or None on a miss); keys lists the keys still stored after the last op, from least to most recently used, leaving out entries that are expired at the time of the last op.\n\nThe rules are:\n1. Case: an entry was last put at time p. Required behaviour: it is expired at every time t >= p + ttl, and an expired entry behaves as if absent.\n2. Case: 'get' hits a live entry. Required behaviour: return its value and make it the most recently used; its expiry time does not change.\n3. Case: 'put' on a key that is live. Required behaviour: replace the value, restart its ttl from t and make it the most recently used; nothing is evicted.\n4. Case: 'put' on a key that is not live. Required behaviour: first remove every expired entry; then, if the cache still holds capacity entries, evict the least recently used one; then store the new entry as most recently used.\n5. Case: 'del'. Required behaviour: remove the key if present; otherwise do nothing.\n\nThe following must always hold:\n- The cache never holds more than capacity live entries.\n- Stored values may be any object, including None or 0.\n\nTake care of these edge cases:\n- With capacity 0 every put is ignored.\n- Empty ops returns ([], []).\n\nComplexity expectation: O(n * capacity) is acceptable.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `simulate_cache([('put',0,'a',1),('get',4,'a'),('get',5,'a')], 2, 5)` gives `([1, None], [])`\n\nStarter code:\n```python\ndef simulate_cache(ops, capacity, ttl):\n    values = {}\n    expires = {}\n    order = []          # least recently used first\n    results = []\n    now = 0\n\n    def drop(key):\n        values.pop(key, None)\n        expires.pop(key, None)\n        if key in order:\n            order.remove(key)\n\n    def live(key, t):\n        return key in values and t <= expires[key]\n\n    for op in ops:\n        kind, now, key = op[0], op[1], op[2]\n        if kind == 'get':\n            if live(key, now):\n                order.remove(key)\n                order.append(key)\n                expires[key] = now + ttl\n                results.append(values[key])\n            else:\n                drop(key)\n                results.append(None)\n        elif kind == 'del':\n            drop(key)\n        elif kind == 'put':\n            if capacity == 0:\n                continue\n            if live(key, now):\n                values[key] = op[3]\n                expires[key] = now + ttl\n                order.remove(key)\n                order.append(key)\n                continue\n            drop(key)\n            if len(order) >= capacity:\n                drop(order[0])\n            values[key] = op[3]\n            expires[key] = now + ttl\n            order.append(key)\n    return results, [k for k in order if live(k, now)]\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def simulate_cache(ops, capacity, ttl):\n    store = {}\n    results = []\n    now = 0\n    for op in ops:\n        kind, now, key = op[0], op[1], op[2]\n        for k in [k for k, e in store.items() if now >= e[1]]:\n            del store[k]\n        if kind == 'get':\n            if key in store:\n                e = store.pop(key)\n                store[key] = e\n                results.append(e[0])\n            else:\n                results.append(None)\n        elif kind == 'del':\n            store.pop(key, None)\n        elif capacity > 0:\n            if key in store:\n                del store[key]\n            elif len(store) >= capacity:\n                del store[next(iter(store))]\n            store[key] = (op[3], now + ttl)\n    return results, list(store)\n",
+  "test_code": "f = simulate_cache\nassert f([], 2, 5) == ([], [])\nassert f([('put',0,'a',1),('get',4,'a'),('get',5,'a')], 2, 5) == ([1, None], [])\nassert f([('put',0,'a',1),('get',3,'a'),('get',6,'a')], 2, 5) == ([1, None], [])\nassert f([('put',0,'a',1),('put',1,'b',2),('put',2,'a',3),('put',3,'c',4)], 2, 50) == ([], ['a', 'c'])\nassert f([('put',0,'a',1),('put',1,'b',2),('get',2,'a'),('put',3,'c',4),('get',3,'b')], 2, 50) == ([1, None], ['a', 'c'])\nassert f([('put',0,'b',2),('put',3,'a',1),('get',4,'b'),('put',5,'c',3)], 2, 5) == ([2], ['a', 'c'])\nassert f([('put',0,'a',1),('put',4,'a',2),('get',8,'a')], 1, 5) == ([2], ['a'])\nassert f([('put',0,'a',1),('get',0,'a')], 0, 5) == ([None], [])\nassert f([('put',0,'a',0),('put',0,'b',None),('get',1,'a'),('put',2,'c',1),('get',2,'b')], 2, 9) == ([0, None], ['a', 'c'])\nassert f([('put',0,'a',1),('del',1,'a'),('del',1,'z'),('put',2,'b',1)], 1, 9) == ([], ['b'])\nassert f([('put',0,'a',1),('put',3,'b',1),('get',7,'z')], 3, 5) == ([None], ['b'])\nassert f([('put',0,'a',1),('put',1,'b',2),('put',5,'a',3),('put',5,'c',4)], 2, 5) == ([], ['a', 'c'])\n"
+ },
+ {
+  "id": "bugfix_02",
+  "category": "bugfix",
+  "title": "Capped proportional allocation",
+  "fn_name": "allocate",
+  "signature": "def allocate(total, weights, caps):",
+  "starter_code": "def allocate(total, weights, caps):\n    n = len(weights)\n    shares = [0] * n\n    active = []\n    for i in range(n):\n        if weights[i] > 0:\n            active.append(i)\n    remaining = total\n\n    while active:\n        weight_sum = sum(weights[i] for i in active)\n        capped = []\n        for i in active:\n            if caps[i] is None:\n                continue\n            quota = remaining * weights[i] / weight_sum\n            if quota >= caps[i]:\n                shares[i] = caps[i]\n                remaining -= caps[i]\n                capped.append(i)\n        if capped:\n            active = [i for i in active if i not in capped]\n            continue\n\n        fractions = []\n        handed_out = 0\n        for i in active:\n            quota = remaining * weights[i] / weight_sum\n            shares[i] = int(quota)\n            handed_out += shares[i]\n            fractions.append((quota - int(quota), i))\n        leftover = remaining - handed_out\n        fractions.sort(reverse=True)\n        for _, i in fractions[:leftover]:\n            shares[i] += 1\n        remaining = 0\n        break\n\n    return shares, remaining\n",
+  "canonical": {
+   "goal": "Split an integer total across entries in proportion to integer weights, respecting caps, with exact largest-remainder rounding.",
+   "inputs": {
+    "total": "integer >= 0, possibly as large as 10**30.",
+    "weights": "list of integers >= 0.",
+    "caps": "list of the same length; each cap is an integer >= 0 or None for no limit."
+   },
+   "outputs": "A tuple (shares, unallocated): the list of integer shares and the integer amount that could not be placed.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "an entry has weight 0",
+     "act": "its share is 0 and it never takes part"
+    },
+    {
+     "id": "R2",
+     "cond": "a round starts with remaining amount R and active entries whose weights sum to W",
+     "act": "each active entry's exact quota is R * w / W, with R and W fixed for the whole round"
+    },
+    {
+     "id": "R3",
+     "cond": "in a round at least one active entry has a cap and a quota >= that cap",
+     "act": "set every such entry's share to its cap, remove them all from the active entries, subtract their caps from R, and start a new round"
+    },
+    {
+     "id": "R4",
+     "cond": "in a round no active entry reaches its cap",
+     "act": "give each active entry floor(quota), then hand out the leftover units one each in order of largest fractional part, ties going to the smaller index, and finish"
+    },
+    {
+     "id": "R5",
+     "cond": "no active entries are left",
+     "act": "finish; the remaining R is the unallocated amount"
+    }
+   ],
+   "invariants": [
+    "sum(shares) + unallocated == total.",
+    "No share exceeds its cap.",
+    "All arithmetic is exact."
+   ],
+   "edge_cases": [
+    "Empty lists return ([], total).",
+    "A cap of 0 gives a share of 0."
+   ],
+   "complexity": "O(n^2) or better.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument",
+    "Floating-point arithmetic"
+   ],
+   "examples": [
+    {
+     "in": "allocate(10, [1, 1, 1], [None, None, None])",
+     "out": "([4, 3, 3], 0)"
+    },
+    {
+     "in": "allocate(10, [5, 1], [2, 3])",
+     "out": "([2, 3], 5)"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `allocate` below (signature `def allocate(total, weights, caps):`) contains several bugs. Return a corrected, complete version that satisfies the specification.\n\nGoal: Split an integer total across entries in proportion to integer weights, respecting caps, with exact largest-remainder rounding.\n\nThe inputs are as follows. `total`: integer >= 0, possibly as large as 10**30. `weights`: list of integers >= 0. `caps`: list of the same length; each cap is an integer >= 0 or None for no limit.\n\nThe function must return the following. A tuple (shares, unallocated): the list of integer shares and the integer amount that could not be placed.\n\nThe rules are:\n1. Case: an entry has weight 0. Required behaviour: its share is 0 and it never takes part.\n2. Case: a round starts with remaining amount R and active entries whose weights sum to W. Required behaviour: each active entry's exact quota is R * w / W, with R and W fixed for the whole round.\n3. Case: in a round at least one active entry has a cap and a quota >= that cap. Required behaviour: set every such entry's share to its cap, remove them all from the active entries, subtract their caps from R, and start a new round.\n4. Case: in a round no active entry reaches its cap. Required behaviour: give each active entry floor(quota), then hand out the leftover units one each in order of largest fractional part, ties going to the smaller index, and finish.\n5. Case: no active entries are left. Required behaviour: finish; the remaining R is the unallocated amount.\n\nThe following must always hold:\n- sum(shares) + unallocated == total.\n- No share exceeds its cap.\n- All arithmetic is exact.\n\nTake care of these edge cases:\n- Empty lists return ([], total).\n- A cap of 0 gives a share of 0.\n\nComplexity expectation: O(n^2) or better.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n- Floating-point arithmetic\n\nExamples:\n- `allocate(10, [1, 1, 1], [None, None, None])` gives `([4, 3, 3], 0)`\n- `allocate(10, [5, 1], [2, 3])` gives `([2, 3], 5)`\n\nStarter code:\n```python\ndef allocate(total, weights, caps):\n    n = len(weights)\n    shares = [0] * n\n    active = []\n    for i in range(n):\n        if weights[i] > 0:\n            active.append(i)\n    remaining = total\n\n    while active:\n        weight_sum = sum(weights[i] for i in active)\n        capped = []\n        for i in active:\n            if caps[i] is None:\n                continue\n            quota = remaining * weights[i] / weight_sum\n            if quota >= caps[i]:\n                shares[i] = caps[i]\n                remaining -= caps[i]\n                capped.append(i)\n        if capped:\n            active = [i for i in active if i not in capped]\n            continue\n\n        fractions = []\n        handed_out = 0\n        for i in active:\n            quota = remaining * weights[i] / weight_sum\n            shares[i] = int(quota)\n            handed_out += shares[i]\n            fractions.append((quota - int(quota), i))\n        leftover = remaining - handed_out\n        fractions.sort(reverse=True)\n        for _, i in fractions[:leftover]:\n            shares[i] += 1\n        remaining = 0\n        break\n\n    return shares, remaining\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def allocate(total, weights, caps):\n    shares = [0] * len(weights)\n    active = [i for i, w in enumerate(weights) if w > 0]\n    left = total\n    while active:\n        W = sum(weights[i] for i in active)\n        full = [i for i in active if caps[i] is not None and left * weights[i] >= caps[i] * W]\n        if full:\n            for i in full:\n                shares[i] = caps[i]\n            left -= sum(caps[i] for i in full)\n            active = [i for i in active if i not in full]\n            continue\n        for i in active:\n            shares[i] = left * weights[i] // W\n        extra = left - sum(shares[i] for i in active)\n        for i in sorted(active, key=lambda i: (-(left * weights[i] % W), i))[:extra]:\n            shares[i] += 1\n        return shares, 0\n    return shares, left\n",
+  "test_code": "f = allocate\nN = None\nassert f(5, [], []) == ([], 5)\nassert f(10, [1, 1, 1], [N, N, N]) == ([4, 3, 3], 0)\nassert f(10, [5, 1], [2, 3]) == ([2, 3], 5)\nassert f(7, [0, 0], [N, 4]) == ([0, 0], 7)\nassert f(11, [1, 1, 1], [N, N, N]) == ([4, 4, 3], 0)\nassert f(100, [50, 30, 20], [10, N, N]) == ([10, 54, 36], 0)\nassert f(12, [1, 1, 1], [0, N, 1]) == ([0, 11, 1], 0)\nassert f(20, [2, 1, 1], [8, 5, N]) == ([8, 5, 7], 0)\nassert f(10, [6, 3, 1], [5, 4, N]) == ([5, 4, 1], 0)\nassert f(10**30 + 1, [1, 1], [N, N]) == ([5 * 10**29 + 1, 5 * 10**29], 0)\nassert f(10**30, [1, 2], [N, N]) == ([333333333333333333333333333333, 666666666666666666666666666667], 0)\nassert f(0, [3, 4], [N, 2]) == ([0, 0], 0)\nassert f(9, [4, 0, 4, 1], [N, N, 3, N]) == ([5, 0, 3, 1], 0)\n"
+ },
+ {
+  "id": "bugfix_03",
+  "category": "bugfix",
+  "title": "Editor with coalescing undo",
+  "fn_name": "run_editor",
+  "signature": "def run_editor(cmds):",
+  "starter_code": "def run_editor(cmds):\n    text = ''\n    cursor = 0\n    undo_stack = []\n    redo_stack = []\n    typing = False\n\n    for cmd in cmds:\n        kind = cmd[0]\n        if kind == 'type':\n            s = cmd[1]\n            if not typing:\n                undo_stack.append((text, cursor))\n                redo_stack = []\n            text = text[:cursor] + s + text[cursor:]\n            cursor += len(s)\n            typing = True\n        elif kind == 'back':\n            n = min(cmd[1], cursor)\n            undo_stack.append((text, cursor))\n            redo_stack = []\n            text = text[:cursor - n] + text[cursor:]\n            cursor -= n\n            typing = False\n        elif kind == 'move':\n            target = cursor + cmd[1]\n            target = max(0, min(len(text), target))\n            typing = False\n            cursor = target\n        elif kind == 'undo':\n            if undo_stack:\n                redo_stack.append((text, cursor))\n                text, cursor = undo_stack.pop()\n        elif kind == 'redo':\n            if redo_stack:\n                undo_stack.append((text, cursor))\n                text, cursor = redo_stack.pop()\n            typing = False\n    return text, cursor\n",
+  "canonical": {
+   "goal": "Replay editor commands on a text buffer with a cursor and grouped undo/redo.",
+   "inputs": {
+    "cmds": "list of tuples: ('type', s) with s a string, ('back', n) with integer n >= 0, ('move', d) with integer d, ('undo',) or ('redo',)."
+   },
+   "outputs": "A tuple (text, cursor) after the last command; the buffer starts empty with cursor 0.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "'type' s",
+     "act": "insert s at the cursor and put the cursor after it; typing an empty string is a no-op"
+    },
+    {
+     "id": "R2",
+     "cond": "'back' n",
+     "act": "delete min(n, cursor) characters just before the cursor; if that is 0 characters it is a no-op"
+    },
+    {
+     "id": "R3",
+     "cond": "'move' d",
+     "act": "move the cursor by d, clamped to [0, len(text)]; this is not undoable, does not affect the redo history, and ends the current typing group even if the cursor does not actually move"
+    },
+    {
+     "id": "R4",
+     "cond": "a non-empty 'type' immediately continues a typing group",
+     "act": "it joins that group's undo step. A typing group starts with a non-empty 'type' and is ended by any effective 'back', any 'move', any 'undo' or any 'redo'; no-op 'type' and 'back' commands do not end it"
+    },
+    {
+     "id": "R5",
+     "cond": "an effective 'back'",
+     "act": "it is always its own undo step"
+    },
+    {
+     "id": "R6",
+     "cond": "'undo'",
+     "act": "revert the latest undo step, restoring the text and cursor exactly as they were just before that step; do nothing to the text or cursor if there is none"
+    },
+    {
+     "id": "R7",
+     "cond": "'redo'",
+     "act": "re-apply the latest undone step, restoring the text and cursor exactly as they were just before it was undone; do nothing to the text or cursor if there is none"
+    },
+    {
+     "id": "R8",
+     "cond": "a non-empty 'type' or an effective 'back' runs",
+     "act": "clear the redo history; no-op commands never clear it"
+    }
+   ],
+   "invariants": [
+    "0 <= cursor <= len(text) at all times."
+   ],
+   "edge_cases": [
+    "Empty cmds returns ('', 0)."
+   ],
+   "complexity": "O(total text size * number of commands) is acceptable.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "run_editor([('type','ab'),('type','c'),('undo',)])",
+     "out": "('', 0)"
+    },
+    {
+     "in": "run_editor([('type','ab'),('move',0),('type','c'),('undo',)])",
+     "out": "('ab', 2)"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `run_editor` below (signature `def run_editor(cmds):`) contains several bugs. Return a corrected, complete version that satisfies the specification.\n\nGoal: Replay editor commands on a text buffer with a cursor and grouped undo/redo.\n\nThe inputs are as follows. `cmds`: list of tuples: ('type', s) with s a string, ('back', n) with integer n >= 0, ('move', d) with integer d, ('undo',) or ('redo',).\n\nThe function must return the following. A tuple (text, cursor) after the last command; the buffer starts empty with cursor 0.\n\nThe rules are:\n1. Case: 'type' s. Required behaviour: insert s at the cursor and put the cursor after it; typing an empty string is a no-op.\n2. Case: 'back' n. Required behaviour: delete min(n, cursor) characters just before the cursor; if that is 0 characters it is a no-op.\n3. Case: 'move' d. Required behaviour: move the cursor by d, clamped to [0, len(text)]; this is not undoable, does not affect the redo history, and ends the current typing group even if the cursor does not actually move.\n4. Case: a non-empty 'type' immediately continues a typing group. Required behaviour: it joins that group's undo step. A typing group starts with a non-empty 'type' and is ended by any effective 'back', any 'move', any 'undo' or any 'redo'; no-op 'type' and 'back' commands do not end it.\n5. Case: an effective 'back'. Required behaviour: it is always its own undo step.\n6. Case: 'undo'. Required behaviour: revert the latest undo step, restoring the text and cursor exactly as they were just before that step; do nothing to the text or cursor if there is none.\n7. Case: 'redo'. Required behaviour: re-apply the latest undone step, restoring the text and cursor exactly as they were just before it was undone; do nothing to the text or cursor if there is none.\n8. Case: a non-empty 'type' or an effective 'back' runs. Required behaviour: clear the redo history; no-op commands never clear it.\n\nThe following must always hold:\n- 0 <= cursor <= len(text) at all times.\n\nTake care of these edge cases:\n- Empty cmds returns ('', 0).\n\nComplexity expectation: O(total text size * number of commands) is acceptable.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `run_editor([('type','ab'),('type','c'),('undo',)])` gives `('', 0)`\n- `run_editor([('type','ab'),('move',0),('type','c'),('undo',)])` gives `('ab', 2)`\n\nStarter code:\n```python\ndef run_editor(cmds):\n    text = ''\n    cursor = 0\n    undo_stack = []\n    redo_stack = []\n    typing = False\n\n    for cmd in cmds:\n        kind = cmd[0]\n        if kind == 'type':\n            s = cmd[1]\n            if not typing:\n                undo_stack.append((text, cursor))\n                redo_stack = []\n            text = text[:cursor] + s + text[cursor:]\n            cursor += len(s)\n            typing = True\n        elif kind == 'back':\n            n = min(cmd[1], cursor)\n            undo_stack.append((text, cursor))\n            redo_stack = []\n            text = text[:cursor - n] + text[cursor:]\n            cursor -= n\n            typing = False\n        elif kind == 'move':\n            target = cursor + cmd[1]\n            target = max(0, min(len(text), target))\n            typing = False\n            cursor = target\n        elif kind == 'undo':\n            if undo_stack:\n                redo_stack.append((text, cursor))\n                text, cursor = undo_stack.pop()\n        elif kind == 'redo':\n            if redo_stack:\n                undo_stack.append((text, cursor))\n                text, cursor = redo_stack.pop()\n            typing = False\n    return text, cursor\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def run_editor(cmds):\n    text, cur = '', 0\n    undo, redo = [], []\n    group = False\n    for c in cmds:\n        k = c[0]\n        if k == 'type':\n            if not c[1]:\n                continue\n            if not group:\n                undo.append((text, cur))\n            text = text[:cur] + c[1] + text[cur:]\n            cur += len(c[1])\n            redo.clear()\n            group = True\n        elif k == 'back':\n            n = min(c[1], cur)\n            if n == 0:\n                continue\n            undo.append((text, cur))\n            text = text[:cur - n] + text[cur:]\n            cur -= n\n            redo.clear()\n            group = False\n        else:\n            group = False\n            if k == 'move':\n                cur = max(0, min(len(text), cur + c[1]))\n            elif k == 'undo' and undo:\n                redo.append((text, cur))\n                text, cur = undo.pop()\n            elif k == 'redo' and redo:\n                undo.append((text, cur))\n                text, cur = redo.pop()\n    return text, cur\n",
+  "test_code": "f = run_editor\nY = lambda s: ('type', s)\nB = lambda n: ('back', n)\nM = lambda d: ('move', d)\nU, R = ('undo',), ('redo',)\nassert f([]) == ('', 0)\nassert f([Y('ab'), Y('c'), U]) == ('', 0)\nassert f([Y('ab'), M(0), Y('c'), U]) == ('ab', 2)\nassert f([Y('abc'), M(-2), Y('X'), U]) == ('abc', 1)\nassert f([Y('abc'), B(1), B(1), U]) == ('ab', 2)\nassert f([Y('ab'), M(1), Y('c'), U, Y('d'), R]) == ('abd', 3)\nassert f([Y('ab'), U, B(3), Y(''), R]) == ('ab', 2)\nassert f([Y('ab'), Y(''), B(0), Y('c'), U]) == ('', 0)\nassert f([Y('abcd'), M(-9), B(2), U]) == ('', 0)\nassert f([Y('abcd'), M(-1), B(9), M(1), U, R]) == ('d', 1)\nassert f([Y('ab'), U, R, Y('c'), U]) == ('ab', 2)\nassert f([Y('a'), U, U, Y('b'), Y('c'), U, R, R]) == ('bc', 2)\nassert f([Y('ab'), M(-1), U, M(5), R]) == ('ab', 1)\n"
+ },
+ {
+  "id": "bugfix_04",
+  "category": "bugfix",
+  "title": "Order book with self-trade prevention",
+  "fn_name": "match_orders",
+  "signature": "def match_orders(orders):",
+  "starter_code": "def match_orders(orders):\n    buys = []\n    sells = []\n    trades = []\n\n    def acceptable(order, resting):\n        if order['side'] == 'buy':\n            return resting['price'] <= order['price']\n        return resting['price'] >= order['price']\n\n    def insert(book, order, best_first):\n        book.append(order)\n        book.sort(key=lambda r: r['price'], reverse=best_first)\n\n    for order in orders:\n        if 'cancel' in order:\n            buys = [r for r in buys if r['id'] != order['cancel']]\n            sells = [r for r in sells if r['id'] != order['cancel']]\n            continue\n        order = dict(order)\n        is_buy = order['side'] == 'buy'\n        opposite = sells if is_buy else buys\n        while order['qty'] > 0 and opposite:\n            resting = opposite[0]\n            if not acceptable(order, resting):\n                break\n            if resting['owner'] == order['owner']:\n                break\n            qty = min(order['qty'], resting['qty'])\n            if is_buy:\n                trades.append((order['id'], resting['id'], order['price'], qty))\n            else:\n                trades.append((resting['id'], order['id'], resting['price'], qty))\n            order['qty'] -= qty\n            resting['qty'] -= qty\n            opposite.pop(0)\n            if resting['qty'] > 0:\n                insert(opposite, resting, not is_buy)\n        if order['qty'] > 0 and order['tif'] == 'GTC':\n            insert(buys if is_buy else sells, order, is_buy)\n\n    book = [(r['id'], r['qty']) for r in buys]\n    book += [(r['id'], r['qty']) for r in sells]\n    return trades, book\n",
+  "canonical": {
+   "goal": "Run a price-time priority matching engine over a stream of orders.",
+   "inputs": {
+    "orders": "list of dicts in arrival order. A new order has keys id, side ('buy' or 'sell'), price (int), qty (int >= 1), owner and tif ('GTC' or 'IOC'). A cancellation has only the key cancel, holding an order id."
+   },
+   "outputs": "A tuple (trades, book): trades is a list of (buy_id, sell_id, price, qty) in execution order; book is a list of (id, remaining_qty) for resting orders, all buys first (best to worst), then all sells (best to worst).",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "a new order arrives",
+     "act": "it matches against the opposite side while it has quantity left and the best opposite price is acceptable: a buy accepts sell prices <= its price, a sell accepts buy prices >= its price"
+    },
+    {
+     "id": "R2",
+     "cond": "choosing the best resting order",
+     "act": "for buys the highest price is best, for sells the lowest; equal prices go to the earliest arrival, and a partially filled resting order keeps its place"
+    },
+    {
+     "id": "R3",
+     "cond": "a trade happens",
+     "act": "its price is the resting order's price and its quantity is the smaller of the two remaining quantities; a resting order that reaches 0 leaves the book"
+    },
+    {
+     "id": "R4",
+     "cond": "the best acceptable resting order has the same owner as the incoming order",
+     "act": "remove that resting order from the book without a trade and continue matching"
+    },
+    {
+     "id": "R5",
+     "cond": "the incoming order has quantity left after matching",
+     "act": "a 'GTC' order rests in the book; the rest of an 'IOC' order is discarded"
+    },
+    {
+     "id": "R6",
+     "cond": "a cancellation arrives",
+     "act": "remove that order if it is resting; otherwise ignore it"
+    }
+   ],
+   "invariants": [
+    "The book never holds an order with quantity 0.",
+    "The input dicts are not modified."
+   ],
+   "edge_cases": [
+    "An empty input returns ([], [])."
+   ],
+   "complexity": "O(n^2) or better.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "match_orders([{'id':1,'side':'sell','price':5,'qty':3,'owner':'x','tif':'GTC'},{'id':2,'side':'buy','price':6,'qty':5,'owner':'y','tif':'GTC'}])",
+     "out": "([(2, 1, 5, 3)], [(2, 2)])"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `match_orders` below (signature `def match_orders(orders):`) contains several bugs. Return a corrected, complete version that satisfies the specification.\n\nGoal: Run a price-time priority matching engine over a stream of orders.\n\nThe inputs are as follows. `orders`: list of dicts in arrival order. A new order has keys id, side ('buy' or 'sell'), price (int), qty (int >= 1), owner and tif ('GTC' or 'IOC'). A cancellation has only the key cancel, holding an order id.\n\nThe function must return the following. A tuple (trades, book): trades is a list of (buy_id, sell_id, price, qty) in execution order; book is a list of (id, remaining_qty) for resting orders, all buys first (best to worst), then all sells (best to worst).\n\nThe rules are:\n1. Case: a new order arrives. Required behaviour: it matches against the opposite side while it has quantity left and the best opposite price is acceptable: a buy accepts sell prices <= its price, a sell accepts buy prices >= its price.\n2. Case: choosing the best resting order. Required behaviour: for buys the highest price is best, for sells the lowest; equal prices go to the earliest arrival, and a partially filled resting order keeps its place.\n3. Case: a trade happens. Required behaviour: its price is the resting order's price and its quantity is the smaller of the two remaining quantities; a resting order that reaches 0 leaves the book.\n4. Case: the best acceptable resting order has the same owner as the incoming order. Required behaviour: remove that resting order from the book without a trade and continue matching.\n5. Case: the incoming order has quantity left after matching. Required behaviour: a 'GTC' order rests in the book; the rest of an 'IOC' order is discarded.\n6. Case: a cancellation arrives. Required behaviour: remove that order if it is resting; otherwise ignore it.\n\nThe following must always hold:\n- The book never holds an order with quantity 0.\n- The input dicts are not modified.\n\nTake care of these edge cases:\n- An empty input returns ([], []).\n\nComplexity expectation: O(n^2) or better.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `match_orders([{'id':1,'side':'sell','price':5,'qty':3,'owner':'x','tif':'GTC'},{'id':2,'side':'buy','price':6,'qty':5,'owner':'y','tif':'GTC'}])` gives `([(2, 1, 5, 3)], [(2, 2)])`\n\nStarter code:\n```python\ndef match_orders(orders):\n    buys = []\n    sells = []\n    trades = []\n\n    def acceptable(order, resting):\n        if order['side'] == 'buy':\n            return resting['price'] <= order['price']\n        return resting['price'] >= order['price']\n\n    def insert(book, order, best_first):\n        book.append(order)\n        book.sort(key=lambda r: r['price'], reverse=best_first)\n\n    for order in orders:\n        if 'cancel' in order:\n            buys = [r for r in buys if r['id'] != order['cancel']]\n            sells = [r for r in sells if r['id'] != order['cancel']]\n            continue\n        order = dict(order)\n        is_buy = order['side'] == 'buy'\n        opposite = sells if is_buy else buys\n        while order['qty'] > 0 and opposite:\n            resting = opposite[0]\n            if not acceptable(order, resting):\n                break\n            if resting['owner'] == order['owner']:\n                break\n            qty = min(order['qty'], resting['qty'])\n            if is_buy:\n                trades.append((order['id'], resting['id'], order['price'], qty))\n            else:\n                trades.append((resting['id'], order['id'], resting['price'], qty))\n            order['qty'] -= qty\n            resting['qty'] -= qty\n            opposite.pop(0)\n            if resting['qty'] > 0:\n                insert(opposite, resting, not is_buy)\n        if order['qty'] > 0 and order['tif'] == 'GTC':\n            insert(buys if is_buy else sells, order, is_buy)\n\n    book = [(r['id'], r['qty']) for r in buys]\n    book += [(r['id'], r['qty']) for r in sells]\n    return trades, book\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def match_orders(orders):\n    book = {'buy': [], 'sell': []}\n    trades = []\n    for seq, o in enumerate(orders):\n        if 'cancel' in o:\n            for s in book:\n                book[s] = [r for r in book[s] if r[2] != o['cancel']]\n            continue\n        side = o['side']\n        sign = -1 if side == 'buy' else 1\n        opp = book['sell' if side == 'buy' else 'buy']\n        qty = o['qty']\n        while qty and opp:\n            best = opp[0]\n            price = best[4]\n            if (side == 'buy' and price > o['price']) or (side == 'sell' and price < o['price']):\n                break\n            if best[3] == o['owner']:\n                opp.pop(0)\n                continue\n            q = min(qty, best[5])\n            pair = (o['id'], best[2]) if side == 'buy' else (best[2], o['id'])\n            trades.append(pair + (price, q))\n            qty -= q\n            best[5] -= q\n            if best[5] == 0:\n                opp.pop(0)\n        if qty and o['tif'] == 'GTC':\n            book[side].append([sign * o['price'], seq, o['id'], o['owner'], o['price'], qty])\n            book[side].sort(key=lambda r: (r[0], r[1]))\n    return trades, [(r[2], r[5]) for s in ('buy', 'sell') for r in book[s]]\n",
+  "test_code": "f = match_orders\ndef o(i, side, price, qty, owner, tif='GTC'):\n    return {'id': i, 'side': {'b': 'buy', 's': 'sell'}[side], 'price': price, 'qty': qty, 'owner': owner, 'tif': tif}\nassert f([]) == ([], [])\nassert f([o(1,'s',5,3,'x'), o(2,'b',6,5,'y')]) == ([(2, 1, 5, 3)], [(2, 2)])\nassert f([o(1,'b',6,3,'x'), o(2,'s',5,5,'y')]) == ([(1, 2, 6, 3)], [(2, 2)])\nassert f([o(1,'b',5,2,'x'), o(2,'b',5,2,'y'), o(3,'s',5,3,'z')]) == ([(1, 3, 5, 2), (2, 3, 5, 1)], [(2, 1)])\nassert f([o(1,'b',5,4,'x'), o(2,'b',5,2,'y'), o(3,'s',5,1,'z'), o(4,'s',5,1,'z')]) == ([(1, 3, 5, 1), (1, 4, 5, 1)], [(1, 2), (2, 2)])\nassert f([o(1,'s',5,2,'x'), o(2,'s',6,2,'y'), o(3,'b',6,3,'x')]) == ([(3, 2, 6, 2)], [(3, 1)])\nassert f([o(1,'s',7,2,'x'), o(2,'b',6,3,'x')]) == ([], [(2, 3), (1, 2)])\nassert f([o(1,'s',5,2,'x'), o(2,'b',5,9,'y','IOC')]) == ([(2, 1, 5, 2)], [])\nassert f([o(1,'s',5,2,'x'), {'cancel': 1}, {'cancel': 8}, o(2,'b',5,1,'y')]) == ([], [(2, 1)])\nassert f([o(1,'s',9,1,'a'), o(2,'s',8,1,'a'), o(3,'b',3,1,'a'), o(4,'b',4,1,'a')]) == ([], [(4, 1), (3, 1), (2, 1), (1, 1)])\n_in = [o(1,'s',5,3,'x'), o(2,'b',5,1,'y')]\nassert f(_in) == ([(2, 1, 5, 1)], [(1, 2)]) and _in == [o(1,'s',5,3,'x'), o(2,'b',5,1,'y')]\nassert f([o(1,'s',5,1,'x'), o(2,'s',5,1,'y'), o(3,'s',4,1,'z'), o(4,'b',5,3,'w')]) == ([(4, 3, 4, 1), (4, 1, 5, 1), (4, 2, 5, 1)], [])\n"
+ },
+ {
+  "id": "bugfix_05",
+  "category": "bugfix",
+  "title": "Nested template variable expansion",
+  "fn_name": "expand",
+  "signature": "def expand(variables, key):",
+  "starter_code": "def expand(variables, key):\n    seen = set()\n\n    def find_close(s, i):\n        depth = 1\n        while i < len(s):\n            if s.startswith('${', i):\n                depth += 1\n                i += 2\n                continue\n            if s[i] == '}':\n                depth -= 1\n                if depth == 0:\n                    return i\n            i += 1\n        return -1\n\n    def lookup(name):\n        if name in seen:\n            raise ValueError('cycle: ' + name)\n        seen.add(name)\n        return render(variables[name])\n\n    def render(s):\n        out = ''\n        i = 0\n        while i < len(s):\n            if s.startswith('$$', i):\n                out += '$'\n                i += 2\n            elif s.startswith('${', i):\n                end = find_close(s, i + 2)\n                if end < 0:\n                    out += '${'\n                    i += 2\n                    continue\n                name, sep, default = s[i + 2:end].partition(':-')\n                if name in variables:\n                    out += lookup(name)\n                elif sep:\n                    out += render(default)\n                i = end + 1\n            else:\n                out += s[i]\n                i += 1\n        return out\n\n    return lookup(key)\n",
+  "canonical": {
+   "goal": "Expand the value of one variable, resolving nested ${...} references with defaults and escapes.",
+   "inputs": {
+    "variables": "dict mapping names to raw string values.",
+    "key": "a name present in variables."
+   },
+   "outputs": "The fully expanded string; raises ValueError on a reference cycle.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "'$$' appears in a raw string",
+     "act": "it produces one literal '$', and that '$' never takes part in a later reference"
+    },
+    {
+     "id": "R2",
+     "cond": "'${name}' appears",
+     "act": "it produces the expanded value of name, or the empty string if name is not in variables"
+    },
+    {
+     "id": "R3",
+     "cond": "'${name:-default}' appears (split at the first ':-' in the braces)",
+     "act": "if name is missing, or its expanded value is empty, it produces the expansion of the default text; otherwise it produces the expanded value of name"
+    },
+    {
+     "id": "R4",
+     "cond": "finding the '}' that closes a '${'",
+     "act": "scan rightwards: skip over '$$' pairs, let every inner '${' open a nested level and every '}' close the innermost level"
+    },
+    {
+     "id": "R5",
+     "cond": "a '${' has no closing '}'",
+     "act": "output the two characters '${' literally and continue scanning right after them"
+    },
+    {
+     "id": "R6",
+     "cond": "any other '$'",
+     "act": "it is literal"
+    },
+    {
+     "id": "R7",
+     "cond": "expanding a name requires the expansion of that same name while it is still in progress",
+     "act": "raise ValueError, even if a default is given"
+    }
+   ],
+   "invariants": [
+    "Default text is only expanded when it is used, so a cycle or reference inside an unused default has no effect.",
+    "Expanded values are never scanned again."
+   ],
+   "edge_cases": [
+    "Using the same variable twice in one value is not a cycle.",
+    "Names are used literally: they are not trimmed or expanded."
+   ],
+   "complexity": "Linear in the output size for shallow nesting.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "expand({'a': 'x${b:-y${c}}z', 'c': '1'}, 'a')",
+     "out": "'xy1z'"
+    },
+    {
+     "in": "expand({'a': '$${b}', 'b': '1'}, 'a')",
+     "out": "'${b}'"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `expand` below (signature `def expand(variables, key):`) contains several bugs. Return a corrected, complete version that satisfies the specification.\n\nGoal: Expand the value of one variable, resolving nested ${...} references with defaults and escapes.\n\nThe inputs are as follows. `variables`: dict mapping names to raw string values. `key`: a name present in variables.\n\nThe function must return the following. The fully expanded string; raises ValueError on a reference cycle.\n\nThe rules are:\n1. Case: '$$' appears in a raw string. Required behaviour: it produces one literal '$', and that '$' never takes part in a later reference.\n2. Case: '${name}' appears. Required behaviour: it produces the expanded value of name, or the empty string if name is not in variables.\n3. Case: '${name:-default}' appears (split at the first ':-' in the braces). Required behaviour: if name is missing, or its expanded value is empty, it produces the expansion of the default text; otherwise it produces the expanded value of name.\n4. Case: finding the '}' that closes a '${'. Required behaviour: scan rightwards: skip over '$$' pairs, let every inner '${' open a nested level and every '}' close the innermost level.\n5. Case: a '${' has no closing '}'. Required behaviour: output the two characters '${' literally and continue scanning right after them.\n6. Case: any other '$'. Required behaviour: it is literal.\n7. Case: expanding a name requires the expansion of that same name while it is still in progress. Required behaviour: raise ValueError, even if a default is given.\n\nThe following must always hold:\n- Default text is only expanded when it is used, so a cycle or reference inside an unused default has no effect.\n- Expanded values are never scanned again.\n\nTake care of these edge cases:\n- Using the same variable twice in one value is not a cycle.\n- Names are used literally: they are not trimmed or expanded.\n\nComplexity expectation: Linear in the output size for shallow nesting.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `expand({'a': 'x${b:-y${c}}z', 'c': '1'}, 'a')` gives `'xy1z'`\n- `expand({'a': '$${b}', 'b': '1'}, 'a')` gives `'${b}'`\n\nStarter code:\n```python\ndef expand(variables, key):\n    seen = set()\n\n    def find_close(s, i):\n        depth = 1\n        while i < len(s):\n            if s.startswith('${', i):\n                depth += 1\n                i += 2\n                continue\n            if s[i] == '}':\n                depth -= 1\n                if depth == 0:\n                    return i\n            i += 1\n        return -1\n\n    def lookup(name):\n        if name in seen:\n            raise ValueError('cycle: ' + name)\n        seen.add(name)\n        return render(variables[name])\n\n    def render(s):\n        out = ''\n        i = 0\n        while i < len(s):\n            if s.startswith('$$', i):\n                out += '$'\n                i += 2\n            elif s.startswith('${', i):\n                end = find_close(s, i + 2)\n                if end < 0:\n                    out += '${'\n                    i += 2\n                    continue\n                name, sep, default = s[i + 2:end].partition(':-')\n                if name in variables:\n                    out += lookup(name)\n                elif sep:\n                    out += render(default)\n                i = end + 1\n            else:\n                out += s[i]\n                i += 1\n        return out\n\n    return lookup(key)\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def expand(variables, key):\n    active = set()\n\n    def var(name):\n        if name in active:\n            raise ValueError(name)\n        active.add(name)\n        try:\n            return text(variables[name])\n        finally:\n            active.discard(name)\n\n    def close(s, i):\n        depth = 1\n        while i < len(s):\n            if s.startswith('$$', i):\n                i += 2\n            elif s.startswith('${', i):\n                depth += 1\n                i += 2\n            else:\n                if s[i] == '}':\n                    depth -= 1\n                    if depth == 0:\n                        return i\n                i += 1\n        return -1\n\n    def text(s):\n        out = []\n        i = 0\n        while i < len(s):\n            if s.startswith('$$', i):\n                out.append('$')\n                i += 2\n            elif s.startswith('${', i):\n                j = close(s, i + 2)\n                if j < 0:\n                    out.append('${')\n                    i += 2\n                    continue\n                name, sep, dflt = s[i + 2:j].partition(':-')\n                v = var(name) if name in variables else ''\n                if not v and sep:\n                    v = text(dflt)\n                out.append(v)\n                i = j + 1\n            else:\n                out.append(s[i])\n                i += 1\n        return ''.join(out)\n\n    return var(key)\n",
+  "test_code": "f = expand\ndef _raises(*a):\n    try:\n        f(*a)\n    except ValueError:\n        return True\n    return False\nassert f({'a': 'x${b:-y${c}}z', 'c': '1'}, 'a') == 'xy1z'\nassert f({'a': '$${b}', 'b': '1'}, 'a') == '${b}'\nassert f({'a': '${b}${b}-${c}', 'b': '1', 'c': '${b}'}, 'a') == '11-1'\nassert f({'a': '${b:-d}', 'b': '${zz}'}, 'a') == 'd'\nassert f({'a': '${b}{c}', 'b': '$$', 'c': '9'}, 'a') == '${c}'\nassert f({'a': '<${q}>$ $5'}, 'a') == '<>$ $5'\nassert _raises({'a': '${b:-x}', 'b': '${a:-y}'}, 'a')\nassert _raises({'a': '${a}'}, 'a')\nassert f({'a': '${b:-${a}}', 'b': 'ok'}, 'a') == 'ok'\nassert f({'a': '${b ${c}', 'c': '7'}, 'a') == '${b 7'\nassert f({'a': '${x:-p:-q}'}, 'a') == 'p:-q'\nassert f({'a': '${x:-$$}}'}, 'a') == '$}'\nassert f({'a': '${x:-${y:-${z:-deep}}!}'}, 'a') == 'deep!'\n"
+ },
+ {
+  "id": "refactor_01",
+  "category": "refactor",
+  "title": "Rate limiter: fixed window to weighted sliding window",
+  "fn_name": "rate_limit",
+  "signature": "def rate_limit(requests, limit, window, overrides=None, penalty=0):",
+  "starter_code": "class WindowState:\n    \"\"\"Counts the requests of one user in one fixed window.\"\"\"\n\n    def __init__(self):\n        self.window_id = None\n        self.count = 0\n\n    def roll(self, window_id):\n        if self.window_id != window_id:\n            self.window_id = window_id\n            self.count = 0\n\n    def try_add(self, limit):\n        if self.count >= limit:\n            return False\n        self.count += 1\n        return True\n\n\ndef rate_limit(requests, limit, window):\n    \"\"\"Version 1: fixed windows, every request costs one unit.\"\"\"\n    states = {}\n    decisions = []\n    for request in requests:\n        t = request[0]\n        user = request[1]\n        state = states.get(user)\n        if state is None:\n            state = WindowState()\n            states[user] = state\n        state.roll(t // window)\n        if state.try_add(limit):\n            decisions.append('ok')\n        else:\n            decisions.append('limited')\n    return decisions\n",
+  "canonical": {
+   "goal": "Decide each request with a per-user sliding-window cost limiter that has penalties.",
+   "inputs": {
+    "requests": "list of (t, user, cost) tuples with non-decreasing integer t and integer cost >= 0.",
+    "limit": "integer >= 0, the default cost limit.",
+    "window": "integer >= 1.",
+    "overrides": "dict mapping a user to that user's own limit, or None for no overrides.",
+    "penalty": "integer >= 0, the length of a block."
+   },
+   "outputs": "A list with one string per request: 'ok', 'blocked', 'oversize' or 'limited'. Checks are made in the order of the rules and the first that applies decides.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "cost is 0",
+     "act": "'ok', even while the user is blocked; nothing is recorded"
+    },
+    {
+     "id": "R2",
+     "cond": "the user was 'limited' at time t0 and t < t0 + penalty",
+     "act": "'blocked'; this does not extend the block"
+    },
+    {
+     "id": "R3",
+     "cond": "cost is greater than the user's limit (override if present, else limit)",
+     "act": "'oversize'; nothing is recorded and no block starts"
+    },
+    {
+     "id": "R4",
+     "cond": "cost plus the costs of the user's earlier recorded requests at times s with t - window < s <= t exceeds the user's limit",
+     "act": "'limited'; nothing is recorded and a block starts at t"
+    },
+    {
+     "id": "R5",
+     "cond": "otherwise",
+     "act": "'ok', and the cost is recorded at time t"
+    }
+   ],
+   "invariants": [
+    "Users never affect each other.",
+    "Only 'ok' requests with cost > 0 count towards the window."
+   ],
+   "edge_cases": [
+    "An override of 0 is a real limit of 0.",
+    "With penalty 0 a limited user is never blocked."
+   ],
+   "complexity": "Amortised O(1) per request is ideal; O(n^2) is acceptable.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "rate_limit([(0,'a',2),(1,'a',2),(2,'a',1),(6,'a',1)], 3, 5, None, 3)",
+     "out": "['ok', 'limited', 'blocked', 'ok']"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `rate_limit` below is a working version 1. Evolve it into version 2, with the signature `def rate_limit(requests, limit, window, overrides=None, penalty=0):`, satisfying the specification, which replaces version 1's behaviour wherever they differ.\n\nGoal: Decide each request with a per-user sliding-window cost limiter that has penalties.\n\nThe inputs are as follows. `requests`: list of (t, user, cost) tuples with non-decreasing integer t and integer cost >= 0. `limit`: integer >= 0, the default cost limit. `window`: integer >= 1. `overrides`: dict mapping a user to that user's own limit, or None for no overrides. `penalty`: integer >= 0, the length of a block.\n\nThe function must return the following. A list with one string per request: 'ok', 'blocked', 'oversize' or 'limited'. Checks are made in the order of the rules and the first that applies decides.\n\nThe rules are:\n1. Case: cost is 0. Required behaviour: 'ok', even while the user is blocked; nothing is recorded.\n2. Case: the user was 'limited' at time t0 and t < t0 + penalty. Required behaviour: 'blocked'; this does not extend the block.\n3. Case: cost is greater than the user's limit (override if present, else limit). Required behaviour: 'oversize'; nothing is recorded and no block starts.\n4. Case: cost plus the costs of the user's earlier recorded requests at times s with t - window < s <= t exceeds the user's limit. Required behaviour: 'limited'; nothing is recorded and a block starts at t.\n5. Case: otherwise. Required behaviour: 'ok', and the cost is recorded at time t.\n\nThe following must always hold:\n- Users never affect each other.\n- Only 'ok' requests with cost > 0 count towards the window.\n\nTake care of these edge cases:\n- An override of 0 is a real limit of 0.\n- With penalty 0 a limited user is never blocked.\n\nComplexity expectation: Amortised O(1) per request is ideal; O(n^2) is acceptable.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `rate_limit([(0,'a',2),(1,'a',2),(2,'a',1),(6,'a',1)], 3, 5, None, 3)` gives `['ok', 'limited', 'blocked', 'ok']`\n\nStarter code:\n```python\nclass WindowState:\n    \"\"\"Counts the requests of one user in one fixed window.\"\"\"\n\n    def __init__(self):\n        self.window_id = None\n        self.count = 0\n\n    def roll(self, window_id):\n        if self.window_id != window_id:\n            self.window_id = window_id\n            self.count = 0\n\n    def try_add(self, limit):\n        if self.count >= limit:\n            return False\n        self.count += 1\n        return True\n\n\ndef rate_limit(requests, limit, window):\n    \"\"\"Version 1: fixed windows, every request costs one unit.\"\"\"\n    states = {}\n    decisions = []\n    for request in requests:\n        t = request[0]\n        user = request[1]\n        state = states.get(user)\n        if state is None:\n            state = WindowState()\n            states[user] = state\n        state.roll(t // window)\n        if state.try_add(limit):\n            decisions.append('ok')\n        else:\n            decisions.append('limited')\n    return decisions\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def rate_limit(requests, limit, window, overrides=None, penalty=0):\n    overrides = overrides or {}\n    log, until, out = {}, {}, []\n    for t, u, c in requests:\n        cap = overrides.get(u, limit)\n        if c == 0:\n            out.append('ok')\n        elif u in until and t < until[u]:\n            out.append('blocked')\n        elif c > cap:\n            out.append('oversize')\n        elif c + sum(x for s, x in log.get(u, ()) if s > t - window) > cap:\n            out.append('limited')\n            until[u] = t + penalty\n        else:\n            out.append('ok')\n            log.setdefault(u, []).append((t, c))\n    return out\n",
+  "test_code": "f = rate_limit\nassert f([], 3, 5) == []\nassert f([(0,'a',2),(1,'a',2),(2,'a',1),(6,'a',1)], 3, 5, None, 3) == ['ok', 'limited', 'blocked', 'ok']\nassert f([(4,'a',3),(5,'a',1)], 3, 5) == ['ok', 'limited']\nassert f([(0,'a',3),(4,'a',1),(5,'a',1)], 3, 5) == ['ok', 'limited', 'ok']\nassert f([(0,'a',3),(1,'a',1),(2,'a',0),(2,'a',9),(4,'a',9)], 3, 2, {}, 3) == ['ok', 'limited', 'ok', 'blocked', 'oversize']\nassert f([(0,'a',4),(0,'a',3)], 3, 5, None, 9) == ['oversize', 'ok']\nassert f([(0,'a',1),(0,'b',5),(0,'b',1)], 3, 5, {'a': 0, 'b': 5}) == ['oversize', 'ok', 'limited']\nassert f([(0,'a',0)], 0, 1, {'a': 0}) == ['ok']\nassert f([(0,'a',3),(1,'a',1),(3,'a',1),(4,'a',1)], 3, 4, None, 3) == ['ok', 'limited', 'blocked', 'ok']\nassert f([(0,'a',3),(0,'a',1),(0,'b',3)], 3, 4, None, 5) == ['ok', 'limited', 'ok']\nassert f([(0,'a',2),(1,'a',2),(1,'a',1)], 3, 5) == ['ok', 'limited', 'ok']\nassert f([(0,'a',1),(2,'a',1),(4,'a',1),(5,'a',1),(6,'a',1)], 3, 5, None, 0) == ['ok', 'ok', 'ok', 'ok', 'limited']\n"
+ },
+ {
+  "id": "refactor_02",
+  "category": "refactor",
+  "title": "Order fulfilment: single pool to expiring lots",
+  "fn_name": "fulfill",
+  "signature": "def fulfill(lots, orders, today):",
+  "starter_code": "def build_stock(lots):\n    \"\"\"Merge all lots into one quantity per sku.\"\"\"\n    stock = {}\n    for lot in lots:\n        sku = lot['sku']\n        if sku not in stock:\n            stock[sku] = 0\n        stock[sku] += lot['qty']\n    return stock\n\n\ndef can_fill(stock, lines):\n    for sku, qty in lines.items():\n        if stock.get(sku, 0) < qty:\n            return False\n    return True\n\n\ndef fulfill(lots, orders, today):\n    \"\"\"Version 1: one pool per sku, first come first served, all or nothing.\n\n    Expiry dates, priorities and order modes are ignored.\n    \"\"\"\n    stock = build_stock(lots)\n    results = []\n    for order in orders:\n        lines = order['lines']\n        if can_fill(stock, lines):\n            picks = []\n            for sku, qty in lines.items():\n                stock[sku] -= qty\n                picks.append((sku, qty))\n            status = 'filled'\n        else:\n            picks = []\n            status = 'rejected'\n        results.append({'id': order['id'], 'status': status, 'picks': picks})\n    return results\n",
+  "canonical": {
+   "goal": "Allocate stock lots to prioritised orders, first-expiring first.",
+   "inputs": {
+    "lots": "list of dicts with keys id (string), sku, qty (int >= 0) and exp (integer day, or None for never).",
+    "orders": "list of dicts with keys id, lines (dict sku -> int >= 1), priority (int), mode ('all' or 'partial') and shelf (int >= 0).",
+    "today": "integer day."
+   },
+   "outputs": "A list with one dict per order, in the input order of orders: {'id', 'status', 'picks'}; picks is a list of (lot_id, qty) tuples.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "choosing which order to process next",
+     "act": "process orders by descending priority, ties in input order; stock used by one order is gone for later ones"
+    },
+    {
+     "id": "R2",
+     "cond": "a lot is considered for an order",
+     "act": "it is usable only if exp is None or exp >= today + the order's shelf"
+    },
+    {
+     "id": "R3",
+     "cond": "filling one line",
+     "act": "draw from usable lots of that sku in order of increasing exp, with None last and ties by lot id ascending, taking as much as possible from each; never record a pick of quantity 0"
+    },
+    {
+     "id": "R4",
+     "cond": "an order has several lines",
+     "act": "fill lines in ascending sku order and concatenate their picks"
+    },
+    {
+     "id": "R5",
+     "cond": "mode is 'all' and any line cannot be filled completely",
+     "act": "the order takes nothing: status 'rejected', picks []"
+    },
+    {
+     "id": "R6",
+     "cond": "mode is 'partial'",
+     "act": "take whatever is available for every line"
+    },
+    {
+     "id": "R7",
+     "cond": "setting the status otherwise",
+     "act": "'filled' if every line is complete, 'rejected' if nothing at all was picked, else 'partial'"
+    }
+   ],
+   "invariants": [
+    "The input lots and orders are not modified.",
+    "The total picked from a lot never exceeds its qty."
+   ],
+   "edge_cases": [
+    "An order with empty lines is 'filled' with no picks, in either mode."
+   ],
+   "complexity": "O(orders * lots log lots) or better.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "fulfill([{'id':'L1','sku':'x','qty':2,'exp':None},{'id':'L2','sku':'x','qty':1,'exp':9}], [{'id':1,'lines':{'x':2},'priority':0,'mode':'all','shelf':0}], 5)",
+     "out": "[{'id': 1, 'status': 'filled', 'picks': [('L2', 1), ('L1', 1)]}]"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `fulfill` below is a working version 1. Evolve it into version 2, with the signature `def fulfill(lots, orders, today):`, satisfying the specification, which replaces version 1's behaviour wherever they differ.\n\nGoal: Allocate stock lots to prioritised orders, first-expiring first.\n\nThe inputs are as follows. `lots`: list of dicts with keys id (string), sku, qty (int >= 0) and exp (integer day, or None for never). `orders`: list of dicts with keys id, lines (dict sku -> int >= 1), priority (int), mode ('all' or 'partial') and shelf (int >= 0). `today`: integer day.\n\nThe function must return the following. A list with one dict per order, in the input order of orders: {'id', 'status', 'picks'}; picks is a list of (lot_id, qty) tuples.\n\nThe rules are:\n1. Case: choosing which order to process next. Required behaviour: process orders by descending priority, ties in input order; stock used by one order is gone for later ones.\n2. Case: a lot is considered for an order. Required behaviour: it is usable only if exp is None or exp >= today + the order's shelf.\n3. Case: filling one line. Required behaviour: draw from usable lots of that sku in order of increasing exp, with None last and ties by lot id ascending, taking as much as possible from each; never record a pick of quantity 0.\n4. Case: an order has several lines. Required behaviour: fill lines in ascending sku order and concatenate their picks.\n5. Case: mode is 'all' and any line cannot be filled completely. Required behaviour: the order takes nothing: status 'rejected', picks [].\n6. Case: mode is 'partial'. Required behaviour: take whatever is available for every line.\n7. Case: setting the status otherwise. Required behaviour: 'filled' if every line is complete, 'rejected' if nothing at all was picked, else 'partial'.\n\nThe following must always hold:\n- The input lots and orders are not modified.\n- The total picked from a lot never exceeds its qty.\n\nTake care of these edge cases:\n- An order with empty lines is 'filled' with no picks, in either mode.\n\nComplexity expectation: O(orders * lots log lots) or better.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `fulfill([{'id':'L1','sku':'x','qty':2,'exp':None},{'id':'L2','sku':'x','qty':1,'exp':9}], [{'id':1,'lines':{'x':2},'priority':0,'mode':'all','shelf':0}], 5)` gives `[{'id': 1, 'status': 'filled', 'picks': [('L2', 1), ('L1', 1)]}]`\n\nStarter code:\n```python\ndef build_stock(lots):\n    \"\"\"Merge all lots into one quantity per sku.\"\"\"\n    stock = {}\n    for lot in lots:\n        sku = lot['sku']\n        if sku not in stock:\n            stock[sku] = 0\n        stock[sku] += lot['qty']\n    return stock\n\n\ndef can_fill(stock, lines):\n    for sku, qty in lines.items():\n        if stock.get(sku, 0) < qty:\n            return False\n    return True\n\n\ndef fulfill(lots, orders, today):\n    \"\"\"Version 1: one pool per sku, first come first served, all or nothing.\n\n    Expiry dates, priorities and order modes are ignored.\n    \"\"\"\n    stock = build_stock(lots)\n    results = []\n    for order in orders:\n        lines = order['lines']\n        if can_fill(stock, lines):\n            picks = []\n            for sku, qty in lines.items():\n                stock[sku] -= qty\n                picks.append((sku, qty))\n            status = 'filled'\n        else:\n            picks = []\n            status = 'rejected'\n        results.append({'id': order['id'], 'status': status, 'picks': picks})\n    return results\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def fulfill(lots, orders, today):\n    left = {l['id']: l['qty'] for l in lots}\n    ranked = sorted(lots, key=lambda l: (l['exp'] is None, l['exp'] or 0, l['id']))\n    res = [None] * len(orders)\n    for i in sorted(range(len(orders)), key=lambda i: -orders[i]['priority']):\n        o = orders[i]\n        picks, complete = [], True\n        for sku in sorted(o['lines']):\n            need = o['lines'][sku]\n            for l in ranked:\n                if l['sku'] != sku or (l['exp'] is not None and l['exp'] < today + o['shelf']):\n                    continue\n                q = min(need, left[l['id']])\n                if q:\n                    picks.append((l['id'], q))\n                    need -= q\n            if need:\n                complete = False\n        if not complete and o['mode'] == 'all':\n            picks = []\n        for lid, q in picks:\n            left[lid] -= q\n        status = 'filled' if complete else 'partial' if picks else 'rejected'\n        res[i] = {'id': o['id'], 'status': status, 'picks': picks}\n    return res\n",
+  "test_code": "import copy\ndef L(i, sku, qty, exp=None):\n    return {'id': i, 'sku': sku, 'qty': qty, 'exp': exp}\ndef O(i, lines, mode='all', priority=0, shelf=0):\n    return {'id': i, 'lines': lines, 'priority': priority, 'mode': mode, 'shelf': shelf}\ndef f(lots, orders, today):\n    return [(r['id'], r['status'], r['picks']) for r in fulfill(lots, orders, today)]\nassert f([], [], 0) == []\nassert f([L('L1','x',2), L('L2','x',1,9)], [O(1, {'x': 2})], 5) == [(1, 'filled', [('L2', 1), ('L1', 1)])]\nassert f([L('a','x',5,5)], [O(1, {'x': 1}), O(2, {'x': 1}, shelf=1)], 5) == [(1, 'filled', [('a', 1)]), (2, 'rejected', [])]\nassert f([L('a','x',3)], [O(1, {'x': 2}), O(2, {'x': 2}, priority=5)], 0) == [(1, 'rejected', []), (2, 'filled', [('a', 2)])]\nassert f([L('a','x',3)], [O(1, {'x': 2}), O(2, {'x': 2}, 'partial')], 0) == [(1, 'filled', [('a', 2)]), (2, 'partial', [('a', 1)])]\nassert f([L('a','x',3), L('b','y',1)], [O(1, {'x': 3, 'y': 2}, priority=1), O(2, {'x': 3})], 0) == [(1, 'rejected', []), (2, 'filled', [('a', 3)])]\nassert f([L('b','y',1), L('a','x',1)], [O(1, {'y': 1, 'x': 1})], 0) == [(1, 'filled', [('a', 1), ('b', 1)])]\nassert f([L('b','x',1,7), L('a','x',1,7), L('c','x',0,6)], [O(1, {'x': 2})], 0) == [(1, 'filled', [('a', 1), ('b', 1)])]\nassert f([], [O(1, {}), O(2, {}, 'partial'), O(3, {'x': 1}, 'partial')], 0) == [(1, 'filled', []), (2, 'filled', []), (3, 'rejected', [])]\nassert f([L('a','x',1,0), L('b','x',1,-3)], [O(1, {'x': 2}, 'partial')], -1) == [(1, 'partial', [('a', 1)])]\n_l, _o = [L('a','x',3)], [O(1, {'x': 2})]\n_c = copy.deepcopy((_l, _o))\nfulfill(_l, _o, 0)\nassert (_l, _o) == _c\nassert fulfill([], [O(7, {'q': 1})], 0) == [{'id': 7, 'status': 'rejected', 'picks': []}]\n"
+ },
+ {
+  "id": "refactor_03",
+  "category": "refactor",
+  "title": "Delimited text parser: simple to robust",
+  "fn_name": "parse_table",
+  "signature": "def parse_table(text, delim=',', comment='#'):",
+  "starter_code": "def split_line(line, delim):\n    \"\"\"Split one line on delim, honouring simple double quotes.\"\"\"\n    fields = []\n    current = ''\n    quoted = False\n    for ch in line:\n        if ch == '\"':\n            quoted = not quoted\n        elif ch == delim and not quoted:\n            fields.append(current)\n            current = ''\n        else:\n            current += ch\n    fields.append(current)\n    return fields\n\n\ndef parse_table(text, delim=','):\n    \"\"\"Version 1: one record per line, rows must match the header length.\"\"\"\n    lines = text.split('\\n')\n    if lines and lines[-1] == '':\n        lines.pop()\n    if not lines:\n        return [], []\n    header = split_line(lines[0], delim)\n    records = []\n    errors = []\n    for number, line in enumerate(lines[1:], start=2):\n        row = split_line(line, delim)\n        if len(row) != len(header):\n            errors.append((number, 'bad row'))\n            continue\n        record = {}\n        for name, value in zip(header, row):\n            record[name] = value\n        records.append(record)\n    return records, errors\n",
+  "canonical": {
+   "goal": "Parse delimited text with quoting, multi-line fields, comments and ragged rows into records.",
+   "inputs": {
+    "text": "string using '\\n' line breaks.",
+    "delim": "a single character that is not a quote, space or newline.",
+    "comment": "a single character."
+   },
+   "outputs": "A tuple (records, errors): records is a list of dicts mapping header names to string values; errors is a list of (line_number, message) in order of occurrence, with 1-based physical line numbers.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "a field's first non-space character is a double quote",
+     "act": "it is quoted: its value is the text up to the closing quote, kept exactly, including delimiters, spaces, comment characters and newlines; inside it two consecutive double quotes mean one double quote"
+    },
+    {
+     "id": "R2",
+     "cond": "text follows the closing quote before the next delimiter or row end",
+     "act": "drop it if it is only spaces; otherwise append it, with surrounding spaces stripped, to the value"
+    },
+    {
+     "id": "R3",
+     "cond": "a field is not quoted",
+     "act": "strip surrounding spaces; double quotes later in it are ordinary characters"
+    },
+    {
+     "id": "R4",
+     "cond": "a line at the start of a row (not inside a quoted field) is empty or only spaces, or its first non-space character is the comment character",
+     "act": "skip that line entirely"
+    },
+    {
+     "id": "R5",
+     "cond": "the first row that is not skipped",
+     "act": "it is the header; later rows are data"
+    },
+    {
+     "id": "R6",
+     "cond": "a data row has fewer fields than the header",
+     "act": "fill the missing columns with ''"
+    },
+    {
+     "id": "R7",
+     "cond": "a data row has more fields than the header",
+     "act": "omit the row and report (line on which the row starts, 'too many fields')"
+    },
+    {
+     "id": "R8",
+     "cond": "the text ends inside a quoted field",
+     "act": "discard that row, even if it is the header, and report (line on which the row starts, 'unterminated quote')"
+    }
+   ],
+   "invariants": [
+    "Line numbers count every physical line, including skipped lines and lines inside quoted fields."
+   ],
+   "edge_cases": [
+    "Empty text returns ([], []).",
+    "A trailing newline does not create an extra row.",
+    "Header names are unique."
+   ],
+   "complexity": "Linear in len(text).",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument",
+    "The csv module"
+   ],
+   "examples": [
+    {
+     "in": "parse_table('a,b\\n\"x,1\", y \\n')",
+     "out": "([{'a': 'x,1', 'b': 'y'}], [])"
+    },
+    {
+     "in": "parse_table('a\\n1,2\\n')",
+     "out": "([], [(2, 'too many fields')])"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `parse_table` below is a working version 1. Evolve it into version 2, with the signature `def parse_table(text, delim=',', comment='#'):`, satisfying the specification, which replaces version 1's behaviour wherever they differ.\n\nGoal: Parse delimited text with quoting, multi-line fields, comments and ragged rows into records.\n\nThe inputs are as follows. `text`: string using '\\n' line breaks. `delim`: a single character that is not a quote, space or newline. `comment`: a single character.\n\nThe function must return the following. A tuple (records, errors): records is a list of dicts mapping header names to string values; errors is a list of (line_number, message) in order of occurrence, with 1-based physical line numbers.\n\nThe rules are:\n1. Case: a field's first non-space character is a double quote. Required behaviour: it is quoted: its value is the text up to the closing quote, kept exactly, including delimiters, spaces, comment characters and newlines; inside it two consecutive double quotes mean one double quote.\n2. Case: text follows the closing quote before the next delimiter or row end. Required behaviour: drop it if it is only spaces; otherwise append it, with surrounding spaces stripped, to the value.\n3. Case: a field is not quoted. Required behaviour: strip surrounding spaces; double quotes later in it are ordinary characters.\n4. Case: a line at the start of a row (not inside a quoted field) is empty or only spaces, or its first non-space character is the comment character. Required behaviour: skip that line entirely.\n5. Case: the first row that is not skipped. Required behaviour: it is the header; later rows are data.\n6. Case: a data row has fewer fields than the header. Required behaviour: fill the missing columns with ''.\n7. Case: a data row has more fields than the header. Required behaviour: omit the row and report (line on which the row starts, 'too many fields').\n8. Case: the text ends inside a quoted field. Required behaviour: discard that row, even if it is the header, and report (line on which the row starts, 'unterminated quote').\n\nThe following must always hold:\n- Line numbers count every physical line, including skipped lines and lines inside quoted fields.\n\nTake care of these edge cases:\n- Empty text returns ([], []).\n- A trailing newline does not create an extra row.\n- Header names are unique.\n\nComplexity expectation: Linear in len(text).\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n- The csv module\n\nExamples:\n- `parse_table('a,b\\n\"x,1\", y \\n')` gives `([{'a': 'x,1', 'b': 'y'}], [])`\n- `parse_table('a\\n1,2\\n')` gives `([], [(2, 'too many fields')])`\n\nStarter code:\n```python\ndef split_line(line, delim):\n    \"\"\"Split one line on delim, honouring simple double quotes.\"\"\"\n    fields = []\n    current = ''\n    quoted = False\n    for ch in line:\n        if ch == '\"':\n            quoted = not quoted\n        elif ch == delim and not quoted:\n            fields.append(current)\n            current = ''\n        else:\n            current += ch\n    fields.append(current)\n    return fields\n\n\ndef parse_table(text, delim=','):\n    \"\"\"Version 1: one record per line, rows must match the header length.\"\"\"\n    lines = text.split('\\n')\n    if lines and lines[-1] == '':\n        lines.pop()\n    if not lines:\n        return [], []\n    header = split_line(lines[0], delim)\n    records = []\n    errors = []\n    for number, line in enumerate(lines[1:], start=2):\n        row = split_line(line, delim)\n        if len(row) != len(header):\n            errors.append((number, 'bad row'))\n            continue\n        record = {}\n        for name, value in zip(header, row):\n            record[name] = value\n        records.append(record)\n    return records, errors\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def parse_table(text, delim=',', comment='#'):\n    i, n, line = 0, len(text), 1\n    header, records, errors = None, [], []\n    while i < n:\n        end = text.find('\\n', i)\n        end = n if end < 0 else end\n        head = text[i:end].strip(' ')\n        if not head or head[0] == comment:\n            i, line = end + 1, line + 1\n            continue\n        start, row, bad = line, [], False\n        while True:\n            j = i\n            while j < n and text[j] == ' ':\n                j += 1\n            val = ''\n            if j < n and text[j] == '\"':\n                j += 1\n                buf = []\n                while True:\n                    if j >= n:\n                        bad = True\n                        break\n                    if text[j] == '\"':\n                        if text[j + 1:j + 2] != '\"':\n                            break\n                        j += 1\n                    elif text[j] == '\\n':\n                        line += 1\n                    buf.append(text[j])\n                    j += 1\n                if bad:\n                    break\n                val = ''.join(buf)\n                i = j + 1\n            k = i\n            while k < n and text[k] != delim and text[k] != '\\n':\n                k += 1\n            row.append(val + text[i:k].strip(' '))\n            i = k + 1\n            if k >= n or text[k] == '\\n':\n                break\n        line += 1\n        if bad:\n            errors.append((start, 'unterminated quote'))\n            break\n        if header is None:\n            header = row\n        elif len(row) > len(header):\n            errors.append((start, 'too many fields'))\n        else:\n            records.append(dict(zip(header, row + [''] * (len(header) - len(row)))))\n    return records, errors\n",
+  "test_code": "f = parse_table\nassert f('') == ([], [])\nassert f('a,b\\n\"x,1\", y \\n') == ([{'a': 'x,1', 'b': 'y'}], [])\nassert f('a\\n1,2\\n') == ([], [(2, 'too many fields')])\nassert f('\\n # c\\n a , b\\n1\\n  \\n#z\\n,2') == ([{'a': '1', 'b': ''}, {'a': '', 'b': '2'}], [])\nassert f('a;b\\n\"p \"\"q\"\"\" ; \"\" \\n', ';') == ([{'a': 'p \"q\"', 'b': ''}], [])\nassert f('a,b\\n\"1\\n# no\\n\\n2\",x\\n1,2,3\\n') == ([{'a': '1\\n# no\\n\\n2', 'b': 'x'}], [(6, 'too many fields')])\nassert f('a,b\\n1,2\\n3,\"4\\n5') == ([{'a': '1', 'b': '2'}], [(3, 'unterminated quote')])\nassert f('a\\n 5\" pipe \\n') == ([{'a': '5\" pipe'}], [])\nassert f('a\\n\"x \" y z \\n') == ([{'a': 'x y z'}], [])\nassert f('a|b\\n%skip\\n#1|2', '|', '%') == ([{'a': '#1', 'b': '2'}], [])\nassert f('a,b\\n1,#2\\n\"#3\",4') == ([{'a': '1', 'b': '#2'}, {'a': '#3', 'b': '4'}], [])\nassert f('\"a\\nb\",c\\n1,2,\\n3,4') == ([{'a\\nb': '3', 'c': '4'}], [(3, 'too many fields')])\nassert f('\"a') == ([], [(1, 'unterminated quote')])\n"
+ },
+ {
+  "id": "refactor_04",
+  "category": "refactor",
+  "title": "Job runner: FIFO to multi-worker with retries",
+  "fn_name": "simulate",
+  "signature": "def simulate(jobs, workers, backoff):",
+  "starter_code": "from collections import deque\n\n\nclass Worker:\n    \"\"\"A single worker that runs jobs one after another.\"\"\"\n\n    def __init__(self, number):\n        self.number = number\n        self.free_at = 0\n        self.completed = 0\n\n    def run(self, job, now):\n        start = max(now, self.free_at)\n        end = start + job['dur']\n        self.free_at = end\n        self.completed += 1\n        return (job['id'], self.number, start, end, 'ok')\n\n\ndef simulate(jobs, workers=1, backoff=0):\n    \"\"\"Version 1: one worker, first come first served, nothing fails.\n\n    Priorities, dependencies, failures and extra workers are ignored.\n    \"\"\"\n    order = sorted(jobs, key=lambda j: j['arrive'])\n    queue = deque(order)\n    worker = Worker(0)\n    runs = []\n    states = {}\n    now = 0\n    while queue:\n        job = queue.popleft()\n        now = max(now, job['arrive'])\n        runs.append(worker.run(job, now))\n        states[job['id']] = 'done'\n    return runs, states\n",
+  "canonical": {
+   "goal": "Simulate a multi-worker job queue with priorities, dependencies and retries.",
+   "inputs": {
+    "jobs": "list of dicts with keys id (unique string), arrive (int >= 0), dur (int >= 1), prio (int), fails (int >= 0, how many of its first attempts fail) and needs (list of job ids, all present, without cycles).",
+    "workers": "integer >= 1; workers are numbered from 0.",
+    "backoff": "integer >= 0."
+   },
+   "outputs": "A tuple (runs, states): runs is a list of (job_id, worker, start, end, result) for every attempt in start order (simultaneous starts in assignment order), result being 'ok' or 'fail'; states maps every job id to 'done', 'dead' or 'cancelled'.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "an attempt of a job",
+     "act": "occupies one worker for dur time units and cannot be interrupted; attempt number k (from 1) fails if k <= fails, otherwise it succeeds and the job is 'done'"
+    },
+    {
+     "id": "R2",
+     "cond": "attempt k fails and k < 3",
+     "act": "the job becomes eligible again at end + backoff * 2**(k-1)"
+    },
+    {
+     "id": "R3",
+     "cond": "attempt 3 fails",
+     "act": "the job is 'dead'"
+    },
+    {
+     "id": "R4",
+     "cond": "a job has needs",
+     "act": "it may start only once all of them are 'done'; if any of them becomes 'dead' or 'cancelled', it becomes 'cancelled' and never runs"
+    },
+    {
+     "id": "R5",
+     "cond": "at any time t",
+     "act": "first apply all attempts that end at t, then assign jobs to free workers; a job is eligible if t >= arrive, its needs are done, it is not running or finished, and any retry delay has passed"
+    },
+    {
+     "id": "R6",
+     "cond": "several eligible jobs or free workers exist",
+     "act": "repeatedly give the eligible job with the highest prio (ties: smaller arrive, then smaller id) to the lowest-numbered free worker, until one of the two runs out"
+    }
+   ],
+   "invariants": [
+    "A worker runs at most one attempt at a time.",
+    "A worker is never left idle while a job is eligible."
+   ],
+   "edge_cases": [
+    "A worker freed at time t can start a new attempt at t.",
+    "With backoff 0 a failed job is eligible again immediately.",
+    "No jobs returns ([], {})."
+   ],
+   "complexity": "Event driven: times may reach 10**9, so do not step one time unit at a time.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "simulate([{'id':'a','arrive':0,'dur':2,'prio':0,'fails':1,'needs':[]}], 1, 3)",
+     "out": "([('a', 0, 0, 2, 'fail'), ('a', 0, 5, 7, 'ok')], {'a': 'done'})"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `simulate` below is a working version 1. Evolve it into version 2, with the signature `def simulate(jobs, workers, backoff):`, satisfying the specification, which replaces version 1's behaviour wherever they differ.\n\nGoal: Simulate a multi-worker job queue with priorities, dependencies and retries.\n\nThe inputs are as follows. `jobs`: list of dicts with keys id (unique string), arrive (int >= 0), dur (int >= 1), prio (int), fails (int >= 0, how many of its first attempts fail) and needs (list of job ids, all present, without cycles). `workers`: integer >= 1; workers are numbered from 0. `backoff`: integer >= 0.\n\nThe function must return the following. A tuple (runs, states): runs is a list of (job_id, worker, start, end, result) for every attempt in start order (simultaneous starts in assignment order), result being 'ok' or 'fail'; states maps every job id to 'done', 'dead' or 'cancelled'.\n\nThe rules are:\n1. Case: an attempt of a job. Required behaviour: occupies one worker for dur time units and cannot be interrupted; attempt number k (from 1) fails if k <= fails, otherwise it succeeds and the job is 'done'.\n2. Case: attempt k fails and k < 3. Required behaviour: the job becomes eligible again at end + backoff * 2**(k-1).\n3. Case: attempt 3 fails. Required behaviour: the job is 'dead'.\n4. Case: a job has needs. Required behaviour: it may start only once all of them are 'done'; if any of them becomes 'dead' or 'cancelled', it becomes 'cancelled' and never runs.\n5. Case: at any time t. Required behaviour: first apply all attempts that end at t, then assign jobs to free workers; a job is eligible if t >= arrive, its needs are done, it is not running or finished, and any retry delay has passed.\n6. Case: several eligible jobs or free workers exist. Required behaviour: repeatedly give the eligible job with the highest prio (ties: smaller arrive, then smaller id) to the lowest-numbered free worker, until one of the two runs out.\n\nThe following must always hold:\n- A worker runs at most one attempt at a time.\n- A worker is never left idle while a job is eligible.\n\nTake care of these edge cases:\n- A worker freed at time t can start a new attempt at t.\n- With backoff 0 a failed job is eligible again immediately.\n- No jobs returns ([], {}).\n\nComplexity expectation: Event driven: times may reach 10**9, so do not step one time unit at a time.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `simulate([{'id':'a','arrive':0,'dur':2,'prio':0,'fails':1,'needs':[]}], 1, 3)` gives `([('a', 0, 0, 2, 'fail'), ('a', 0, 5, 7, 'ok')], {'a': 'done'})`\n\nStarter code:\n```python\nfrom collections import deque\n\n\nclass Worker:\n    \"\"\"A single worker that runs jobs one after another.\"\"\"\n\n    def __init__(self, number):\n        self.number = number\n        self.free_at = 0\n        self.completed = 0\n\n    def run(self, job, now):\n        start = max(now, self.free_at)\n        end = start + job['dur']\n        self.free_at = end\n        self.completed += 1\n        return (job['id'], self.number, start, end, 'ok')\n\n\ndef simulate(jobs, workers=1, backoff=0):\n    \"\"\"Version 1: one worker, first come first served, nothing fails.\n\n    Priorities, dependencies, failures and extra workers are ignored.\n    \"\"\"\n    order = sorted(jobs, key=lambda j: j['arrive'])\n    queue = deque(order)\n    worker = Worker(0)\n    runs = []\n    states = {}\n    now = 0\n    while queue:\n        job = queue.popleft()\n        now = max(now, job['arrive'])\n        runs.append(worker.run(job, now))\n        states[job['id']] = 'done'\n    return runs, states\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def simulate(jobs, workers, backoff):\n    byid = {j['id']: j for j in jobs}\n    ready = {j['id']: j['arrive'] for j in jobs}\n    tries = {i: 0 for i in byid}\n    state = {}\n    busy = {}\n    runs = []\n    t = 0\n    while len(state) < len(jobs):\n        for w in [w for w in busy if busy[w][1] <= t]:\n            i, end, ok = busy.pop(w)\n            if ok:\n                state[i] = 'done'\n            elif tries[i] == 3:\n                state[i] = 'dead'\n            else:\n                ready[i] = end + backoff * 2 ** (tries[i] - 1)\n        changed = True\n        while changed:\n            changed = False\n            for i, j in byid.items():\n                if i not in state and any(state.get(n) in ('dead', 'cancelled') for n in j['needs']):\n                    state[i] = 'cancelled'\n                    changed = True\n        running = {b[0] for b in busy.values()}\n        cand = [i for i, j in byid.items() if i not in state and i not in running\n                and all(state.get(n) == 'done' for n in j['needs'])]\n        elig = sorted((i for i in cand if ready[i] <= t), key=lambda i: (-byid[i]['prio'], byid[i]['arrive'], i))\n        free = [w for w in range(workers) if w not in busy]\n        for i, w in zip(elig, free):\n            tries[i] += 1\n            ok = tries[i] > byid[i]['fails']\n            end = t + byid[i]['dur']\n            busy[w] = (i, end, ok)\n            runs.append((i, w, t, end, 'ok' if ok else 'fail'))\n        times = [b[1] for b in busy.values()] + [ready[i] for i in cand if ready[i] > t]\n        if not times:\n            break\n        t = min(times)\n    return runs, state\n",
+  "test_code": "def J(i, arrive=0, dur=1, prio=0, fails=0, needs=()):\n    return dict(id=i, arrive=arrive, dur=dur, prio=prio, fails=fails, needs=list(needs))\nf = simulate\nassert f([], 2, 1) == ([], {})\nassert f([J('a', dur=2, fails=1)], 1, 3) == ([('a',0,0,2,'fail'), ('a',0,5,7,'ok')], {'a': 'done'})\nassert f([J('a', fails=3)], 1, 2) == ([('a',0,0,1,'fail'), ('a',0,3,4,'fail'), ('a',0,8,9,'fail')], {'a': 'dead'})\nassert f([J('b'), J('a'), J('c', prio=1)], 2, 0) == ([('c',0,0,1,'ok'), ('a',1,0,1,'ok'), ('b',0,1,2,'ok')], {'a': 'done', 'b': 'done', 'c': 'done'})\nassert f([J('a', arrive=1), J('b', arrive=0, dur=3), J('c', arrive=2, prio=2)], 1, 0)[0] == [('b',0,0,3,'ok'), ('c',0,3,4,'ok'), ('a',0,4,5,'ok')]\nassert f([J('x', needs=['y']), J('y', dur=4), J('z', arrive=1, dur=2)], 2, 0)[0] == [('y',0,0,4,'ok'), ('z',1,1,3,'ok'), ('x',0,4,5,'ok')]\nassert f([J('a', fails=9), J('b', needs=['a']), J('c', needs=['b']), J('d')], 2, 0)[1] == {'a': 'dead', 'b': 'cancelled', 'c': 'cancelled', 'd': 'done'}\nassert f([J('a', fails=1, prio=5), J('b')], 1, 0)[0] == [('a',0,0,1,'fail'), ('a',0,1,2,'ok'), ('b',0,2,3,'ok')]\nassert f([J('a', fails=1, prio=5), J('b', dur=5)], 1, 1)[0] == [('a',0,0,1,'fail'), ('b',0,1,6,'ok'), ('a',0,6,7,'ok')]\nassert f([J('a', dur=3), J('b', dur=3), J('c'), J('d')], 2, 0)[0][2:] == [('c',0,3,4,'ok'), ('d',1,3,4,'ok')]\nassert f([J('a', arrive=10**9, dur=10**9)], 3, 0)[0] == [('a',0,10**9,2*10**9,'ok')]\nassert f([J('b', needs=['a'], fails=2), J('a', arrive=2, fails=1)], 1, 1)[0] == [('a',0,2,3,'fail'), ('a',0,4,5,'ok'), ('b',0,5,6,'fail'), ('b',0,7,8,'fail'), ('b',0,10,11,'ok')]\n"
+ },
+ {
+  "id": "refactor_05",
+  "category": "refactor",
+  "title": "Access control: flat roles to wildcard policies",
+  "fn_name": "check_access",
+  "signature": "def check_access(policy, requests):",
+  "starter_code": "def collect_roles(policy, user):\n    \"\"\"Return the roles listed directly for the user.\"\"\"\n    roles = set()\n    for role in policy['users'].get(user, []):\n        roles.add(role)\n    return roles\n\n\ndef rule_matches(rule, roles, action, resource):\n    \"\"\"Exact comparison of role, action and resource.\"\"\"\n    if rule['role'] not in roles:\n        return False\n    if rule['action'] != action:\n        return False\n    if rule['resource'] != resource:\n        return False\n    return True\n\n\ndef check_access(policy, requests):\n    \"\"\"Version 1: the first exactly matching rule decides.\n\n    Inheritance, wildcards and ownership are ignored.\n    \"\"\"\n    results = []\n    for user, action, resource, owner in requests:\n        roles = collect_roles(policy, user)\n        decision = 'deny'\n        index = None\n        for i, rule in enumerate(policy['rules']):\n            if rule_matches(rule, roles, action, resource):\n                decision = rule['effect']\n                index = i\n                break\n        results.append((decision, index))\n    return results\n",
+  "canonical": {
+   "goal": "Evaluate access requests against inherited roles with wildcard allow and deny rules.",
+   "inputs": {
+    "policy": "dict with keys users (user -> list of role names), parents (role -> list of role names it inherits from) and rules (list of dicts with keys role, effect ('allow' or 'deny'), action, resource, and optionally owner_only (bool)).",
+    "requests": "list of (user, action, resource, owner) tuples; resource is a dot-separated path and owner is a user name or None."
+   },
+   "outputs": "A list of (decision, rule_index) tuples, one per request; decision is 'allow' or 'deny' and rule_index is the 0-based position of the deciding rule in policy['rules'], or None.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "finding a user's roles",
+     "act": "take the roles listed for the user plus everything reachable through parents"
+    },
+    {
+     "id": "R2",
+     "cond": "a rule is tested against a request",
+     "act": "it matches if its role is among the user's roles, its action equals the requested action or is '*', its resource pattern matches, and, if owner_only is true, the request's owner equals the user"
+    },
+    {
+     "id": "R3",
+     "cond": "a resource pattern is compared segment by segment",
+     "act": "a literal segment matches itself; '*' matches exactly one segment; '**' occurs only as the last segment and matches zero or more remaining segments"
+    },
+    {
+     "id": "R4",
+     "cond": "several rules match",
+     "act": "the winner has the most literal segments in its resource pattern; ties prefer a literal action over '*'; remaining ties prefer 'deny' over 'allow'; remaining ties prefer the smaller index"
+    },
+    {
+     "id": "R5",
+     "cond": "no rule matches",
+     "act": "the result is ('deny', None)"
+    }
+   ],
+   "invariants": [
+    "How a role was obtained (directly or by inheritance) does not affect which rule wins."
+   ],
+   "edge_cases": [
+    "The parents relation may contain cycles.",
+    "Users missing from users and roles missing from parents are treated as having an empty list."
+   ],
+   "complexity": "O(requests * rules * segments) is acceptable.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "check_access({'users':{'u':['r']},'parents':{},'rules':[{'role':'r','effect':'allow','action':'*','resource':'a.**'}]}, [('u','read','a',None),('u','read','b',None)])",
+     "out": "[('allow', 0), ('deny', None)]"
+    }
+   ]
+  },
+  "english_prompt": "The Python function `check_access` below is a working version 1. Evolve it into version 2, with the signature `def check_access(policy, requests):`, satisfying the specification, which replaces version 1's behaviour wherever they differ.\n\nGoal: Evaluate access requests against inherited roles with wildcard allow and deny rules.\n\nThe inputs are as follows. `policy`: dict with keys users (user -> list of role names), parents (role -> list of role names it inherits from) and rules (list of dicts with keys role, effect ('allow' or 'deny'), action, resource, and optionally owner_only (bool)). `requests`: list of (user, action, resource, owner) tuples; resource is a dot-separated path and owner is a user name or None.\n\nThe function must return the following. A list of (decision, rule_index) tuples, one per request; decision is 'allow' or 'deny' and rule_index is the 0-based position of the deciding rule in policy['rules'], or None.\n\nThe rules are:\n1. Case: finding a user's roles. Required behaviour: take the roles listed for the user plus everything reachable through parents.\n2. Case: a rule is tested against a request. Required behaviour: it matches if its role is among the user's roles, its action equals the requested action or is '*', its resource pattern matches, and, if owner_only is true, the request's owner equals the user.\n3. Case: a resource pattern is compared segment by segment. Required behaviour: a literal segment matches itself; '*' matches exactly one segment; '**' occurs only as the last segment and matches zero or more remaining segments.\n4. Case: several rules match. Required behaviour: the winner has the most literal segments in its resource pattern; ties prefer a literal action over '*'; remaining ties prefer 'deny' over 'allow'; remaining ties prefer the smaller index.\n5. Case: no rule matches. Required behaviour: the result is ('deny', None).\n\nThe following must always hold:\n- How a role was obtained (directly or by inheritance) does not affect which rule wins.\n\nTake care of these edge cases:\n- The parents relation may contain cycles.\n- Users missing from users and roles missing from parents are treated as having an empty list.\n\nComplexity expectation: O(requests * rules * segments) is acceptable.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Mutating any input argument\n\nExamples:\n- `check_access({'users':{'u':['r']},'parents':{},'rules':[{'role':'r','effect':'allow','action':'*','resource':'a.**'}]}, [('u','read','a',None),('u','read','b',None)])` gives `[('allow', 0), ('deny', None)]`\n\nStarter code:\n```python\ndef collect_roles(policy, user):\n    \"\"\"Return the roles listed directly for the user.\"\"\"\n    roles = set()\n    for role in policy['users'].get(user, []):\n        roles.add(role)\n    return roles\n\n\ndef rule_matches(rule, roles, action, resource):\n    \"\"\"Exact comparison of role, action and resource.\"\"\"\n    if rule['role'] not in roles:\n        return False\n    if rule['action'] != action:\n        return False\n    if rule['resource'] != resource:\n        return False\n    return True\n\n\ndef check_access(policy, requests):\n    \"\"\"Version 1: the first exactly matching rule decides.\n\n    Inheritance, wildcards and ownership are ignored.\n    \"\"\"\n    results = []\n    for user, action, resource, owner in requests:\n        roles = collect_roles(policy, user)\n        decision = 'deny'\n        index = None\n        for i, rule in enumerate(policy['rules']):\n            if rule_matches(rule, roles, action, resource):\n                decision = rule['effect']\n                index = i\n                break\n        results.append((decision, index))\n    return results\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def check_access(policy, requests):\n    def roles(u):\n        seen, todo = set(), list(policy['users'].get(u, []))\n        while todo:\n            r = todo.pop()\n            if r not in seen:\n                seen.add(r)\n                todo.extend(policy['parents'].get(r, []))\n        return seen\n\n    def match(pat, res):\n        p, r = pat.split('.'), res.split('.')\n        if p[-1] == '**':\n            p = p[:-1]\n            if len(r) < len(p):\n                return False\n            r = r[:len(p)]\n        return len(p) == len(r) and all(a in ('*', b) for a, b in zip(p, r))\n\n    out = []\n    for user, action, res, owner in requests:\n        mine = roles(user)\n        best = None\n        for i, r in enumerate(policy['rules']):\n            if r['role'] not in mine or r['action'] not in ('*', action) or not match(r['resource'], res):\n                continue\n            if r.get('owner_only') and owner != user:\n                continue\n            lit = sum(s not in ('*', '**') for s in r['resource'].split('.'))\n            key = (-lit, r['action'] == '*', r['effect'] == 'allow', i)\n            if best is None or key < best:\n                best = key\n        out.append(('deny', None) if best is None else ('allow' if best[2] else 'deny', best[3]))\n    return out\n",
+  "test_code": "def R(role, effect, action, resource, **k):\n    return dict(role=role, effect=effect, action=action, resource=resource, **k)\ndef f(rules, *reqs, users={'u': ['r']}, parents={}):\n    return check_access({'users': users, 'parents': parents, 'rules': rules}, list(reqs))\nassert f([]) == []\nassert f([R('r','allow','*','a.**')], ('u','read','a',None), ('u','read','b',None), ('u','x','a.b.c',None)) == [('allow', 0), ('deny', None), ('allow', 0)]\nassert f([R('r','allow','read','a.*')], ('u','read','a',None), ('u','read','a.b',None), ('u','read','a.b.c',None)) == [('deny', None), ('allow', 0), ('deny', None)]\nassert f([R('r','deny','*','a.**'), R('r','allow','*','a.b')], ('u','w','a.b',None), ('u','w','a.c',None)) == [('allow', 1), ('deny', 0)]\nassert f([R('r','deny','*','a.*'), R('r','allow','w','a.**')], ('u','w','a.b',None)) == [('allow', 1)]\nassert f([R('r','allow','w','a.*'), R('r','deny','w','*.b'), R('r','deny','w','a.*')], ('u','w','a.b',None)) == [('deny', 1)]\nassert f([R('r','allow','w','a',owner_only=True)], ('u','w','a','u'), ('u','w','a','v'), ('u','w','a',None)) == [('allow', 0), ('deny', None), ('deny', None)]\nassert f([R('r','deny','w','a.b',owner_only=True), R('r','allow','w','a.*')], ('u','w','a.b','v'), ('u','w','a.b','u')) == [('allow', 1), ('deny', 0)]\nassert f([R('top','allow','w','a')], ('u','w','a',None), parents={'r': ['mid'], 'mid': ['top', 'r'], 'top': ['mid']}) == [('allow', 0)]\nassert f([R('r','allow','w','a')], ('ghost','w','a',None), ('u','W','a',None)) == [('deny', None), ('deny', None)]\nassert f([R('r','allow','*','**')], ('u','w','x.y',None), ('u','w','x',None)) == [('allow', 0), ('allow', 0)]\nassert f([R('p','deny','w','a.b'), R('r','allow','w','a.b')], ('u','w','a.b',None), parents={'r': ['p']}) == [('deny', 0)]\nassert f([R('r','allow','w','*.b.*'), R('r','deny','w','a.*.*')], ('u','w','a.b.c',None), ('u','w','z.b.c',None)) == [('deny', 1), ('allow', 0)]\n"
+ },
+ {
+  "id": "agent_01",
+  "category": "agent",
+  "title": "Budgeted tool-step executor",
+  "fn_name": "run_steps",
+  "signature": "def run_steps(tools, steps, budget):",
+  "starter_code": "class ToolBox:\n    \"\"\"script maps a tool name to its list of (status, value) replies, used in order.\"\"\"\n\n    def __init__(self, script):\n        self._script = {k: list(v) for k, v in script.items()}\n        self.trace = []\n\n    def call(self, name, args):\n        self.trace.append((name, tuple(args)))\n        return self._script[name].pop(0)\n\n\ndef run_steps(tools, steps, budget):\n    raise NotImplementedError\n",
+  "canonical": {
+   "goal": "Execute dependent tool steps with retries, fallbacks, result reuse and a hard call budget.",
+   "inputs": {
+    "tools": "a ToolBox; tools.call(name, args) returns (status, value) with status 'ok', 'transient' or 'fatal'.",
+    "steps": "list of dicts with keys id, tool, args (list), needs (list of ids of earlier steps) and optionally fallback (a tool name).",
+    "budget": "integer >= 0, the maximum number of tools.call invocations."
+   },
+   "outputs": "A dict {'status': {step id: status}, 'values': {step id: value}}; values holds only steps with status 'done'.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "steps are executed",
+     "act": "handle them one at a time in list order"
+    },
+    {
+     "id": "R2",
+     "cond": "any step in needs does not have status 'done'",
+     "act": "the step is 'skipped' without any call; this check comes before every other check"
+    },
+    {
+     "id": "R3",
+     "cond": "an argument is a string starting with '$'",
+     "act": "replace it by the value of the step whose id follows the '$'; that id is always listed in needs"
+    },
+    {
+     "id": "R4",
+     "cond": "the same tool name with equal resolved arguments already returned 'ok' earlier in this run, as a main or a fallback call",
+     "act": "reuse that value without a call; this applies to main and fallback calls alike"
+    },
+    {
+     "id": "R5",
+     "cond": "a main call returns 'transient'",
+     "act": "repeat it immediately, up to 3 calls in total for that step's main tool"
+    },
+    {
+     "id": "R6",
+     "cond": "the main tool returns 'fatal', or 'transient' 3 times",
+     "act": "if the step has a fallback, use that tool once with the same resolved arguments and no retries; if there is no fallback or it does not return 'ok', the step is 'failed'"
+    },
+    {
+     "id": "R7",
+     "cond": "a call is needed but budget calls have already been made",
+     "act": "do not call; the step is 'aborted', and later steps are still handled by these same rules"
+    },
+    {
+     "id": "R8",
+     "cond": "a call returns 'ok' or a value is reused",
+     "act": "the step is 'done' with that value"
+    }
+   ],
+   "invariants": [
+    "tools.call is never invoked more than budget times.",
+    "Every step gets exactly one status."
+   ],
+   "edge_cases": [
+    "Empty steps returns {'status': {}, 'values': {}}.",
+    "All arguments are strings or integers."
+   ],
+   "complexity": "Linear in the number of steps and calls.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Reading or changing attributes of the API object other than by calling its documented methods",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "run_steps(ToolBox({'t': [('transient', None), ('ok', 5)]}), [{'id':'a','tool':'t','args':[1],'needs':[]}], 9)",
+     "out": "{'status': {'a': 'done'}, 'values': {'a': 5}}"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `run_steps` with the signature `def run_steps(tools, steps, budget):` that drives the tool API given below. The API class is supplied by the test harness exactly as shown, so do not change it.\n\nGoal: Execute dependent tool steps with retries, fallbacks, result reuse and a hard call budget.\n\nThe inputs are as follows. `tools`: a ToolBox; tools.call(name, args) returns (status, value) with status 'ok', 'transient' or 'fatal'. `steps`: list of dicts with keys id, tool, args (list), needs (list of ids of earlier steps) and optionally fallback (a tool name). `budget`: integer >= 0, the maximum number of tools.call invocations.\n\nThe function must return the following. A dict {'status': {step id: status}, 'values': {step id: value}}; values holds only steps with status 'done'.\n\nThe rules are:\n1. Case: steps are executed. Required behaviour: handle them one at a time in list order.\n2. Case: any step in needs does not have status 'done'. Required behaviour: the step is 'skipped' without any call; this check comes before every other check.\n3. Case: an argument is a string starting with '$'. Required behaviour: replace it by the value of the step whose id follows the '$'; that id is always listed in needs.\n4. Case: the same tool name with equal resolved arguments already returned 'ok' earlier in this run, as a main or a fallback call. Required behaviour: reuse that value without a call; this applies to main and fallback calls alike.\n5. Case: a main call returns 'transient'. Required behaviour: repeat it immediately, up to 3 calls in total for that step's main tool.\n6. Case: the main tool returns 'fatal', or 'transient' 3 times. Required behaviour: if the step has a fallback, use that tool once with the same resolved arguments and no retries; if there is no fallback or it does not return 'ok', the step is 'failed'.\n7. Case: a call is needed but budget calls have already been made. Required behaviour: do not call; the step is 'aborted', and later steps are still handled by these same rules.\n8. Case: a call returns 'ok' or a value is reused. Required behaviour: the step is 'done' with that value.\n\nThe following must always hold:\n- tools.call is never invoked more than budget times.\n- Every step gets exactly one status.\n\nTake care of these edge cases:\n- Empty steps returns {'status': {}, 'values': {}}.\n- All arguments are strings or integers.\n\nComplexity expectation: Linear in the number of steps and calls.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Reading or changing attributes of the API object other than by calling its documented methods\n- Mutating any input argument\n\nExamples:\n- `run_steps(ToolBox({'t': [('transient', None), ('ok', 5)]}), [{'id':'a','tool':'t','args':[1],'needs':[]}], 9)` gives `{'status': {'a': 'done'}, 'values': {'a': 5}}`\n\nStarter code:\n```python\nclass ToolBox:\n    \"\"\"script maps a tool name to its list of (status, value) replies, used in order.\"\"\"\n\n    def __init__(self, script):\n        self._script = {k: list(v) for k, v in script.items()}\n        self.trace = []\n\n    def call(self, name, args):\n        self.trace.append((name, tuple(args)))\n        return self._script[name].pop(0)\n\n\ndef run_steps(tools, steps, budget):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def run_steps(tools, steps, budget):\n    status, values, cache = {}, {}, {}\n    used = 0\n\n    def attempt(name, args):\n        nonlocal used\n        key = (name, tuple((type(a), a) for a in args))\n        if key in cache:\n            return 'ok', cache[key]\n        if used >= budget:\n            return 'aborted', None\n        used += 1\n        st, v = tools.call(name, list(args))\n        if st == 'ok':\n            cache[key] = v\n        return st, v\n\n    for s in steps:\n        i = s['id']\n        if any(status.get(n) != 'done' for n in s['needs']):\n            status[i] = 'skipped'\n            continue\n        args = [values[a[1:]] if isinstance(a, str) and a.startswith('$') else a for a in s['args']]\n        for _ in range(3):\n            st, v = attempt(s['tool'], args)\n            if st != 'transient':\n                break\n        if st in ('transient', 'fatal') and s.get('fallback'):\n            st, v = attempt(s['fallback'], args)\n        if st == 'ok':\n            status[i] = 'done'\n            values[i] = v\n        else:\n            status[i] = 'aborted' if st == 'aborted' else 'failed'\n    return {'status': status, 'values': values}\n",
+  "test_code": "class ToolBox:\n    \"\"\"script maps a tool name to its list of (status, value) replies, used in order.\"\"\"\n\n    def __init__(self, script):\n        self._script = {k: list(v) for k, v in script.items()}\n        self.trace = []\n\n    def call(self, name, args):\n        self.trace.append((name, tuple(args)))\n        return self._script[name].pop(0)\n\nOK, TR, FA = ('ok', 7), ('transient', None), ('fatal', None)\ndef S(i, tool, args=(), needs=(), **k):\n    return dict(id=i, tool=tool, args=list(args), needs=list(needs), **k)\ndef f(script, steps, budget=99):\n    t = ToolBox(script)\n    r = run_steps(t, steps, budget)\n    return r['status'], r['values'], t.trace\nassert f({}, []) == ({}, {}, [])\nassert f({'t': [TR, ('ok', 5)]}, [S('a','t',[1])]) == ({'a': 'done'}, {'a': 5}, [('t', (1,)), ('t', (1,))])\nassert f({'t': [TR, TR, TR, OK]}, [S('a','t')]) == ({'a': 'failed'}, {}, [('t', ())] * 3)\nassert f({'t': [FA], 'g': [OK]}, [S('a','t',[2],fallback='g')]) == ({'a': 'done'}, {'a': 7}, [('t', (2,)), ('g', (2,))])\nassert f({'t': [FA], 'g': [TR, OK]}, [S('a','t',fallback='g'), S('b','g',needs=['a'])])[0] == {'a': 'failed', 'b': 'skipped'}\nassert f({'t': [('ok', 3)], 'u': [('ok', 4)]}, [S('a','t'), S('b','u',['$a','x'],['a'])]) == ({'a': 'done', 'b': 'done'}, {'a': 3, 'b': 4}, [('t', ()), ('u', (3, 'x'))])\nassert f({'t': [('ok', 3), ('ok', 9)]}, [S('a','t',[3]), S('b','t',['$a'],['a'])]) == ({'a': 'done', 'b': 'done'}, {'a': 3, 'b': 3}, [('t', (3,))])\nassert f({'t': [FA], 'g': [('ok', 1), ('ok', 2)]}, [S('a','t',fallback='g'), S('b','g')]) == ({'a': 'done', 'b': 'done'}, {'a': 1, 'b': 1}, [('t', ()), ('g', ())])\nassert f({'t': [TR, TR, OK]}, [S('a','t'), S('b','t',needs=['a'])], 2) == ({'a': 'aborted', 'b': 'skipped'}, {}, [('t', ())] * 2)\nassert f({'t': [OK], 'u': [OK]}, [S('a','t'), S('b','u'), S('c','t')], 1) == ({'a': 'done', 'b': 'aborted', 'c': 'done'}, {'a': 7, 'c': 7}, [('t', ())])\nassert f({'t': [FA], 'g': [OK]}, [S('a','t',fallback='g')], 1) == ({'a': 'aborted'}, {}, [('t', ())])\nassert f({'t': [FA, OK]}, [S('a','t'), S('b','t')]) == ({'a': 'failed', 'b': 'done'}, {'b': 7}, [('t', ())] * 2)\n"
+ },
+ {
+  "id": "agent_02",
+  "category": "agent",
+  "title": "Skill-based ticket router",
+  "fn_name": "route_tickets",
+  "signature": "def route_tickets(desk, tickets):",
+  "starter_code": "class Desk:\n    \"\"\"declines is a collection of (agent, ticket_id) pairs that will be declined.\"\"\"\n\n    def __init__(self, agents, declines=()):\n        self._agents = [(n, list(s), c) for n, s, c in agents]\n        self._declines = set(declines)\n        self.trace = []\n\n    def agents(self):\n        self.trace.append('agents')\n        return [(n, list(s), c) for n, s, c in self._agents]\n\n    def assign(self, name, ticket_id):\n        self.trace.append((name, ticket_id))\n        return (name, ticket_id) not in self._declines\n\n\ndef route_tickets(desk, tickets):\n    raise NotImplementedError\n",
+  "canonical": {
+   "goal": "Assign tickets to agents through a desk API that can decline assignments.",
+   "inputs": {
+    "desk": "a Desk; desk.agents() returns a list of (name, skills, capacity); desk.assign(name, ticket_id) returns True if accepted and False if declined.",
+    "tickets": "list of dicts with keys id, skill, urgent (bool) and after (id of another ticket in the list, or None; no cycles)."
+   },
+   "outputs": "A dict mapping every ticket id to the name of the assigned agent, or to None if it was not assigned.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "the run starts",
+     "act": "call desk.agents() exactly once, before any assignment"
+    },
+    {
+     "id": "R2",
+     "cond": "choosing the next ticket",
+     "act": "among unhandled tickets whose after is None or already handled, take urgent ones before others, and within each group the earliest in the list; choose afresh after every handled ticket"
+    },
+    {
+     "id": "R3",
+     "cond": "an agent is a candidate for a ticket",
+     "act": "their skills contain the ticket's skill and they have fewer accepted tickets than their capacity"
+    },
+    {
+     "id": "R4",
+     "cond": "the ticket's after ticket was assigned to an agent who is a candidate",
+     "act": "try that agent first"
+    },
+    {
+     "id": "R5",
+     "cond": "ordering the other candidates",
+     "act": "fewest accepted tickets in this run first, then fewest skills, then name ascending"
+    },
+    {
+     "id": "R6",
+     "cond": "desk.assign returns False",
+     "act": "try the next candidate in the order for the same ticket; that agent also becomes unavailable for all later non-urgent tickets, but stays a candidate for urgent ones"
+    },
+    {
+     "id": "R7",
+     "cond": "desk.assign returns True, or no candidate is left",
+     "act": "the ticket is handled, with that agent or with None"
+    }
+   ],
+   "invariants": [
+    "No agent is asked twice for the same ticket.",
+    "An agent's accepted tickets never exceed their capacity."
+   ],
+   "edge_cases": [
+    "No tickets returns {} (desk.agents() is still called once).",
+    "A ticket whose after ticket ended as None is still processed normally."
+   ],
+   "complexity": "O(tickets^2 + tickets * agents log agents) is acceptable.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Reading or changing attributes of the API object other than by calling its documented methods",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "route_tickets(Desk([('bo', ['x'], 1), ('al', ['x', 'y'], 2)]), [{'id':1,'skill':'x','urgent':False,'after':None},{'id':2,'skill':'x','urgent':False,'after':None}])",
+     "out": "{1: 'bo', 2: 'al'}"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `route_tickets` with the signature `def route_tickets(desk, tickets):` that drives the tool API given below. The API class is supplied by the test harness exactly as shown, so do not change it.\n\nGoal: Assign tickets to agents through a desk API that can decline assignments.\n\nThe inputs are as follows. `desk`: a Desk; desk.agents() returns a list of (name, skills, capacity); desk.assign(name, ticket_id) returns True if accepted and False if declined. `tickets`: list of dicts with keys id, skill, urgent (bool) and after (id of another ticket in the list, or None; no cycles).\n\nThe function must return the following. A dict mapping every ticket id to the name of the assigned agent, or to None if it was not assigned.\n\nThe rules are:\n1. Case: the run starts. Required behaviour: call desk.agents() exactly once, before any assignment.\n2. Case: choosing the next ticket. Required behaviour: among unhandled tickets whose after is None or already handled, take urgent ones before others, and within each group the earliest in the list; choose afresh after every handled ticket.\n3. Case: an agent is a candidate for a ticket. Required behaviour: their skills contain the ticket's skill and they have fewer accepted tickets than their capacity.\n4. Case: the ticket's after ticket was assigned to an agent who is a candidate. Required behaviour: try that agent first.\n5. Case: ordering the other candidates. Required behaviour: fewest accepted tickets in this run first, then fewest skills, then name ascending.\n6. Case: desk.assign returns False. Required behaviour: try the next candidate in the order for the same ticket; that agent also becomes unavailable for all later non-urgent tickets, but stays a candidate for urgent ones.\n7. Case: desk.assign returns True, or no candidate is left. Required behaviour: the ticket is handled, with that agent or with None.\n\nThe following must always hold:\n- No agent is asked twice for the same ticket.\n- An agent's accepted tickets never exceed their capacity.\n\nTake care of these edge cases:\n- No tickets returns {} (desk.agents() is still called once).\n- A ticket whose after ticket ended as None is still processed normally.\n\nComplexity expectation: O(tickets^2 + tickets * agents log agents) is acceptable.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Reading or changing attributes of the API object other than by calling its documented methods\n- Mutating any input argument\n\nExamples:\n- `route_tickets(Desk([('bo', ['x'], 1), ('al', ['x', 'y'], 2)]), [{'id':1,'skill':'x','urgent':False,'after':None},{'id':2,'skill':'x','urgent':False,'after':None}])` gives `{1: 'bo', 2: 'al'}`\n\nStarter code:\n```python\nclass Desk:\n    \"\"\"declines is a collection of (agent, ticket_id) pairs that will be declined.\"\"\"\n\n    def __init__(self, agents, declines=()):\n        self._agents = [(n, list(s), c) for n, s, c in agents]\n        self._declines = set(declines)\n        self.trace = []\n\n    def agents(self):\n        self.trace.append('agents')\n        return [(n, list(s), c) for n, s, c in self._agents]\n\n    def assign(self, name, ticket_id):\n        self.trace.append((name, ticket_id))\n        return (name, ticket_id) not in self._declines\n\n\ndef route_tickets(desk, tickets):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def route_tickets(desk, tickets):\n    agents = {n: (set(s), c) for n, s, c in desk.agents()}\n    load = dict.fromkeys(agents, 0)\n    sour = set()\n    res = {}\n    todo = list(tickets)\n    while todo:\n        ready = [t for t in todo if t['after'] is None or t['after'] in res]\n        t = next((x for x in ready if x['urgent']), ready[0])\n        todo.remove(t)\n        cand = [n for n, (s, c) in agents.items() if t['skill'] in s and load[n] < c and (t['urgent'] or n not in sour)]\n        prev = res.get(t['after']) if t['after'] is not None else None\n        cand.sort(key=lambda n: (n != prev, load[n], len(agents[n][0]), n))\n        res[t['id']] = None\n        for n in cand:\n            if desk.assign(n, t['id']):\n                load[n] += 1\n                res[t['id']] = n\n                break\n            sour.add(n)\n    return res\n",
+  "test_code": "class Desk:\n    \"\"\"declines is a collection of (agent, ticket_id) pairs that will be declined.\"\"\"\n\n    def __init__(self, agents, declines=()):\n        self._agents = [(n, list(s), c) for n, s, c in agents]\n        self._declines = set(declines)\n        self.trace = []\n\n    def agents(self):\n        self.trace.append('agents')\n        return [(n, list(s), c) for n, s, c in self._agents]\n\n    def assign(self, name, ticket_id):\n        self.trace.append((name, ticket_id))\n        return (name, ticket_id) not in self._declines\n\ndef K(i, skill='x', urgent=False, after=None):\n    return dict(id=i, skill=skill, urgent=urgent, after=after)\ndef f(agents, tickets, declines=()):\n    d = Desk(agents, declines)\n    r = route_tickets(d, tickets)\n    assert d.trace[0] == 'agents' and d.trace.count('agents') == 1\n    return r, d.trace[1:]\nA = [('bo', ['x'], 1), ('al', ['x', 'y'], 2)]\nassert f(A, []) == ({}, [])\nassert f(A, [K(1), K(2)]) == ({1: 'bo', 2: 'al'}, [('bo', 1), ('al', 2)])\nassert f(A, [K(1), K(2), K(3), K(4)])[0] == {1: 'bo', 2: 'al', 3: 'al', 4: None}\nassert f(A, [K(1), K(2, urgent=True)]) == ({1: 'al', 2: 'bo'}, [('bo', 2), ('al', 1)])\nassert f(A, [K(1, 'y'), K(2, after=1)]) == ({1: 'al', 2: 'al'}, [('al', 1), ('al', 2)])\nassert f(A, [K(1, urgent=True, after=2), K(2), K(3)]) == ({1: 'al', 2: 'bo', 3: 'al'}, [('bo', 2), ('al', 1), ('al', 3)])\nassert f(A, [K(1), K(2), K(3)], [('bo', 1)]) == ({1: 'al', 2: 'al', 3: None}, [('bo', 1), ('al', 1), ('al', 2)])\nassert f(A, [K(1, after=None), K(2, urgent=True, after=1)], [('bo', 1)]) == ({1: 'al', 2: 'al'}, [('bo', 1), ('al', 1), ('al', 2)])\nassert f(A, [K(1), K(2, 'y', True, 1), K(3, 'x', True, 2)], [('bo', 1), ('al', 3)]) == ({1: 'al', 2: 'al', 3: 'bo'}, [('bo', 1), ('al', 1), ('al', 2), ('bo', 3)])\nassert f([('c', ['x'], 5), ('b', ['x'], 5)], [K(1), K(2), K(3)])[0] == {1: 'b', 2: 'c', 3: 'b'}\nassert f(A, [K(1, 'zz'), K(2, after=1)])[0] == {1: None, 2: 'bo'}\nassert f([('a', ['x'], 0), ('b', ['x'], 3)], [K(1), K(2)], [('b', 1)]) == ({1: None, 2: None}, [('b', 1)])\n"
+ },
+ {
+  "id": "agent_03",
+  "category": "agent",
+  "title": "Saga with pivot and compensation",
+  "fn_name": "run_saga",
+  "signature": "def run_saga(api, steps):",
+  "starter_code": "class SagaApi:\n    \"\"\"fails maps ('do' or 'undo', step name) to the number of first attempts that fail.\"\"\"\n\n    def __init__(self, fails=None):\n        self._fails = dict(fails or {})\n        self.trace = []\n\n    def _run(self, op, name, attempt):\n        self.trace.append((op, name, attempt))\n        return attempt > self._fails.get((op, name), 0)\n\n    def do(self, name, attempt):\n        return self._run('do', name, attempt)\n\n    def undo(self, name, attempt):\n        return self._run('undo', name, attempt)\n\n\ndef run_saga(api, steps):\n    raise NotImplementedError\n",
+  "canonical": {
+   "goal": "Run a multi-step transaction, undoing it on failure before the pivot and pushing forward after it.",
+   "inputs": {
+    "api": "a SagaApi; api.do(name, attempt) and api.undo(name, attempt) return True on success and False on failure.",
+    "steps": "list of dicts with keys name (unique), kind ('normal', 'pivot' or 'readonly') and optional (bool); at most one step is a pivot."
+   },
+   "outputs": "A tuple (outcome, stuck): outcome is 'committed', 'rolled_back' or 'partial'; stuck is a list of step names.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "executing steps",
+     "act": "call api.do for each step in list order; attempt numbers start at 1 for each step and increase by 1 per retry, separately for do and undo"
+    },
+    {
+     "id": "R2",
+     "cond": "a step before the pivot, or any step of a saga without a pivot, fails",
+     "act": "it gets no retry"
+    },
+    {
+     "id": "R3",
+     "cond": "the pivot step itself fails",
+     "act": "retry it once (2 attempts in total)"
+    },
+    {
+     "id": "R4",
+     "cond": "a step after the pivot fails",
+     "act": "retry it up to 3 attempts in total"
+    },
+    {
+     "id": "R5",
+     "cond": "a step uses up its attempts and is optional",
+     "act": "ignore the failure and go on; the step counts as not done and is never undone"
+    },
+    {
+     "id": "R6",
+     "cond": "a non-optional step up to and including the pivot (or any non-optional step if there is no pivot) uses up its attempts",
+     "act": "stop and roll back: call api.undo for each successfully done 'normal' step in reverse order, with up to 2 attempts each; a step whose undo fails twice is added to stuck and the rollback continues. The outcome is 'rolled_back' if stuck is empty, else 'partial'"
+    },
+    {
+     "id": "R7",
+     "cond": "a non-optional step after the pivot uses up its attempts",
+     "act": "add it to stuck and go on with the next step; never undo anything"
+    },
+    {
+     "id": "R8",
+     "cond": "all steps have been handled without a rollback",
+     "act": "the outcome is 'committed' if stuck is empty, else 'partial'"
+    }
+   ],
+   "invariants": [
+    "'readonly' steps are never undone, and neither is the failed step itself.",
+    "stuck lists names in the order they were added."
+   ],
+   "edge_cases": [
+    "Empty steps returns ('committed', []).",
+    "If an optional pivot uses up its attempts, the later steps are still treated as being after the pivot."
+   ],
+   "complexity": "Linear in the number of calls.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Reading or changing attributes of the API object other than by calling its documented methods",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "run_saga(SagaApi({('do', 'b'): 1}), [{'name':'a','kind':'normal','optional':False},{'name':'b','kind':'normal','optional':False}])",
+     "out": "('rolled_back', [])"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `run_saga` with the signature `def run_saga(api, steps):` that drives the tool API given below. The API class is supplied by the test harness exactly as shown, so do not change it.\n\nGoal: Run a multi-step transaction, undoing it on failure before the pivot and pushing forward after it.\n\nThe inputs are as follows. `api`: a SagaApi; api.do(name, attempt) and api.undo(name, attempt) return True on success and False on failure. `steps`: list of dicts with keys name (unique), kind ('normal', 'pivot' or 'readonly') and optional (bool); at most one step is a pivot.\n\nThe function must return the following. A tuple (outcome, stuck): outcome is 'committed', 'rolled_back' or 'partial'; stuck is a list of step names.\n\nThe rules are:\n1. Case: executing steps. Required behaviour: call api.do for each step in list order; attempt numbers start at 1 for each step and increase by 1 per retry, separately for do and undo.\n2. Case: a step before the pivot, or any step of a saga without a pivot, fails. Required behaviour: it gets no retry.\n3. Case: the pivot step itself fails. Required behaviour: retry it once (2 attempts in total).\n4. Case: a step after the pivot fails. Required behaviour: retry it up to 3 attempts in total.\n5. Case: a step uses up its attempts and is optional. Required behaviour: ignore the failure and go on; the step counts as not done and is never undone.\n6. Case: a non-optional step up to and including the pivot (or any non-optional step if there is no pivot) uses up its attempts. Required behaviour: stop and roll back: call api.undo for each successfully done 'normal' step in reverse order, with up to 2 attempts each; a step whose undo fails twice is added to stuck and the rollback continues. The outcome is 'rolled_back' if stuck is empty, else 'partial'.\n7. Case: a non-optional step after the pivot uses up its attempts. Required behaviour: add it to stuck and go on with the next step; never undo anything.\n8. Case: all steps have been handled without a rollback. Required behaviour: the outcome is 'committed' if stuck is empty, else 'partial'.\n\nThe following must always hold:\n- 'readonly' steps are never undone, and neither is the failed step itself.\n- stuck lists names in the order they were added.\n\nTake care of these edge cases:\n- Empty steps returns ('committed', []).\n- If an optional pivot uses up its attempts, the later steps are still treated as being after the pivot.\n\nComplexity expectation: Linear in the number of calls.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Reading or changing attributes of the API object other than by calling its documented methods\n- Mutating any input argument\n\nExamples:\n- `run_saga(SagaApi({('do', 'b'): 1}), [{'name':'a','kind':'normal','optional':False},{'name':'b','kind':'normal','optional':False}])` gives `('rolled_back', [])`\n\nStarter code:\n```python\nclass SagaApi:\n    \"\"\"fails maps ('do' or 'undo', step name) to the number of first attempts that fail.\"\"\"\n\n    def __init__(self, fails=None):\n        self._fails = dict(fails or {})\n        self.trace = []\n\n    def _run(self, op, name, attempt):\n        self.trace.append((op, name, attempt))\n        return attempt > self._fails.get((op, name), 0)\n\n    def do(self, name, attempt):\n        return self._run('do', name, attempt)\n\n    def undo(self, name, attempt):\n        return self._run('undo', name, attempt)\n\n\ndef run_saga(api, steps):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def run_saga(api, steps):\n    def attempt(fn, name, n):\n        return any(fn(name, k) for k in range(1, n + 1))\n\n    pivot = next((i for i, s in enumerate(steps) if s['kind'] == 'pivot'), len(steps))\n    done, stuck = [], []\n    for i, s in enumerate(steps):\n        n = 1 if i < pivot else 2 if i == pivot else 3\n        if attempt(api.do, s['name'], n):\n            if s['kind'] == 'normal':\n                done.append(s['name'])\n        elif s['optional']:\n            continue\n        elif i > pivot:\n            stuck.append(s['name'])\n        else:\n            for d in reversed(done):\n                if not attempt(api.undo, d, 2):\n                    stuck.append(d)\n            return ('partial' if stuck else 'rolled_back', stuck)\n    return ('partial' if stuck else 'committed', stuck)\n",
+  "test_code": "class SagaApi:\n    \"\"\"fails maps ('do' or 'undo', step name) to the number of first attempts that fail.\"\"\"\n\n    def __init__(self, fails=None):\n        self._fails = dict(fails or {})\n        self.trace = []\n\n    def _run(self, op, name, attempt):\n        self.trace.append((op, name, attempt))\n        return attempt > self._fails.get((op, name), 0)\n\n    def do(self, name, attempt):\n        return self._run('do', name, attempt)\n\n    def undo(self, name, attempt):\n        return self._run('undo', name, attempt)\n\ndef G(spec):\n    kinds = {'n': 'normal', 'p': 'pivot', 'r': 'readonly'}\n    return [dict(name=w[0], kind=kinds[w[1]], optional=w.endswith('?')) for w in spec.split()]\ndef f(spec, **fails):\n    api = SagaApi({(k.split('_')[0], k.split('_')[1]): v for k, v in fails.items()})\n    out, stuck = run_saga(api, G(spec))\n    return out, list(stuck), ' '.join('%s%s%d' % ('+' if o == 'do' else '-', n, k) for o, n, k in api.trace)\nassert f('') == ('committed', [], '')\nassert f('an bp cn') == ('committed', [], '+a1 +b1 +c1')\nassert f('an bn', do_b=1) == ('rolled_back', [], '+a1 +b1 -a1')\nassert f('an br cn dn', do_d=1) == ('rolled_back', [], '+a1 +b1 +c1 +d1 -c1 -a1')\nassert f('an bn cp', do_c=1) == ('committed', [], '+a1 +b1 +c1 +c2')\nassert f('an bn cp', do_c=2, undo_b=2) == ('partial', ['b'], '+a1 +b1 +c1 +c2 -b1 -b2 -a1')\nassert f('an bn cn', do_c=1, undo_a=1) == ('rolled_back', [], '+a1 +b1 +c1 -b1 -a1 -a2')\nassert f('an bp cn dn', do_c=3) == ('partial', ['c'], '+a1 +b1 +c1 +c2 +c3 +d1')\nassert f('ap bn cn', do_b=2, do_c=3) == ('partial', ['c'], '+a1 +b1 +b2 +b3 +c1 +c2 +c3')\nassert f('an bn? cn', do_b=1, do_c=1) == ('rolled_back', [], '+a1 +b1 +c1 -a1')\nassert f('an bp cn? dr', do_c=9) == ('committed', [], '+a1 +b1 +c1 +c2 +c3 +d1')\nassert f('an bp? cn', do_b=2, do_c=3) == ('partial', ['c'], '+a1 +b1 +b2 +c1 +c2 +c3')\nassert f('an bn cn', do_c=1, undo_a=2, undo_b=2) == ('partial', ['b', 'a'], '+a1 +b1 +c1 -b1 -b2 -a1 -a2')\n"
+ },
+ {
+  "id": "agent_04",
+  "category": "agent",
+  "title": "Polite budgeted crawler",
+  "fn_name": "crawl",
+  "signature": "def crawl(web, seeds, max_depth, max_fetches):",
+  "starter_code": "class Web:\n    \"\"\"site maps a url to its list of replies, used in order.\"\"\"\n\n    def __init__(self, site):\n        self._site = {k: list(v) for k, v in site.items()}\n        self.trace = []\n\n    def fetch(self, url):\n        self.trace.append(url)\n        return self._site[url].pop(0)\n\n    def sleep(self, seconds):\n        self.trace.append(seconds)\n\n\ndef crawl(web, seeds, max_depth, max_fetches):\n    raise NotImplementedError\n",
+  "canonical": {
+   "goal": "Crawl pages breadth-first through a fetch API with redirects, throttling and a fetch budget.",
+   "inputs": {
+    "web": "a Web; web.fetch(url) returns (200, list_of_links), (301, target_url), (429, seconds) or (404, None); web.sleep(seconds) waits.",
+    "seeds": "list of url strings, which have depth 0.",
+    "max_depth": "integer >= 0.",
+    "max_fetches": "integer >= 0, the maximum number of web.fetch calls."
+   },
+   "outputs": "A dict {'pages': list of urls that returned 200 in fetch order, 'failed': list of urls given up on in order, 'pending': list of urls still queued at the end in queue order}.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "a url is about to be queued (as a seed, link or redirect target)",
+     "act": "first remove everything from the first '#' on; ignore it if the result is empty or was ever queued before in this run; otherwise append it to the end of the queue"
+    },
+    {
+     "id": "R2",
+     "cond": "the crawl runs",
+     "act": "queue all seeds in order, then repeatedly take the url at the front of the queue and fetch it, until the queue is empty or max_fetches fetches have been made"
+    },
+    {
+     "id": "R3",
+     "cond": "fetch returns 200",
+     "act": "add the url to pages; if its depth is less than max_depth, queue its links in order at depth + 1"
+    },
+    {
+     "id": "R4",
+     "cond": "fetch returns 301",
+     "act": "queue the target at the same depth as the url; the url itself goes into neither pages nor failed"
+    },
+    {
+     "id": "R5",
+     "cond": "fetch returns 429 for a url for the first or second time",
+     "act": "call web.sleep(seconds) and put the url at the FRONT of the queue, so it is fetched next if the budget allows; sleep even if the budget is now used up"
+    },
+    {
+     "id": "R6",
+     "cond": "fetch returns 429 for a url for the third time",
+     "act": "add the url to failed without sleeping"
+    },
+    {
+     "id": "R7",
+     "cond": "fetch returns 404",
+     "act": "add the url to failed"
+    }
+   ],
+   "invariants": [
+    "Every call to web.fetch counts towards max_fetches, including those that return 429 or 301.",
+    "web.fetch is never called with a url containing '#'."
+   ],
+   "edge_cases": [
+    "With max_fetches 0 all distinct seeds are pending.",
+    "Redirect loops end naturally because no url is queued as new twice."
+   ],
+   "complexity": "Linear in the number of fetches and links.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Reading or changing attributes of the API object other than by calling its documented methods",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "crawl(Web({'a': [(200, ['b#x', 'a'])], 'b': [(404, None)]}), ['a'], 1, 9)",
+     "out": "{'pages': ['a'], 'failed': ['b'], 'pending': []}"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `crawl` with the signature `def crawl(web, seeds, max_depth, max_fetches):` that drives the tool API given below. The API class is supplied by the test harness exactly as shown, so do not change it.\n\nGoal: Crawl pages breadth-first through a fetch API with redirects, throttling and a fetch budget.\n\nThe inputs are as follows. `web`: a Web; web.fetch(url) returns (200, list_of_links), (301, target_url), (429, seconds) or (404, None); web.sleep(seconds) waits. `seeds`: list of url strings, which have depth 0. `max_depth`: integer >= 0. `max_fetches`: integer >= 0, the maximum number of web.fetch calls.\n\nThe function must return the following. A dict {'pages': list of urls that returned 200 in fetch order, 'failed': list of urls given up on in order, 'pending': list of urls still queued at the end in queue order}.\n\nThe rules are:\n1. Case: a url is about to be queued (as a seed, link or redirect target). Required behaviour: first remove everything from the first '#' on; ignore it if the result is empty or was ever queued before in this run; otherwise append it to the end of the queue.\n2. Case: the crawl runs. Required behaviour: queue all seeds in order, then repeatedly take the url at the front of the queue and fetch it, until the queue is empty or max_fetches fetches have been made.\n3. Case: fetch returns 200. Required behaviour: add the url to pages; if its depth is less than max_depth, queue its links in order at depth + 1.\n4. Case: fetch returns 301. Required behaviour: queue the target at the same depth as the url; the url itself goes into neither pages nor failed.\n5. Case: fetch returns 429 for a url for the first or second time. Required behaviour: call web.sleep(seconds) and put the url at the FRONT of the queue, so it is fetched next if the budget allows; sleep even if the budget is now used up.\n6. Case: fetch returns 429 for a url for the third time. Required behaviour: add the url to failed without sleeping.\n7. Case: fetch returns 404. Required behaviour: add the url to failed.\n\nThe following must always hold:\n- Every call to web.fetch counts towards max_fetches, including those that return 429 or 301.\n- web.fetch is never called with a url containing '#'.\n\nTake care of these edge cases:\n- With max_fetches 0 all distinct seeds are pending.\n- Redirect loops end naturally because no url is queued as new twice.\n\nComplexity expectation: Linear in the number of fetches and links.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Reading or changing attributes of the API object other than by calling its documented methods\n- Mutating any input argument\n\nExamples:\n- `crawl(Web({'a': [(200, ['b#x', 'a'])], 'b': [(404, None)]}), ['a'], 1, 9)` gives `{'pages': ['a'], 'failed': ['b'], 'pending': []}`\n\nStarter code:\n```python\nclass Web:\n    \"\"\"site maps a url to its list of replies, used in order.\"\"\"\n\n    def __init__(self, site):\n        self._site = {k: list(v) for k, v in site.items()}\n        self.trace = []\n\n    def fetch(self, url):\n        self.trace.append(url)\n        return self._site[url].pop(0)\n\n    def sleep(self, seconds):\n        self.trace.append(seconds)\n\n\ndef crawl(web, seeds, max_depth, max_fetches):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "from collections import deque\n\ndef crawl(web, seeds, max_depth, max_fetches):\n    q, seen, hits = deque(), set(), {}\n    pages, failed = [], []\n\n    def push(u, d):\n        u = u.split('#')[0]\n        if u and u not in seen:\n            seen.add(u)\n            q.append((u, d))\n\n    for s in seeds:\n        push(s, 0)\n    n = 0\n    while q and n < max_fetches:\n        u, d = q.popleft()\n        n += 1\n        code, x = web.fetch(u)\n        if code == 200:\n            pages.append(u)\n            if d < max_depth:\n                for l in x:\n                    push(l, d + 1)\n        elif code == 301:\n            push(x, d)\n        elif code == 429 and hits.get(u, 0) < 2:\n            hits[u] = hits.get(u, 0) + 1\n            web.sleep(x)\n            q.appendleft((u, d))\n        else:\n            failed.append(u)\n    return {'pages': pages, 'failed': failed, 'pending': [u for u, _ in q]}\n",
+  "test_code": "class Web:\n    \"\"\"site maps a url to its list of replies, used in order.\"\"\"\n\n    def __init__(self, site):\n        self._site = {k: list(v) for k, v in site.items()}\n        self.trace = []\n\n    def fetch(self, url):\n        self.trace.append(url)\n        return self._site[url].pop(0)\n\n    def sleep(self, seconds):\n        self.trace.append(seconds)\n\ndef ok(*links):\n    return (200, list(links))\ndef f(site, seeds, depth=9, budget=99):\n    w = Web(site)\n    r = crawl(w, seeds, depth, budget)\n    return r['pages'], r['failed'], r['pending'], w.trace\nassert f({}, []) == ([], [], [], [])\nassert f({'a': [ok('b#x', 'a')], 'b': [(404, None)]}, ['a'], 1) == (['a'], ['b'], [], ['a', 'b'])\nassert f({'a': [ok('c')], 'b': [ok('d')], 'c': [ok()], 'd': [ok()]}, ['a', 'b']) == (['a', 'b', 'c', 'd'], [], [], ['a', 'b', 'c', 'd'])\nassert f({'a': [ok('b')], 'b': [ok('c')]}, ['a'], 1) == (['a', 'b'], [], [], ['a', 'b'])\nassert f({'a': [(301, 'b#q')], 'b': [ok('c')], 'c': [ok('d')], 'z': [ok()]}, ['a', 'z'], 1) == (['z', 'b', 'c'], [], [], ['a', 'z', 'b', 'c'])\nassert f({'a': [(429, 5), ok()], 'b': [ok()]}, ['a', 'b']) == (['a', 'b'], [], [], ['a', 5, 'a', 'b'])\nassert f({'a': [(429, 5), (429, 6), (429, 7), ok()], 'b': [ok('a')]}, ['a', 'b']) == (['b'], ['a'], [], ['a', 5, 'a', 6, 'a', 'b'])\nassert f({'a': [(429, 5)]}, ['a', 'b'], 9, 1) == ([], [], ['a', 'b'], ['a', 5])\nassert f({}, ['a#1', 'a#2', '#z', 'b'], 9, 0) == ([], [], ['a', 'b'], [])\nassert f({'a': [(301, 'b')], 'b': [(301, 'a')]}, ['a']) == ([], [], [], ['a', 'b'])\nassert f({'a': [ok('b', 'c', 'b', 'd')], 'b': [ok('e')]}, ['a'], 9, 2) == (['a', 'b'], [], ['c', 'd', 'e'], ['a', 'b'])\nassert f({'a': [ok('c')], 'b': [(301, 'c')], 'c': [ok('d')]}, ['a', 'b'], 1) == (['a', 'c'], [], [], ['a', 'b', 'c'])\n"
+ },
+ {
+  "id": "agent_05",
+  "category": "agent",
+  "title": "Payment settlement with holds and approvals",
+  "fn_name": "settle",
+  "signature": "def settle(bank, payments, limit):",
+  "starter_code": "class Bank:\n    def __init__(self, balances, denied=()):\n        self._bal = dict(balances)\n        self._denied = set(denied)\n        self._holds = {}\n        self._next = 1\n        self.trace = []\n\n    def approve(self, payment_id):\n        \"\"\"Return True if the payment is approved.\"\"\"\n        self.trace.append('approve:%s' % payment_id)\n        return payment_id not in self._denied\n\n    def hold(self, account, amount):\n        \"\"\"Reserve money; return a hold id, or None if the balance is too low.\"\"\"\n        self.trace.append('hold:%s:%d' % (account, amount))\n        if self._bal.get(account, 0) < amount:\n            return None\n        self._bal[account] -= amount\n        self._holds[self._next] = (account, amount)\n        self._next += 1\n        return self._next - 1\n\n    def capture(self, hold_id):\n        \"\"\"Spend a held amount.\"\"\"\n        self.trace.append('capture:%d' % hold_id)\n        del self._holds[hold_id]\n\n    def release(self, hold_id):\n        \"\"\"Return a held amount to its account.\"\"\"\n        self.trace.append('release:%d' % hold_id)\n        account, amount = self._holds.pop(hold_id)\n        self._bal[account] += amount\n\n\ndef settle(bank, payments, limit):\n    raise NotImplementedError\n",
+  "canonical": {
+   "goal": "Settle payments through a bank API using holds, approvals and a backup account.",
+   "inputs": {
+    "bank": "a Bank; see the methods hold, capture, release and approve in the class below.",
+    "payments": "list of dicts with keys id, amount (int >= 1), due (int), source (account), backup (account different from source, or None) and group (string or None).",
+    "limit": "integer; amounts strictly above it need approval."
+   },
+   "outputs": "A dict mapping every payment id to 'paid', 'denied', 'unfunded' or 'group_failed'.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "ordering the work",
+     "act": "a unit is either one payment with group None or all payments sharing a group; process units by their earliest due, ties by the smallest payment id in the unit; inside a unit process payments by due, then id"
+    },
+    {
+     "id": "R2",
+     "cond": "a payment is processed and amount > limit",
+     "act": "call bank.approve(id) once, before any hold for it; if it returns False the payment is 'denied' and no hold is attempted for it"
+    },
+    {
+     "id": "R3",
+     "cond": "funding a payment",
+     "act": "call bank.hold(source, amount); if that returns None and backup is not None, call bank.hold(backup, amount); if no hold was obtained the payment is 'unfunded'"
+    },
+    {
+     "id": "R4",
+     "cond": "a payment with group None gets a hold",
+     "act": "call bank.capture(hold_id) immediately; it is 'paid'"
+    },
+    {
+     "id": "R5",
+     "cond": "a grouped payment gets a hold",
+     "act": "keep the hold and go on with the next payment of the group; once every payment of the group has a hold, capture the holds in the order they were obtained and mark all of them 'paid'"
+    },
+    {
+     "id": "R6",
+     "cond": "a grouped payment is 'denied' or 'unfunded'",
+     "act": "stop the group at once: release the group's holds in reverse order of being obtained, keep that payment's own status, and give every other payment of the group, processed or not, 'group_failed'"
+    }
+   ],
+   "invariants": [
+    "At the end no hold is left uncaptured and unreleased.",
+    "A group is paid completely or not at all."
+   ],
+   "edge_cases": [
+    "No payments returns {}.",
+    "Payment ids are unique strings."
+   ],
+   "complexity": "O(n log n) plus the API calls.",
+   "forbidden": [
+    "Third-party packages (standard library only)",
+    "Reading or changing attributes of the API object other than by calling its documented methods",
+    "Mutating any input argument"
+   ],
+   "examples": [
+    {
+     "in": "settle(Bank({'x': 5, 'y': 9}), [{'id':'p','amount':7,'due':1,'source':'x','backup':'y','group':None}], 10)",
+     "out": "{'p': 'paid'}"
+    }
+   ]
+  },
+  "english_prompt": "Write a Python function `settle` with the signature `def settle(bank, payments, limit):` that drives the tool API given below. The API class is supplied by the test harness exactly as shown, so do not change it.\n\nGoal: Settle payments through a bank API using holds, approvals and a backup account.\n\nThe inputs are as follows. `bank`: a Bank; see the methods hold, capture, release and approve in the class below. `payments`: list of dicts with keys id, amount (int >= 1), due (int), source (account), backup (account different from source, or None) and group (string or None). `limit`: integer; amounts strictly above it need approval.\n\nThe function must return the following. A dict mapping every payment id to 'paid', 'denied', 'unfunded' or 'group_failed'.\n\nThe rules are:\n1. Case: ordering the work. Required behaviour: a unit is either one payment with group None or all payments sharing a group; process units by their earliest due, ties by the smallest payment id in the unit; inside a unit process payments by due, then id.\n2. Case: a payment is processed and amount > limit. Required behaviour: call bank.approve(id) once, before any hold for it; if it returns False the payment is 'denied' and no hold is attempted for it.\n3. Case: funding a payment. Required behaviour: call bank.hold(source, amount); if that returns None and backup is not None, call bank.hold(backup, amount); if no hold was obtained the payment is 'unfunded'.\n4. Case: a payment with group None gets a hold. Required behaviour: call bank.capture(hold_id) immediately; it is 'paid'.\n5. Case: a grouped payment gets a hold. Required behaviour: keep the hold and go on with the next payment of the group; once every payment of the group has a hold, capture the holds in the order they were obtained and mark all of them 'paid'.\n6. Case: a grouped payment is 'denied' or 'unfunded'. Required behaviour: stop the group at once: release the group's holds in reverse order of being obtained, keep that payment's own status, and give every other payment of the group, processed or not, 'group_failed'.\n\nThe following must always hold:\n- At the end no hold is left uncaptured and unreleased.\n- A group is paid completely or not at all.\n\nTake care of these edge cases:\n- No payments returns {}.\n- Payment ids are unique strings.\n\nComplexity expectation: O(n log n) plus the API calls.\n\nThe following is forbidden:\n- Third-party packages (standard library only)\n- Reading or changing attributes of the API object other than by calling its documented methods\n- Mutating any input argument\n\nExamples:\n- `settle(Bank({'x': 5, 'y': 9}), [{'id':'p','amount':7,'due':1,'source':'x','backup':'y','group':None}], 10)` gives `{'p': 'paid'}`\n\nStarter code:\n```python\nclass Bank:\n    def __init__(self, balances, denied=()):\n        self._bal = dict(balances)\n        self._denied = set(denied)\n        self._holds = {}\n        self._next = 1\n        self.trace = []\n\n    def approve(self, payment_id):\n        \"\"\"Return True if the payment is approved.\"\"\"\n        self.trace.append('approve:%s' % payment_id)\n        return payment_id not in self._denied\n\n    def hold(self, account, amount):\n        \"\"\"Reserve money; return a hold id, or None if the balance is too low.\"\"\"\n        self.trace.append('hold:%s:%d' % (account, amount))\n        if self._bal.get(account, 0) < amount:\n            return None\n        self._bal[account] -= amount\n        self._holds[self._next] = (account, amount)\n        self._next += 1\n        return self._next - 1\n\n    def capture(self, hold_id):\n        \"\"\"Spend a held amount.\"\"\"\n        self.trace.append('capture:%d' % hold_id)\n        del self._holds[hold_id]\n\n    def release(self, hold_id):\n        \"\"\"Return a held amount to its account.\"\"\"\n        self.trace.append('release:%d' % hold_id)\n        account, amount = self._holds.pop(hold_id)\n        self._bal[account] += amount\n\n\ndef settle(bank, payments, limit):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+  "reference_solution": "def settle(bank, payments, limit):\n    units = {}\n    for p in payments:\n        key = ('p', p['id']) if p['group'] is None else ('g', p['group'])\n        units.setdefault(key, []).append(p)\n    out = {}\n    for u in sorted(units.values(), key=lambda u: (min(p['due'] for p in u), min(p['id'] for p in u))):\n        holds = []\n        for p in sorted(u, key=lambda p: (p['due'], p['id'])):\n            bad = None\n            if p['amount'] > limit and not bank.approve(p['id']):\n                bad = 'denied'\n            else:\n                h = bank.hold(p['source'], p['amount'])\n                if h is None and p['backup'] is not None:\n                    h = bank.hold(p['backup'], p['amount'])\n                if h is None:\n                    bad = 'unfunded'\n            if bad:\n                for h in reversed(holds):\n                    bank.release(h)\n                for q in u:\n                    out[q['id']] = 'group_failed'\n                out[p['id']] = bad\n                break\n            holds.append(h)\n        else:\n            for h in holds:\n                bank.capture(h)\n            for p in u:\n                out[p['id']] = 'paid'\n    return out\n",
+  "test_code": "class Bank:\n    def __init__(self, balances, denied=()):\n        self._bal = dict(balances)\n        self._denied = set(denied)\n        self._holds = {}\n        self._next = 1\n        self.trace = []\n\n    def approve(self, payment_id):\n        \"\"\"Return True if the payment is approved.\"\"\"\n        self.trace.append('approve:%s' % payment_id)\n        return payment_id not in self._denied\n\n    def hold(self, account, amount):\n        \"\"\"Reserve money; return a hold id, or None if the balance is too low.\"\"\"\n        self.trace.append('hold:%s:%d' % (account, amount))\n        if self._bal.get(account, 0) < amount:\n            return None\n        self._bal[account] -= amount\n        self._holds[self._next] = (account, amount)\n        self._next += 1\n        return self._next - 1\n\n    def capture(self, hold_id):\n        \"\"\"Spend a held amount.\"\"\"\n        self.trace.append('capture:%d' % hold_id)\n        del self._holds[hold_id]\n\n    def release(self, hold_id):\n        \"\"\"Return a held amount to its account.\"\"\"\n        self.trace.append('release:%d' % hold_id)\n        account, amount = self._holds.pop(hold_id)\n        self._bal[account] += amount\n\ndef P(i, amount, due=0, source='x', backup=None, group=None):\n    return dict(id=i, amount=amount, due=due, source=source, backup=backup, group=group)\ndef f(bal, pays, limit=100, denied=()):\n    b = Bank(bal, denied)\n    r = settle(b, pays, limit)\n    return r, ' '.join(b.trace)\nassert f({}, []) == ({}, '')\nassert f({'x': 5, 'y': 9}, [P('p', 7, backup='y')]) == ({'p': 'paid'}, 'hold:x:7 hold:y:7 capture:1')\nassert f({'x': 5}, [P('b', 3), P('a', 3), P('c', 2, -1)]) == ({'c': 'paid', 'a': 'paid', 'b': 'unfunded'}, 'hold:x:2 capture:1 hold:x:3 capture:2 hold:x:3')\nassert f({'x': 50}, [P('a', 10), P('b', 11), P('c', 12)], 10, ['b']) == ({'a': 'paid', 'b': 'denied', 'c': 'paid'}, 'hold:x:10 capture:1 approve:b approve:c hold:x:12 capture:2')\nassert f({'x': 9}, [P('a', 4, group='g'), P('b', 5, group='g')]) == ({'a': 'paid', 'b': 'paid'}, 'hold:x:4 hold:x:5 capture:1 capture:2')\nassert f({'x': 9}, [P('a', 4, group='g'), P('b', 4, group='g'), P('c', 4, group='g'), P('d', 1, group='g')]) == ({'a': 'group_failed', 'b': 'group_failed', 'c': 'unfunded', 'd': 'group_failed'}, 'hold:x:4 hold:x:4 hold:x:4 release:2 release:1')\nassert f({'x': 9}, [P('a', 9, 5, group='g'), P('b', 9, 3), P('c', 1, 1, group='g')]) == ({'a': 'unfunded', 'c': 'group_failed', 'b': 'paid'}, 'hold:x:1 hold:x:9 release:1 hold:x:9 capture:2')\nassert f({'x': 9}, [P('m', 2, 1), P('z', 1, 1, group='g'), P('a', 1, 4, group='g')])[1] == 'hold:x:1 hold:x:1 capture:1 capture:2 hold:x:2 capture:3'\nassert f({'x': 99}, [P('a', 5, group='g'), P('b', 20, group='g')], 10, ['b']) == ({'a': 'group_failed', 'b': 'denied'}, 'hold:x:5 approve:b release:1')\nassert f({'x': 1, 'y': 1}, [P('a', 20, backup='y')], 10) == ({'a': 'unfunded'}, 'approve:a hold:x:20 hold:y:20')\nassert f({'x': 6}, [P('a', 5, 2, group='h'), P('b', 5, 1, group='g'), P('c', 5, 1, group='g')]) == ({'b': 'group_failed', 'c': 'unfunded', 'a': 'paid'}, 'hold:x:5 hold:x:5 release:1 hold:x:5 capture:2')\n"
+ }
+]

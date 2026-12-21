@@ -1,0 +1,848 @@
+[
+  {
+    "id": "h_algo_01",
+    "category": "algo",
+    "title": "Falling-block stacker with combo scoring",
+    "fn_name": "drop_pieces",
+    "signature": "def drop_pieces(width, height, drops):",
+    "starter_code": "",
+    "canonical": {
+      "goal": "Simulate pieces falling into a well, clearing full rows and scoring combos, until the stack overflows.",
+      "inputs": {
+        "width": "integer >= 1, the number of columns.",
+        "height": "integer >= 1, the number of rows allowed after clearing.",
+        "drops": "list of (cells, col) pairs; cells is a list of (dx, dy) integer offsets with dx >= 0 and dy >= 0 (dy points up), and col is the column where dx = 0 lands."
+      },
+      "outputs": "A tuple (score, heights, rejected, game_over): heights lists, per column, 1 + the highest filled row (0 if the column is empty); rejected counts rejected drops; game_over is a bool.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "a drop has no cells or any cell would be in a column outside [0, width)",
+          "act": "reject it: rejected += 1 and the grid is unchanged"
+        },
+        {
+          "id": "R2",
+          "cond": "a drop is accepted",
+          "act": "duplicate offsets count once; the piece falls straight down from above and stops at the lowest position where every cell is at or above the top filled cell + 1 of its column, i.e. at bottom y = max over cells of (column height - dy), so it never fills holes under overhangs"
+        },
+        {
+          "id": "R3",
+          "cond": "after landing, k >= 1 rows are completely filled",
+          "act": "remove those rows; every remaining cell moves down by the number of removed rows below it (no further falling); increase combo by 1 and add k * k * combo to score"
+        },
+        {
+          "id": "R4",
+          "cond": "after landing, no row is completely filled",
+          "act": "reset combo to 0"
+        },
+        {
+          "id": "R5",
+          "cond": "a drop is rejected",
+          "act": "combo is left unchanged"
+        },
+        {
+          "id": "R6",
+          "cond": "after clearing, any filled cell is at row >= height",
+          "act": "set game_over to True and ignore all remaining drops (they are not counted as rejected)"
+        }
+      ],
+      "invariants": [
+        "Rows are numbered from 0 at the bottom.",
+        "combo starts at 0."
+      ],
+      "edge_cases": [
+        "Empty drops returns (0, [0] * width, 0, False).",
+        "A piece whose cells all have dy > 0 still falls until its lowest cell rests on the floor or a filled cell.",
+        "A single drop can clear more than 4 rows."
+      ],
+      "complexity": "O(drops * cells * filled cells) is acceptable.",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "drop_pieces(4, 5, [([(0, 0), (1, 0), (2, 0), (3, 0)], 0)])",
+          "out": "(1, [0, 0, 0, 0], 0, False)"
+        },
+        {
+          "in": "drop_pieces(3, 5, [([(0, 0), (1, 0)], 2)])",
+          "out": "(0, [0, 0, 0], 1, False)"
+        }
+      ]
+    },
+    "english_prose": "I'm after a small falling-block simulator, `drop_pieces(width, height, drops)`, which drops pieces into a well, clears full rows, scores combos and stops once the stack overflows. `width` is the number of columns, an integer >= 1, and `height` is the number of rows allowed after clearing, also an integer >= 1. `drops` is a list of (cells, col) pairs. cells is a list of (dx, dy) integer offsets with dx >= 0 and dy >= 0, where dy points up, and col is the column where dx = 0 lands. Rows are numbered from 0 at the bottom. Return a tuple (score, heights, rejected, game_over): heights lists, per column, 1 + the highest filled row (0 if the column is empty), rejected counts rejected drops, and game_over is a bool.\n\nIf a drop has no cells, or any of its cells would be in a column outside [0, width), reject it: rejected += 1 and the grid is unchanged. A rejected drop also leaves combo unchanged. For an accepted drop, duplicate offsets count once. The piece falls straight down from above and stops at the lowest position where every cell is at or above the top filled cell + 1 of its column. In other words its bottom y = max over cells of (column height - dy), so it never fills holes under overhangs. A piece whose cells all have dy > 0 still falls until its lowest cell rests on the floor or a filled cell.\n\ncombo starts at 0. If, after landing, k >= 1 rows are completely filled, remove those rows and move every remaining cell down by the number of removed rows below it, with no further falling. Then increase combo by 1 and add k * k * combo to score. A single drop can clear more than 4 rows. If no row is completely filled after landing, reset combo to 0. If after clearing any filled cell is at row >= height, set game_over to True and ignore all remaining drops; they are not counted as rejected.\n\nEmpty drops returns (0, [0] * width, 0, False). O(drops * cells * filled cells) is acceptable.\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `drop_pieces(4, 5, [([(0, 0), (1, 0), (2, 0), (3, 0)], 0)])` should give `(1, [0, 0, 0, 0], 0, False)`, and `drop_pieces(3, 5, [([(0, 0), (1, 0)], 2)])` should give `(0, [0, 0, 0], 1, False)`.\n\nReply with the complete Python code only.",
+    "reference_solution": "def drop_pieces(width, height, drops):\n    filled = set()\n    score = combo = rejected = 0\n    over = False\n\n    def top(x):\n        return 1 + max((r for c, r in filled if c == x), default=-1)\n\n    for cells, col in drops:\n        cs = set(cells)\n        if not cs or any(not 0 <= col + dx < width for dx, _ in cs):\n            rejected += 1\n            continue\n        y = max(top(col + dx) - dy for dx, dy in cs)\n        filled |= {(col + dx, y + dy) for dx, dy in cs}\n        rows = {}\n        for _, r in filled:\n            rows[r] = rows.get(r, 0) + 1\n        full = sorted(r for r, n in rows.items() if n == width)\n        if full:\n            combo += 1\n            score += len(full) ** 2 * combo\n            gone = set(full)\n            filled = {(c, r - sum(1 for f in full if f < r)) for c, r in filled if r not in gone}\n        else:\n            combo = 0\n        if any(r >= height for _, r in filled):\n            over = True\n            break\n    return score, [top(x) for x in range(width)], rejected, over\n",
+    "test_code": "f = drop_pieces\nI = [(0, 0), (1, 0), (2, 0), (3, 0)]\nO = [(0, 0), (1, 0), (0, 1), (1, 1)]\nV = [(0, 0), (0, 1), (0, 2)]\nD = [(0, 0)]\nassert f(4, 5, []) == (0, [0, 0, 0, 0], 0, False)\nassert f(4, 5, [(I, 0)]) == (1, [0, 0, 0, 0], 0, False)\nassert f(4, 5, [(I, 1)]) == (0, [0, 0, 0, 0], 1, False)\nassert f(4, 5, [(O, 0), (O, 2)]) == (4, [0, 0, 0, 0], 0, False)\nassert f(4, 5, [(O, 0), (O, 2), (I, 0), (V, 0), (I, 0)]) == (7, [3, 0, 0, 0], 0, False)\nassert f(3, 10, [(D, 0), ([(0, 0), (1, 0)], 0), (D, 2), (D, 2)]) == (1, [1, 0, 1], 0, False)\nassert f(2, 2, [(V, 0), (D, 5)]) == (0, [3, 0], 0, True)\nassert f(1, 2, [(V, 0)]) == (9, [0], 0, False)\nassert f(2, 10, [(D, 0), (V, 1), (D, 0)]) == (3, [0, 1], 0, False)\nassert f(3, 5, [([], 0), (D, -1), ([(0, 0), (1, 0)], 2)]) == (0, [0, 0, 0], 3, False)\nassert f(1, 5, [(D, 0), (D, 3), (D, 0)]) == (3, [0], 1, False)\nassert f(2, 5, [([(0, 0), (0, 0), (1, 0)], 0)]) == (1, [0, 0], 0, False)\nassert f(2, 5, [([(0, 2)], 0)]) == (0, [1, 0], 0, False)\n"
+  },
+  {
+    "id": "h_algo_02",
+    "category": "algo",
+    "title": "Semantic-version range resolver",
+    "fn_name": "max_satisfying",
+    "signature": "def max_satisfying(versions, rng):",
+    "starter_code": "",
+    "canonical": {
+      "goal": "Return the highest version from a list that satisfies an npm-style range, honouring prerelease rules.",
+      "inputs": {
+        "versions": "list of strings.",
+        "rng": "a valid range string."
+      },
+      "outputs": "The highest satisfying version string exactly as given, or None.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "parsing a version",
+          "act": "a valid version is MAJOR.MINOR.PATCH with non-negative decimal numbers without leading zeros, optionally followed by '-' and a prerelease of dot-separated non-empty identifiers made of [0-9A-Za-z-]; anything else in versions is ignored"
+        },
+        {
+          "id": "R2",
+          "cond": "comparing two versions",
+          "act": "compare MAJOR, MINOR, PATCH numerically; then a version without prerelease is greater than one with; then compare prerelease identifiers left to right: all-digit identifiers compare numerically and are lower than other identifiers, other identifiers compare by ASCII order, and if all shared identifiers are equal the shorter list is lower"
+        },
+        {
+          "id": "R3",
+          "cond": "reading a range",
+          "act": "'||' separates alternative sets, a version satisfies the range if it satisfies any set; inside a set, whitespace-separated comparators must all hold; an empty or all-space set, or the token '*', places no constraint"
+        },
+        {
+          "id": "R4",
+          "cond": "a comparator uses '>=', '<=', '>', '<' or '='",
+          "act": "it has a full version (possibly with prerelease) and compares as written"
+        },
+        {
+          "id": "R5",
+          "cond": "a comparator is '^' + V, '~' + V or a bare V, where V is a full version or a partial version 'MAJOR' or 'MAJOR.MINOR'",
+          "act": "its lower bound is >= V with missing parts as 0; a bare full version means exactly = V; otherwise there is an exclusive upper bound < U (with no prerelease) where U increments one component of V and zeroes the later ones: for '^' the first non-zero given component, or the last given component if all given ones are 0; for '~' the minor if given, else the major; for a bare partial version the last given component"
+        },
+        {
+          "id": "R6",
+          "cond": "a version has a prerelease",
+          "act": "it may satisfy a set only if, in addition, some comparator of that same set has a version with a prerelease and the same MAJOR.MINOR.PATCH; versions without prerelease have no such restriction"
+        }
+      ],
+      "invariants": [
+        "The returned string is an element of versions."
+      ],
+      "edge_cases": [
+        "Invalid entries such as '01.2.3' or '1.2' in versions are ignored.",
+        "'*' alone never matches a prerelease.",
+        "No match returns None."
+      ],
+      "complexity": "O(len(versions) * len(rng)).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "max_satisfying(['1.2.3', '1.3.0', '2.0.0-rc.1'], '^1.2.0')",
+          "out": "'1.3.0'"
+        },
+        {
+          "in": "max_satisfying(['0.2.5', '0.3.0'], '^0.2.0')",
+          "out": "'0.2.5'"
+        }
+      ]
+    },
+    "english_prose": "Write `max_satisfying(versions, rng)`, which returns the highest version from a list that satisfies an npm-style range while honouring prerelease rules. `versions` is a list of strings and `rng` is a valid range string. Return the highest satisfying version string exactly as given, so the returned string is an element of versions, or None when there is no match.\n\nA valid version is MAJOR.MINOR.PATCH with non-negative decimal numbers without leading zeros, optionally followed by '-' and a prerelease of dot-separated non-empty identifiers made of [0-9A-Za-z-]. Anything else in versions is ignored, so invalid entries such as '01.2.3' or '1.2' simply drop out. To compare two versions, compare MAJOR, MINOR and PATCH numerically; after that, a version without prerelease is greater than one with. Then compare prerelease identifiers left to right: all-digit identifiers compare numerically and are lower than other identifiers, other identifiers compare by ASCII order, and if all shared identifiers are equal the shorter list is lower.\n\nIn a range, '||' separates alternative sets, and a version satisfies the range if it satisfies any set. Inside a set, whitespace-separated comparators must all hold, and an empty or all-space set, or the token '*', places no constraint. A comparator using '>=', '<=', '>', '<' or '=' has a full version (possibly with prerelease) and compares as written. The other forms are '^' + V, '~' + V or a bare V, where V is a full version or a partial version 'MAJOR' or 'MAJOR.MINOR'. Its lower bound is >= V with missing parts as 0, except that a bare full version means exactly = V. Otherwise there is also an exclusive upper bound < U (with no prerelease), where U increments one component of V and zeroes the later ones. For '^' that is the first non-zero given component, or the last given component if all given ones are 0. For '~' it is the minor if given, else the major, and for a bare partial version it is the last given component.\n\nThere's one more gate. A version with a prerelease may satisfy a set only if, in addition, some comparator of that same set has a version with a prerelease and the same MAJOR.MINOR.PATCH; versions without prerelease have no such restriction. In particular, '*' alone never matches a prerelease. Keep it within O(len(versions) * len(rng)).\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `max_satisfying(['1.2.3', '1.3.0', '2.0.0-rc.1'], '^1.2.0')` should give `'1.3.0'`, and `max_satisfying(['0.2.5', '0.3.0'], '^0.2.0')` should give `'0.2.5'`.\n\nReply with the complete Python code only.",
+    "reference_solution": "import re\n\n_V = re.compile(r'(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?')\n\n\ndef _parse(s):\n    m = _V.fullmatch(s)\n    if not m:\n        return None\n    return (int(m[1]), int(m[2]), int(m[3]), tuple(m[4].split('.')) if m[4] else ())\n\n\ndef _key(v):\n    return (v[0], v[1], v[2], 0 if v[3] else 1, tuple((0, int(p)) if p.isdigit() else (1, p) for p in v[3]))\n\n\ndef _comparators(tok):\n    if tok == '*':\n        return []\n    m = re.fullmatch(r'(>=|<=|>|<|=|\\^|~)?(.*)', tok)\n    op, body = m[1], m[2]\n    if op in ('>=', '<=', '>', '<', '='):\n        return [(op, _parse(body))]\n    full = _parse(body)\n    nums = list(full[:3]) if full else [int(x) for x in body.split('.')]\n    n = 3 if full else len(nums)\n    lo = tuple(nums + [0] * (3 - n)) + ((full[3] if full else ()),)\n    if op is None and n == 3:\n        return [('=', lo)]\n    if op == '^':\n        idx = next((i for i in range(n) if nums[i]), n - 1)\n    elif op == '~':\n        idx = 1 if n >= 2 else 0\n    else:\n        idx = n - 1\n    up = nums[:idx] + [nums[idx] + 1] + [0] * (2 - idx)\n    return [('>=', lo), ('<', tuple(up) + ((),))]\n\n\ndef _ok(v, comps):\n    kv = _key(v)\n    for op, c in comps:\n        kc = _key(c)\n        if not {'>=': kv >= kc, '<=': kv <= kc, '>': kv > kc, '<': kv < kc, '=': kv == kc}[op]:\n            return False\n    return not v[3] or any(c[3] and c[:3] == v[:3] for _, c in comps)\n\n\ndef max_satisfying(versions, rng):\n    sets = [[c for tok in part.split() for c in _comparators(tok)] for part in rng.split('||')]\n    best = None\n    for s in versions:\n        v = _parse(s)\n        if v and any(_ok(v, cs) for cs in sets) and (best is None or _key(v) > best[0]):\n            best = (_key(v), s)\n    return best and best[1]\n",
+    "test_code": "f = max_satisfying\nV = ['1.2.3', '1.2.10', '1.3.0', '2.0.0', '2.0.0-rc.1', '0.2.5', '0.2.9', '0.3.0', '0.0.3', '0.0.4', '01.2.3', '1.2', '1.2.3-beta.2', '1.2.3-beta.10', '1.2.3-alpha']\nassert f(V, '^1.2.3') == '1.3.0'\nassert f(V, '~1.2.3') == '1.2.10'\nassert f(V, '^0.2.3') == '0.2.9' and f(V, '^0.0.3') == '0.0.3'\nassert f(V, '^0.0') == '0.0.4' and f(V, '^0') == '0.3.0'\nassert f(V, '1.2') == '1.2.10' and f(V, '~1') == '1.3.0'\nassert f(V, '>=2.0.0-rc.0 <2.0.0') == '2.0.0-rc.1'\nassert f(V, '>=1.2.3-beta.3 <1.2.3') == '1.2.3-beta.10'\nassert f(V, '<1.0.0 || >=3.0.0') == '0.3.0'\nassert f(V, '*') == '2.0.0' and f(V, '') == '2.0.0' and f(V, '1.2.3') == '1.2.3'\nassert f(['01.2.3', '1.2', '1.0.0-'], '*') is None\nP = ['1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-1', '1.0.0-alpha.beta']\nassert f(P, '>=1.0.0-0 <1.0.0') == '1.0.0-alpha.beta' and f(P, '>=1.0.0-0 <1.0.0-alpha') == '1.0.0-1'\nassert f(['2.0.0-rc.1', '1.2.3-beta.2'], '>=1.2.3-alpha <1.2.4 || ^1.9.0') == '1.2.3-beta.2'\nassert f(['1.2.3', '2.0.0-rc.1'], '^1.9.0') is None and f(['3.1.4'], '>3.1.3 <=3.1.4') == '3.1.4'\n"
+  },
+  {
+    "id": "h_algo_03",
+    "category": "algo",
+    "title": "Business-day recurrence expansion",
+    "fn_name": "occurrences",
+    "signature": "def occurrences(start, rule):",
+    "starter_code": "",
+    "canonical": {
+      "goal": "Expand a fixed-interval recurrence into dates, shifting or dropping non-business days.",
+      "inputs": {
+        "start": "ISO date string 'YYYY-MM-DD'.",
+        "rule": "dict with key every (int >= 1, days between candidates) and optional keys count (int >= 0), until (ISO date string), shift ('next', 'prev' or 'drop'; default 'next'), holidays (list of ISO date strings) and exdates (list of ISO date strings)."
+      },
+      "outputs": "A list of ISO date strings in the order produced.",
+      "rules": [
+        {
+          "id": "R0",
+          "cond": "count is present and count == 0, or until is present and until < start",
+          "act": "return [] immediately before generating any candidates"
+        },
+        {
+          "id": "R1",
+          "cond": "neither count nor until is present",
+          "act": "raise ValueError"
+        },
+        {
+          "id": "R2",
+          "cond": "generating candidates",
+          "act": "candidate k is start + k * every days for k = 0, 1, 2, ...; at most 10000 candidates (k < 10000) are examined"
+        },
+        {
+          "id": "R3",
+          "cond": "a candidate is after until",
+          "act": "stop; until is inclusive and is compared with the candidate before any shifting"
+        },
+        {
+          "id": "R4",
+          "cond": "a candidate is in exdates",
+          "act": "skip it; exdates are compared with the unshifted candidate only"
+        },
+        {
+          "id": "R5",
+          "cond": "a candidate falls on a Saturday, Sunday or holiday",
+          "act": "with shift 'drop' skip it; with 'next' move it forward day by day, with 'prev' backward, to the nearest business day; a 'prev' result earlier than start is skipped"
+        },
+        {
+          "id": "R6",
+          "cond": "the resulting date was already produced",
+          "act": "skip it"
+        },
+        {
+          "id": "R7",
+          "cond": "count occurrences have been produced",
+          "act": "stop"
+        }
+      ],
+      "invariants": [
+        "Skipped candidates do not count towards count.",
+        "Shifted dates may lie after until."
+      ],
+      "edge_cases": [
+        "count 0 returns [].",
+        "until before start returns []."
+      ],
+      "complexity": "O(number of candidates examined * shift distance).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "occurrences('2026-01-01', {'every': 1, 'count': 4})",
+          "out": "['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06']"
+        },
+        {
+          "in": "occurrences('2026-01-01', {'every': 2, 'count': 3, 'shift': 'drop'})",
+          "out": "['2026-01-01', '2026-01-05', '2026-01-07']"
+        }
+      ]
+    },
+    "english_prose": "Our scheduler needs `occurrences(start, rule)`, which expands a fixed-interval recurrence into dates and shifts or drops days that aren't business days. `start` is an ISO date string 'YYYY-MM-DD'. `rule` is a dict with the key every (int >= 1, the days between candidates) and the optional keys count (int >= 0), until (an ISO date string), shift ('next', 'prev' or 'drop'; default 'next'), holidays (a list of ISO date strings) and exdates (a list of ISO date strings). Return a list of ISO date strings in the order produced.\n\nIf neither count nor until is present, raise ValueError. Candidate k is start + k * every days for k = 0, 1, 2, ..., and at most 10000 candidates (k < 10000) are examined. Stop when a candidate is after until; until is inclusive and is compared with the candidate before any shifting, so shifted dates may lie after until. Skip a candidate that is in exdates, which are compared with the unshifted candidate only.\n\nWhen a candidate falls on a Saturday, Sunday or holiday, shift 'drop' skips it, while 'next' moves it forward day by day and 'prev' moves it backward, to the nearest business day. A 'prev' result earlier than start is skipped. If the resulting date was already produced, skip it too. Stop once count occurrences have been produced; skipped candidates do not count towards count. count 0 returns [], and until before start returns []. O(number of candidates examined * shift distance) is fine.\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `occurrences('2026-01-01', {'every': 1, 'count': 4})` should give `['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06']`, and `occurrences('2026-01-01', {'every': 2, 'count': 3, 'shift': 'drop'})` should give `['2026-01-01', '2026-01-05', '2026-01-07']`.\n\nReply with the complete Python code only.",
+    "reference_solution": "from datetime import date, timedelta\n\n\ndef occurrences(start, rule):\n    count, until = rule.get('count'), rule.get('until')\n    if count is None and until is None:\n        raise ValueError('need count or until')\n    every, shift = rule['every'], rule.get('shift', 'next')\n    hol, ex = set(rule.get('holidays', ())), set(rule.get('exdates', ()))\n    d0 = date.fromisoformat(start)\n    end = date.fromisoformat(until) if until else None\n\n    def biz(d):\n        return d.weekday() < 5 and d.isoformat() not in hol\n\n    out, seen = [], set()\n    for k in range(10000):\n        if count is not None and len(out) >= count:\n            break\n        c = d0 + timedelta(days=every * k)\n        if end and c > end:\n            break\n        if c.isoformat() in ex:\n            continue\n        if not biz(c):\n            if shift == 'drop':\n                continue\n            step = timedelta(days=1 if shift == 'next' else -1)\n            while not biz(c):\n                c += step\n            if c < d0:\n                continue\n        s = c.isoformat()\n        if s not in seen:\n            seen.add(s)\n            out.append(s)\n    return out\n",
+    "test_code": "f = occurrences\nassert f('2026-01-01', {'every': 1, 'count': 4}) == ['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06']\nassert f('2026-01-03', {'every': 1, 'count': 2, 'shift': 'prev'}) == ['2026-01-05', '2026-01-06']\nassert f('2026-01-02', {'every': 1, 'until': '2026-01-03'}) == ['2026-01-02', '2026-01-05']\nassert f('2026-01-01', {'every': 1, 'count': 3, 'exdates': ['2026-01-02']}) == ['2026-01-01', '2026-01-05', '2026-01-06']\nassert f('2026-01-01', {'every': 1, 'count': 4, 'exdates': ['2026-01-05']}) == ['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06']\nassert f('2026-01-01', {'every': 1, 'count': 2, 'holidays': ['2026-01-01', '2026-01-02']}) == ['2026-01-05', '2026-01-06']\nassert f('2026-01-01', {'every': 2, 'count': 3, 'shift': 'drop'}) == ['2026-01-01', '2026-01-05', '2026-01-07']\ntry:\n    f('2026-01-01', {'every': 1})\n    raise AssertionError('no error')\nexcept ValueError:\n    pass\nassert f('2026-01-01', {'every': 1, 'count': 0}) == [] and f('2026-01-05', {'every': 1, 'until': '2026-01-04'}) == []\nassert f('2026-01-03', {'every': 7, 'count': 2, 'shift': 'drop'}) == []\nassert f('2026-01-05', {'every': 3, 'count': 10, 'until': '2026-01-14'}) == ['2026-01-05', '2026-01-08', '2026-01-12', '2026-01-14']\nassert f('2026-01-01', {'every': 1, 'until': '2026-01-05', 'shift': 'prev'}) == ['2026-01-01', '2026-01-02', '2026-01-05']\nassert len(f('2026-01-05', {'every': 1, 'count': 10**6})) == 7144\n"
+  },
+  {
+    "id": "h_bugfix_01",
+    "category": "bugfix",
+    "title": "Greedy word wrap with hyphenated long words",
+    "fn_name": "wrap",
+    "signature": "def wrap(text, width):",
+    "starter_code": "def wrap(text, width):\n    \"\"\"Greedy word wrap that keeps paragraphs and hyphenates long words.\"\"\"\n    lines = []\n    current = ''\n\n    def flush():\n        nonlocal current\n        if current:\n            lines.append(current)\n        current = ''\n\n    for raw in text.split('\\n'):\n        if not raw.strip():\n            # blank line: paragraph break\n            flush()\n            lines.append('')\n            continue\n        for word in raw.split():\n            if len(word) > width:\n                flush()\n                while len(word) > width:\n                    lines.append(word[:width] + '-')\n                    word = word[width:]\n                current = word\n                continue\n            if not current:\n                current = word\n            elif len(current) + 1 + len(word) < width:\n                current = current + ' ' + word\n            else:\n                flush()\n                current = word\n    flush()\n\n    # drop blank lines left at the end\n    while lines and lines[-1] == '':\n        lines.pop()\n    return lines\n",
+    "canonical": {
+      "goal": "Wrap text into lines of at most width characters, preserving paragraphs and hyphenating overlong words.",
+      "inputs": {
+        "text": "string possibly containing newlines, spaces and tabs.",
+        "width": "integer >= 2."
+      },
+      "outputs": "A list of output lines (strings without newlines).",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "splitting text into paragraphs",
+          "act": "a line that is empty or only whitespace separates paragraphs; any run of such lines counts as one separator, and they never produce output at the start or end"
+        },
+        {
+          "id": "R2",
+          "cond": "splitting a paragraph into words",
+          "act": "its non-blank lines are joined and split on runs of whitespace (spaces, tabs, newlines)"
+        },
+        {
+          "id": "R3",
+          "cond": "a word fits on the current line",
+          "act": "words on a line are joined by single spaces; a word is added to the current line if the resulting length is <= width, otherwise the current line is emitted and the word starts a new line"
+        },
+        {
+          "id": "R4",
+          "cond": "a word is longer than width",
+          "act": "emit the current line if it is non-empty, then repeatedly emit the first width - 1 characters of the word followed by '-' while the rest is longer than width; the rest (length <= width) becomes the current line, to which later words may be added"
+        },
+        {
+          "id": "R5",
+          "cond": "a paragraph ends",
+          "act": "emit its current line if non-empty; between two paragraphs emit exactly one empty string"
+        }
+      ],
+      "invariants": [
+        "Every line has length <= width.",
+        "No line has leading or trailing spaces."
+      ],
+      "edge_cases": [
+        "Text that is empty or only whitespace returns [].",
+        "A word of exactly width characters is not split."
+      ],
+      "complexity": "Linear in len(text).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "wrap('aaa bb cc', 6)",
+          "out": "['aaa bb', 'cc']"
+        },
+        {
+          "in": "wrap('abcdefghij', 4)",
+          "out": "['abc-', 'def-', 'ghij']"
+        }
+      ]
+    },
+    "english_prose": "The word wrapper in `wrap(text, width)` below has a few bugs; please return a corrected, complete version. It should wrap text into lines of at most width characters, preserving paragraphs and hyphenating overlong words. `text` is a string that may contain newlines, spaces and tabs, `width` is an integer >= 2, and the result is a list of output lines (strings without newlines).\n\nA line that is empty or only whitespace separates paragraphs. Any run of such lines counts as one separator, and they never produce output at the start or end. Within a paragraph, the non-blank lines are joined and split on runs of whitespace (spaces, tabs, newlines) to get the words. Words on a line are joined by single spaces. A word is added to the current line if the resulting length is <= width; otherwise the current line is emitted and the word starts a new line.\n\nA word longer than width is handled differently. First emit the current line if it is non-empty. Then, while the rest of the word is longer than width, repeatedly emit its first width - 1 characters followed by '-'. The rest, whose length is now <= width, becomes the current line, and later words may be added to it. A word of exactly width characters is not split. When a paragraph ends, emit its current line if it is non-empty, and between two paragraphs emit exactly one empty string.\n\nEvery line must have length <= width and no leading or trailing spaces. Text that is empty or only whitespace returns []. It should be linear in len(text).\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `wrap('aaa bb cc', 6)` should give `['aaa bb', 'cc']`, and `wrap('abcdefghij', 4)` should give `['abc-', 'def-', 'ghij']`.\n\nHere is the current code:\n\n```python\ndef wrap(text, width):\n    \"\"\"Greedy word wrap that keeps paragraphs and hyphenates long words.\"\"\"\n    lines = []\n    current = ''\n\n    def flush():\n        nonlocal current\n        if current:\n            lines.append(current)\n        current = ''\n\n    for raw in text.split('\\n'):\n        if not raw.strip():\n            # blank line: paragraph break\n            flush()\n            lines.append('')\n            continue\n        for word in raw.split():\n            if len(word) > width:\n                flush()\n                while len(word) > width:\n                    lines.append(word[:width] + '-')\n                    word = word[width:]\n                current = word\n                continue\n            if not current:\n                current = word\n            elif len(current) + 1 + len(word) < width:\n                current = current + ' ' + word\n            else:\n                flush()\n                current = word\n    flush()\n\n    # drop blank lines left at the end\n    while lines and lines[-1] == '':\n        lines.pop()\n    return lines\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "def wrap(text, width):\n    paras, cur = [], []\n    for line in text.split('\\n'):\n        if line.strip():\n            cur.extend(line.split())\n        elif cur:\n            paras.append(cur)\n            cur = []\n    if cur:\n        paras.append(cur)\n    out = []\n    for words in paras:\n        if out:\n            out.append('')\n        line = ''\n        for w in words:\n            if len(w) > width:\n                if line:\n                    out.append(line)\n                while len(w) > width:\n                    out.append(w[:width - 1] + '-')\n                    w = w[width - 1:]\n                line = w\n            elif not line:\n                line = w\n            elif len(line) + 1 + len(w) <= width:\n                line += ' ' + w\n            else:\n                out.append(line)\n                line = w\n        if line:\n            out.append(line)\n    return out\n",
+    "test_code": "f = wrap\nassert f('', 10) == []\nassert f('   \\n\\t\\n', 5) == []\nassert f('aaa bb cc', 6) == ['aaa bb', 'cc']\nassert f('abcdefghij', 4) == ['abc-', 'def-', 'ghij']\nassert f('x abcdefg y', 4) == ['x', 'abc-', 'defg', 'y']\nassert f('abcdef g', 5) == ['abcd-', 'ef g']\nassert f('a b\\n\\n\\n  \\nc', 10) == ['a b', '', 'c']\nassert f('\\n\\na\\nb', 3) == ['a b']\nassert f('a\\tb  c', 3) == ['a b', 'c']\nassert f('abcd', 2) == ['a-', 'b-', 'cd']\nassert f('a\\n\\n', 5) == ['a']\nassert f('abcd ef', 4) == ['abcd', 'ef']\n"
+  },
+  {
+    "id": "h_bugfix_02",
+    "category": "bugfix",
+    "title": "Deterministic build order with cycle reporting",
+    "fn_name": "build_order",
+    "signature": "def build_order(targets, deps):",
+    "starter_code": "from collections import deque\n\n\ndef build_order(targets, deps):\n    \"\"\"Return (order, blocked) for building targets and their prerequisites.\n\n    Nodes missing from deps have no prerequisites.\n    \"\"\"\n    needed = set()\n    for target in targets:\n        needed.add(target)\n        for prereq in deps.get(target, []):\n            needed.add(prereq)\n\n    # how many unbuilt prerequisites each node still waits for\n    waiting = {}\n    for node in needed:\n        waiting[node] = len(deps.get(node, []))\n\n    # reverse edges: prerequisite -> nodes that need it\n    users = {node: [] for node in needed}\n    for node in needed:\n        for prereq in set(deps.get(node, [])):\n            users[prereq].append(node)\n\n    ready = deque(sorted(n for n in needed if waiting[n] == 0))\n    order = []\n    while ready:\n        node = ready.popleft()\n        order.append(node)\n        for user in users[node]:\n            waiting[user] -= 1\n            if waiting[user] == 0:\n                ready.append(user)\n\n    blocked = sorted(n for n in needed if n not in order)\n    return order, blocked\n",
+    "canonical": {
+      "goal": "Compute the order in which to build the targets and everything they depend on, reporting what cycles block.",
+      "inputs": {
+        "targets": "list of node names (strings), possibly with repeats.",
+        "deps": "dict mapping a node to the list of nodes it requires; nodes absent from deps require nothing."
+      },
+      "outputs": "A tuple (order, blocked): order lists buildable nodes, prerequisites first; blocked is the sorted list of needed nodes that can never be built.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "deciding which nodes are needed",
+          "act": "the needed nodes are the targets plus every node reachable from them through deps, transitively; other nodes in deps are ignored"
+        },
+        {
+          "id": "R2",
+          "cond": "a node lists the same prerequisite more than once",
+          "act": "it counts once"
+        },
+        {
+          "id": "R3",
+          "cond": "choosing the next node to build",
+          "act": "a needed node is ready when all its prerequisites are built; always build the lexicographically smallest ready node next, re-evaluating after each build"
+        },
+        {
+          "id": "R4",
+          "cond": "no needed node is ready but some are unbuilt",
+          "act": "those nodes are blocked (they are on, or depend on, a cycle, including a node requiring itself) and go into blocked in sorted order"
+        }
+      ],
+      "invariants": [
+        "Each needed node appears exactly once in order or in blocked."
+      ],
+      "edge_cases": [
+        "No targets returns ([], []).",
+        "A target that is also a prerequisite of another target is built only once."
+      ],
+      "complexity": "O((V + E) log V).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "build_order(['app'], {'app': ['lib', 'util'], 'lib': ['util']})",
+          "out": "(['util', 'lib', 'app'], [])"
+        },
+        {
+          "in": "build_order(['a'], {'a': ['b'], 'b': ['a']})",
+          "out": "([], ['a', 'b'])"
+        }
+      ]
+    },
+    "english_prose": "``build_order(targets, deps)`` below is meant to compute the order in which to build the targets and everything they depend on, reporting what cycles block, but it has bugs. Please send back a corrected, complete version. `targets` is a list of node names (strings), possibly with repeats. `deps` maps a node to the list of nodes it requires, and nodes absent from deps require nothing. Return a tuple (order, blocked): order lists buildable nodes, prerequisites first, and blocked is the sorted list of needed nodes that can never be built.\n\nThe needed nodes are the targets plus every node reachable from them through deps, transitively; other nodes in deps are ignored. If a node lists the same prerequisite more than once, it counts once. A needed node is ready when all its prerequisites are built. Always build the lexicographically smallest ready node next, re-evaluating after each build. When no needed node is ready but some are still unbuilt, those nodes are blocked, because they are on, or depend on, a cycle (including a node requiring itself), and they go into blocked in sorted order.\n\nEach needed node must appear exactly once in order or in blocked. No targets returns ([], []), and a target that is also a prerequisite of another target is built only once. Aim for O((V + E) log V).\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `build_order(['app'], {'app': ['lib', 'util'], 'lib': ['util']})` should give `(['util', 'lib', 'app'], [])`, and `build_order(['a'], {'a': ['b'], 'b': ['a']})` should give `([], ['a', 'b'])`.\n\nHere is the current code:\n\n```python\nfrom collections import deque\n\n\ndef build_order(targets, deps):\n    \"\"\"Return (order, blocked) for building targets and their prerequisites.\n\n    Nodes missing from deps have no prerequisites.\n    \"\"\"\n    needed = set()\n    for target in targets:\n        needed.add(target)\n        for prereq in deps.get(target, []):\n            needed.add(prereq)\n\n    # how many unbuilt prerequisites each node still waits for\n    waiting = {}\n    for node in needed:\n        waiting[node] = len(deps.get(node, []))\n\n    # reverse edges: prerequisite -> nodes that need it\n    users = {node: [] for node in needed}\n    for node in needed:\n        for prereq in set(deps.get(node, [])):\n            users[prereq].append(node)\n\n    ready = deque(sorted(n for n in needed if waiting[n] == 0))\n    order = []\n    while ready:\n        node = ready.popleft()\n        order.append(node)\n        for user in users[node]:\n            waiting[user] -= 1\n            if waiting[user] == 0:\n                ready.append(user)\n\n    blocked = sorted(n for n in needed if n not in order)\n    return order, blocked\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "import heapq\n\n\ndef build_order(targets, deps):\n    need, stack = set(), list(targets)\n    while stack:\n        n = stack.pop()\n        if n not in need:\n            need.add(n)\n            stack.extend(deps.get(n, ()))\n    pre = {n: set(deps.get(n, ())) for n in need}\n    users = {n: [] for n in need}\n    for n in need:\n        for p in pre[n]:\n            users[p].append(n)\n    left = {n: len(pre[n]) for n in need}\n    heap = [n for n in need if not left[n]]\n    heapq.heapify(heap)\n    order = []\n    while heap:\n        n = heapq.heappop(heap)\n        order.append(n)\n        for u in users[n]:\n            left[u] -= 1\n            if not left[u]:\n                heapq.heappush(heap, u)\n    return order, sorted(need - set(order))\n",
+    "test_code": "f = build_order\nassert f([], {}) == ([], [])\nassert f(['app'], {'app': ['lib', 'util'], 'lib': ['util']}) == (['util', 'lib', 'app'], [])\nassert f(['a'], {'a': ['b'], 'b': ['c'], 'c': ['d']}) == (['d', 'c', 'b', 'a'], [])\nassert f(['a'], {'a': ['b', 'b']}) == (['b', 'a'], [])\nassert f(['z', 'm'], {'z': ['b'], 'm': ['a', 'c'], 'c': []}) == (['a', 'b', 'c', 'm', 'z'], [])\nassert f(['a'], {'a': ['b'], 'b': ['a']}) == ([], ['a', 'b'])\nassert f(['x', 'y'], {'x': ['x'], 'y': []}) == (['y'], ['x']) and f(['z'], {'z': ['x'], 'x': ['x']}) == ([], ['x', 'z'])\nassert f(['a'], {'a': [], 'b': ['a']}) == (['a'], [])\nassert f(['d'], {'d': ['b', 'c'], 'b': ['a'], 'c': ['a']}) == (['a', 'b', 'c', 'd'], [])\nassert f(['a', 'b'], {'b': ['a']}) == (['a', 'b'], []) and f(['a', 'a'], {}) == (['a'], [])\nassert f(['t'], {'t': ['c1', 'ok'], 'c1': ['c2'], 'c2': ['c1'], 'ok': []}) == (['ok'], ['c1', 'c2', 't'])\nassert f(['b', 'z'], {'b': ['a']}) == (['a', 'b', 'z'], [])\nassert f(['n0'], {'n%d' % i: ['n%d' % (i + 1)] for i in range(3000)})[0][:2] == ['n3000', 'n2999']\n"
+  },
+  {
+    "id": "h_bugfix_03",
+    "category": "bugfix",
+    "title": "Time-weighted average of a step signal",
+    "fn_name": "twa",
+    "signature": "def twa(samples, start, end):",
+    "starter_code": "def twa(samples, start, end):\n    \"\"\"Time-weighted average of a step signal over [start, end).\n\n    Each value holds until the next sample; the last one holds forever.\n    \"\"\"\n    if start >= end:\n        return None\n\n    # one value per timestamp\n    values = {}\n    for t, v in samples:\n        if t not in values:\n            values[t] = v\n\n    # only the samples inside the window matter\n    times = sorted(t for t in values if start <= t < end)\n    if not times:\n        return None\n\n    weighted = 0\n    duration = 0\n    for i in range(len(times) - 1):\n        t = times[i]\n        span = times[i + 1] - t\n        weighted += values[t] * span\n        duration += span\n\n    # the final sample runs to the end of the window\n    last = times[-1]\n    if len(times) == 1:\n        weighted += values[last] * (end - last)\n        duration += end - last\n\n    if duration == 0:\n        return None\n    return round(weighted / duration, 6)\n",
+    "canonical": {
+      "goal": "Compute the time-weighted average of a piecewise-constant signal over a window.",
+      "inputs": {
+        "samples": "list of (t, value) integer pairs in any order.",
+        "start": "integer.",
+        "end": "integer."
+      },
+      "outputs": "A float rounded with round(x, 6), or None.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "several samples share a timestamp",
+          "act": "the one appearing last in the list wins"
+        },
+        {
+          "id": "R2",
+          "cond": "defining the signal",
+          "act": "after sorting by time, each sample's value holds from its t up to the next sample's t (exclusive); the last sample's value holds forever; before the first sample the signal is undefined"
+        },
+        {
+          "id": "R3",
+          "cond": "averaging over the window [start, end)",
+          "act": "weight each value by the length of its overlap with the window, including a value that began before start; undefined time is excluded from both the weighted sum and the total duration"
+        },
+        {
+          "id": "R4",
+          "cond": "the defined duration inside the window is 0",
+          "act": "return None"
+        }
+      ],
+      "invariants": [
+        "The result lies between the minimum and maximum of the contributing values."
+      ],
+      "edge_cases": [
+        "start >= end returns None.",
+        "Empty samples returns None.",
+        "A sample at exactly end contributes nothing."
+      ],
+      "complexity": "O(n log n).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "twa([(0, 10), (5, 20)], 0, 10)",
+          "out": "15.0"
+        },
+        {
+          "in": "twa([(0, 10), (8, 20)], 5, 10)",
+          "out": "14.0"
+        }
+      ]
+    },
+    "english_prose": "``twa(samples, start, end)`` computes the time-weighted average of a piecewise-constant signal over a window, and the version below has several bugs. Please return a corrected, complete version. `samples` is a list of (t, value) integer pairs in any order, and `start` and `end` are integers. Return a float rounded with round(x, 6), or None.\n\nIf several samples share a timestamp, the one appearing last in the list wins. After sorting by time, each sample's value holds from its t up to the next sample's t (exclusive), and the last sample's value holds forever; before the first sample the signal is undefined. Over the window [start, end), weight each value by the length of its overlap with the window, including a value that began before start. Undefined time is excluded from both the weighted sum and the total duration. If the defined duration inside the window is 0, return None.\n\nThe result lies between the minimum and maximum of the contributing values. start >= end returns None, as do empty samples, and a sample at exactly end contributes nothing. It should run in O(n log n).\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `twa([(0, 10), (5, 20)], 0, 10)` should give `15.0`, and `twa([(0, 10), (8, 20)], 5, 10)` should give `14.0`.\n\nHere is the current code:\n\n```python\ndef twa(samples, start, end):\n    \"\"\"Time-weighted average of a step signal over [start, end).\n\n    Each value holds until the next sample; the last one holds forever.\n    \"\"\"\n    if start >= end:\n        return None\n\n    # one value per timestamp\n    values = {}\n    for t, v in samples:\n        if t not in values:\n            values[t] = v\n\n    # only the samples inside the window matter\n    times = sorted(t for t in values if start <= t < end)\n    if not times:\n        return None\n\n    weighted = 0\n    duration = 0\n    for i in range(len(times) - 1):\n        t = times[i]\n        span = times[i + 1] - t\n        weighted += values[t] * span\n        duration += span\n\n    # the final sample runs to the end of the window\n    last = times[-1]\n    if len(times) == 1:\n        weighted += values[last] * (end - last)\n        duration += end - last\n\n    if duration == 0:\n        return None\n    return round(weighted / duration, 6)\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "def twa(samples, start, end):\n    last = {}\n    for t, v in samples:\n        last[t] = v\n    ts = sorted(last)\n    total = dur = 0\n    for i, t in enumerate(ts):\n        a = max(t, start)\n        b = end if i + 1 == len(ts) else min(ts[i + 1], end)\n        if b > a:\n            total += last[t] * (b - a)\n            dur += b - a\n    return round(total / dur, 6) if dur else None\n",
+    "test_code": "f = twa\nassert f([], 0, 10) is None\nassert f([(0, 10)], 0, 10) == 10.0\nassert f([(0, 10), (5, 20)], 0, 10) == 15.0\nassert f([(0, 10), (8, 20)], 5, 10) == 14.0\nassert f([(5, 4)], 0, 10) == 4.0\nassert f([(0, 1), (0, 3)], 0, 2) == 3.0\nassert f([(5, 20), (0, 10)], 0, 10) == 15.0\nassert f([(0, 1)], 5, 5) is None and f([(0, 1)], 6, 5) is None\nassert f([(10, 1)], 0, 10) is None\nassert f([(0, 1), (1, 2), (3, 0)], 0, 3) == 1.666667\nassert f([(0, -2), (4, 100)], 0, 4) == -2.0\nassert f([(2, 5), (0, 1), (2, 7)], 1, 4) == 5.0\nassert f([(i, i % 3) for i in range(100000)], 0, 100000) == 0.99999\n"
+  },
+  {
+    "id": "h_refactor_01",
+    "category": "refactor",
+    "title": "Cart pricing: flat sum to coupons and tax",
+    "fn_name": "price_cart",
+    "signature": "def price_cart(items, coupons=(), tax_rates=None):",
+    "starter_code": "def line_total(item):\n    \"\"\"Price of one cart line in cents.\"\"\"\n    return item['price'] * item['qty']\n\n\ndef describe(item):\n    return '%s x%d' % (item['sku'], item['qty'])\n\n\ndef price_cart(items):\n    \"\"\"Version 1: the cart total is the plain sum of its lines.\n\n    Coupons and tax are not supported yet. The result is an int\n    number of cents.\n    \"\"\"\n    total = 0\n    seen = []\n    for item in items:\n        if item['qty'] < 0:\n            raise ValueError('negative quantity: ' + describe(item))\n        total += line_total(item)\n        seen.append(describe(item))\n    return total\n\n\ndef cart_summary(items):\n    \"\"\"Human readable summary used by the receipt printer.\"\"\"\n    parts = []\n    for item in items:\n        parts.append(describe(item))\n    return ', '.join(parts) + ' = ' + str(price_cart(items))\n\n\ndef cheapest_line(items):\n    best = None\n    for item in items:\n        if best is None or line_total(item) < line_total(best):\n            best = item\n    return best\n",
+    "canonical": {
+      "goal": "Price a shopping cart in integer cents with line coupons, per-category tax and fixed vouchers.",
+      "inputs": {
+        "items": "list of dicts with keys sku, price (int cents >= 0), qty (int >= 0) and category.",
+        "coupons": "list of dicts: {'type': 'bogo', 'sku': s}, {'type': 'pct', 'pct': int 0..100, 'category': c or None} or {'type': 'fixed', 'cents': int >= 0, 'min_total': int}.",
+        "tax_rates": "dict mapping category to a rate in basis points (int >= 0), or None for no rates."
+      },
+      "outputs": "A dict with integer values {'subtotal', 'discount', 'tax', 'fixed', 'total'}.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "an item has qty 0",
+          "act": "ignore it completely"
+        },
+        {
+          "id": "R2",
+          "cond": "computing a line",
+          "act": "its amount is price * qty and subtotal is the sum of all line amounts"
+        },
+        {
+          "id": "R3",
+          "cond": "a 'bogo' coupon names the line's sku",
+          "act": "the line's discount starts at (qty // 2) * price; several bogo coupons for the same sku apply only once"
+        },
+        {
+          "id": "R4",
+          "cond": "'pct' coupons match the line (their category is None or equals the line's category)",
+          "act": "only the single largest matching pct applies, to the amount left after the bogo discount, as (left * pct) // 100, added to the line's discount; discount is the sum of all line discounts and net = subtotal - discount"
+        },
+        {
+          "id": "R5",
+          "cond": "computing tax",
+          "act": "sum the post-discount line amounts per category and charge each category (sum * rate + 5000) // 10000, using rate 0 for categories missing from tax_rates; tax is the sum over categories"
+        },
+        {
+          "id": "R6",
+          "cond": "'fixed' coupons",
+          "act": "every fixed coupon whose min_total <= net is eligible; they stack, applied after tax, and fixed is their sum capped at net + tax; total = net + tax - fixed"
+        }
+      ],
+      "invariants": [
+        "total >= 0.",
+        "All arithmetic is in integers."
+      ],
+      "edge_cases": [
+        "An empty cart returns all zeros.",
+        "tax_rates None means every rate is 0."
+      ],
+      "complexity": "O(items * coupons).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "price_cart([{'sku': 'a', 'price': 100, 'qty': 3, 'category': 'g'}], [{'type': 'bogo', 'sku': 'a'}])",
+          "out": "{'subtotal': 300, 'discount': 100, 'tax': 0, 'fixed': 0, 'total': 200}"
+        }
+      ]
+    },
+    "english_prose": "Below is version 1 of our cart pricing, which just adds up the lines. Please evolve it into version 2, `price_cart(items, coupons=(), tax_rates=None)`, which prices a shopping cart in integer cents with line coupons, per-category tax and fixed vouchers; where this description differs from version 1, this description wins. `items` is a list of dicts with keys sku, price (int cents >= 0), qty (int >= 0) and category. `coupons` is a list of dicts of three kinds: {'type': 'bogo', 'sku': s}, {'type': 'pct', 'pct': int 0..100, 'category': c or None} and {'type': 'fixed', 'cents': int >= 0, 'min_total': int}. `tax_rates` maps a category to a rate in basis points (int >= 0), or is None for no rates, meaning every rate is 0. Return a dict with integer values {'subtotal', 'discount', 'tax', 'fixed', 'total'}.\n\nIgnore an item with qty 0 completely. A line's amount is price * qty, and subtotal is the sum of all line amounts. If a 'bogo' coupon names the line's sku, the line's discount starts at (qty // 2) * price, and several bogo coupons for the same sku apply only once. 'pct' coupons match a line when their category is None or equals the line's category. Only the single largest matching pct applies, to the amount left after the bogo discount, as (left * pct) // 100, which is added to the line's discount. discount is the sum of all line discounts, and net = subtotal - discount.\n\nFor tax, sum the post-discount line amounts per category and charge each category (sum * rate + 5000) // 10000, using rate 0 for categories missing from tax_rates; tax is the sum over categories. Every 'fixed' coupon whose min_total <= net is eligible. They stack and are applied after tax, and fixed is their sum capped at net + tax. Finally total = net + tax - fixed, so total >= 0. All arithmetic is in integers, and an empty cart returns all zeros. O(items * coupons) is fine.\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `price_cart([{'sku': 'a', 'price': 100, 'qty': 3, 'category': 'g'}], [{'type': 'bogo', 'sku': 'a'}])` should give `{'subtotal': 300, 'discount': 100, 'tax': 0, 'fixed': 0, 'total': 200}`.\n\nHere is the current code:\n\n```python\ndef line_total(item):\n    \"\"\"Price of one cart line in cents.\"\"\"\n    return item['price'] * item['qty']\n\n\ndef describe(item):\n    return '%s x%d' % (item['sku'], item['qty'])\n\n\ndef price_cart(items):\n    \"\"\"Version 1: the cart total is the plain sum of its lines.\n\n    Coupons and tax are not supported yet. The result is an int\n    number of cents.\n    \"\"\"\n    total = 0\n    seen = []\n    for item in items:\n        if item['qty'] < 0:\n            raise ValueError('negative quantity: ' + describe(item))\n        total += line_total(item)\n        seen.append(describe(item))\n    return total\n\n\ndef cart_summary(items):\n    \"\"\"Human readable summary used by the receipt printer.\"\"\"\n    parts = []\n    for item in items:\n        parts.append(describe(item))\n    return ', '.join(parts) + ' = ' + str(price_cart(items))\n\n\ndef cheapest_line(items):\n    best = None\n    for item in items:\n        if best is None or line_total(item) < line_total(best):\n            best = item\n    return best\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "def price_cart(items, coupons=(), tax_rates=None):\n    rates = tax_rates or {}\n    bogo = {c['sku'] for c in coupons if c['type'] == 'bogo'}\n    subtotal = discount = 0\n    per_cat = {}\n    for it in items:\n        if it['qty'] == 0:\n            continue\n        amount = it['price'] * it['qty']\n        d = (it['qty'] // 2) * it['price'] if it['sku'] in bogo else 0\n        pct = max((c['pct'] for c in coupons if c['type'] == 'pct' and c['category'] in (None, it['category'])), default=0)\n        d += (amount - d) * pct // 100\n        subtotal += amount\n        discount += d\n        per_cat[it['category']] = per_cat.get(it['category'], 0) + amount - d\n    net = subtotal - discount\n    tax = sum((a * rates.get(c, 0) + 5000) // 10000 for c, a in per_cat.items())\n    fixed = min(net + tax, sum(c['cents'] for c in coupons if c['type'] == 'fixed' and c['min_total'] <= net))\n    return {'subtotal': subtotal, 'discount': discount, 'tax': tax, 'fixed': fixed, 'total': net + tax - fixed}\n",
+    "test_code": "f = price_cart\ndef I(sku, price, qty, cat='g'):\n    return {'sku': sku, 'price': price, 'qty': qty, 'category': cat}\ndef T(r):\n    return (r['subtotal'], r['discount'], r['tax'], r['fixed'], r['total'])\nB = {'type': 'bogo', 'sku': 'a'}\ndef P(p, c=None):\n    return {'type': 'pct', 'pct': p, 'category': c}\ndef X(cents, m):\n    return {'type': 'fixed', 'cents': cents, 'min_total': m}\nassert f([]) == {'subtotal': 0, 'discount': 0, 'tax': 0, 'fixed': 0, 'total': 0}\nassert T(f([I('a', 100, 3)])) == (300, 0, 0, 0, 300)\nassert T(f([I('a', 100, 3)], [B])) == (300, 100, 0, 0, 200) and T(f([I('a', 100, 3)], [B, B])) == (300, 100, 0, 0, 200)\nassert T(f([I('a', 1000, 1, 'food')], [P(10), P(25, 'food'), P(50, 'toys')])) == (1000, 250, 0, 0, 750)\nassert T(f([I('a', 333, 3)], [B, P(10)])) == (999, 399, 0, 0, 600)\nassert f([I('a', 130, 1, 'x'), I('b', 130, 1, 'x')], [], {'x': 250})['tax'] == 7\nassert f([I('a', 500, 1, 'y')], [], {'x': 9999})['tax'] == 0\nassert T(f([I('a', 1000, 1)], [P(20), X(100, 900), X(50, 800)])) == (1000, 200, 0, 50, 750)\nassert T(f([I('a', 100, 1)], [X(500, 0)], {'g': 1000})) == (100, 0, 10, 110, 0)\nassert T(f([I('a', 100, 1)], [X(10, 0), X(20, 100)])) == (100, 0, 0, 30, 70)\nassert T(f([I('a', 100, 0)], [X(10, 0)])) == (0, 0, 0, 0, 0)\nassert T(f([I('a', 200, 2, 'food'), I('b', 999, 1, 'toys')], [B, P(10), X(100, 1000)], {'food': 0, 'toys': 2000})) == (1399, 319, 180, 100, 1160)\n"
+  },
+  {
+    "id": "h_refactor_02",
+    "category": "refactor",
+    "title": "Log digest: level counts to structured entries",
+    "fn_name": "parse_log",
+    "signature": "def parse_log(lines, min_level='INFO'):",
+    "starter_code": "LEVELS = ('DEBUG', 'INFO', 'WARN', 'ERROR')\n\n\ndef split_line(line):\n    \"\"\"Return (level, message) for 'LEVEL message', or None.\"\"\"\n    parts = line.split(' ', 1)\n    if not parts or parts[0] not in LEVELS:\n        return None\n    message = parts[1] if len(parts) > 1 else ''\n    return parts[0], message\n\n\ndef parse_log(lines, min_level='INFO'):\n    \"\"\"Version 1: count lines per level and remember the last message.\n\n    Lines look like 'LEVEL message'. Lines below min_level are\n    skipped; anything unparsable is counted as malformed.\n    \"\"\"\n    threshold = LEVELS.index(min_level)\n    counts = {}\n    last_message = {}\n    malformed = 0\n    for line in lines:\n        parsed = split_line(line)\n        if parsed is None:\n            malformed += 1\n            continue\n        level, message = parsed\n        if LEVELS.index(level) < threshold:\n            continue\n        counts[level] = counts.get(level, 0) + 1\n        last_message[level] = message\n    summary = []\n    for level in LEVELS:\n        if level in counts:\n            summary.append({'level': level,\n                            'count': counts[level],\n                            'last_message': last_message[level]})\n    return summary, malformed\n",
+    "canonical": {
+      "goal": "Turn raw log lines into merged structured entries with continuation lines and repeat markers.",
+      "inputs": {
+        "lines": "list of strings without newline characters.",
+        "min_level": "one of 'DEBUG', 'INFO', 'WARN', 'ERROR' (in increasing order)."
+      },
+      "outputs": "A tuple (entries, malformed): entries is a list of dicts {'first', 'last', 'level', 'message', 'count'}; malformed is an int.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "a line starts with a space or tab",
+          "act": "it is a continuation: append '\\n' plus the line with leading spaces and tabs removed to the message of the current entry; if there is no current entry, ignore it"
+        },
+        {
+          "id": "R2",
+          "cond": "a non-continuation line does not fully match 'YYYY-MM-DD HH:MM:SS LEVEL message' (digits in the date and time, single spaces as separators, LEVEL one of the four levels, message any rest, possibly empty)",
+          "act": "malformed += 1; the current entry is unchanged"
+        },
+        {
+          "id": "R3",
+          "cond": "a valid line's message fully matches 'last message repeated N times' with N decimal digits",
+          "act": "add N to the count of the most recently kept entry, if any, whatever this line's level; it creates no entry, does not change 'last', and there is no current entry afterwards"
+        },
+        {
+          "id": "R4",
+          "cond": "a valid line's level is below min_level",
+          "act": "drop it; there is no current entry afterwards, so its continuations are dropped too"
+        },
+        {
+          "id": "R5",
+          "cond": "any other valid line",
+          "act": "it becomes the current entry and is kept: first = last = its timestamp, count = 1"
+        },
+        {
+          "id": "R6",
+          "cond": "after all lines are read",
+          "act": "merge each run of consecutive kept entries with the same level and the same final message into one entry: counts are added, first comes from the first entry and last from the last entry of the run"
+        }
+      ],
+      "invariants": [
+        "entries keep the order of their first lines."
+      ],
+      "edge_cases": [
+        "No lines returns ([], 0).",
+        "Timestamps are not validated beyond the digit pattern."
+      ],
+      "complexity": "Linear in total input size.",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "parse_log(['2026-01-01 00:00:01 ERROR boom', '  at x'])",
+          "out": "([{'first': '2026-01-01 00:00:01', 'last': '2026-01-01 00:00:01', 'level': 'ERROR', 'message': 'boom\\nat x', 'count': 1}], 0)"
+        }
+      ]
+    },
+    "english_prose": "The log tool below is version 1: it only counts lines per level. We need version 2, `parse_log(lines, min_level='INFO')`, which turns raw log lines into merged structured entries with continuation lines and repeat markers, and this description replaces version 1's behaviour wherever they differ. `lines` is a list of strings without newline characters, and `min_level` is one of 'DEBUG', 'INFO', 'WARN', 'ERROR', in increasing order. Return a tuple (entries, malformed): entries is a list of dicts {'first', 'last', 'level', 'message', 'count'} and malformed is an int.\n\nA line that starts with a space or tab is a continuation. Append '\\n' plus the line with leading spaces and tabs removed to the message of the current entry, and if there is no current entry, ignore it. Any other line must fully match 'YYYY-MM-DD HH:MM:SS LEVEL message', with digits in the date and time, single spaces as separators, LEVEL one of the four levels, and message any rest, possibly empty. Timestamps are not validated beyond the digit pattern. A line that doesn't match increments malformed by 1 and leaves the current entry unchanged.\n\nIf a valid line's message fully matches 'last message repeated N times', with N decimal digits, add N to the count of the most recently kept entry, if any, whatever this line's level. It creates no entry and does not change 'last', and there is no current entry afterwards. A valid line whose level is below min_level is dropped; there is no current entry afterwards either, so its continuations are dropped too. Any other valid line becomes the current entry and is kept with first = last = its timestamp and count = 1.\n\nAfter all lines are read, merge each run of consecutive kept entries with the same level and the same final message into one entry. Counts are added, first comes from the first entry of the run and last from its last entry. entries keep the order of their first lines. No lines returns ([], 0). It should be linear in the total input size.\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `parse_log(['2026-01-01 00:00:01 ERROR boom', '  at x'])` should give `([{'first': '2026-01-01 00:00:01', 'last': '2026-01-01 00:00:01', 'level': 'ERROR', 'message': 'boom\\nat x', 'count': 1}], 0)`.\n\nHere is the current code:\n\n```python\nLEVELS = ('DEBUG', 'INFO', 'WARN', 'ERROR')\n\n\ndef split_line(line):\n    \"\"\"Return (level, message) for 'LEVEL message', or None.\"\"\"\n    parts = line.split(' ', 1)\n    if not parts or parts[0] not in LEVELS:\n        return None\n    message = parts[1] if len(parts) > 1 else ''\n    return parts[0], message\n\n\ndef parse_log(lines, min_level='INFO'):\n    \"\"\"Version 1: count lines per level and remember the last message.\n\n    Lines look like 'LEVEL message'. Lines below min_level are\n    skipped; anything unparsable is counted as malformed.\n    \"\"\"\n    threshold = LEVELS.index(min_level)\n    counts = {}\n    last_message = {}\n    malformed = 0\n    for line in lines:\n        parsed = split_line(line)\n        if parsed is None:\n            malformed += 1\n            continue\n        level, message = parsed\n        if LEVELS.index(level) < threshold:\n            continue\n        counts[level] = counts.get(level, 0) + 1\n        last_message[level] = message\n    summary = []\n    for level in LEVELS:\n        if level in counts:\n            summary.append({'level': level,\n                            'count': counts[level],\n                            'last_message': last_message[level]})\n    return summary, malformed\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "import re\n\n_LV = {'DEBUG': 0, 'INFO': 1, 'WARN': 2, 'ERROR': 3}\n_HDR = re.compile(r'([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (DEBUG|INFO|WARN|ERROR) (.*)', re.S)\n_REP = re.compile(r'last message repeated ([0-9]+) times')\n\n\ndef parse_log(lines, min_level='INFO'):\n    kept, bad, cur = [], 0, None\n    for ln in lines:\n        if ln[:1] in (' ', '\\t'):\n            if cur is not None:\n                cur['message'] += '\\n' + ln.lstrip(' \\t')\n            continue\n        m = _HDR.fullmatch(ln)\n        if not m:\n            bad += 1\n            continue\n        r = _REP.fullmatch(m[3])\n        if r:\n            if kept:\n                kept[-1]['count'] += int(r[1])\n            cur = None\n        elif _LV[m[2]] < _LV[min_level]:\n            cur = None\n        else:\n            cur = {'first': m[1], 'last': m[1], 'level': m[2], 'message': m[3], 'count': 1}\n            kept.append(cur)\n    out = []\n    for e in kept:\n        if out and (out[-1]['level'], out[-1]['message']) == (e['level'], e['message']):\n            out[-1]['count'] += e['count']\n            out[-1]['last'] = e['last']\n        else:\n            out.append(e)\n    return out, bad\n",
+    "test_code": "def H(s, lvl, msg):\n    return '2026-01-01 00:00:%02d %s %s' % (s, lvl, msg)\ndef g(lines, lvl='INFO'):\n    es, bad = parse_log(lines, lvl)\n    return [(e['level'], e['message'], e['count'], int(e['first'][-2:]), int(e['last'][-2:])) for e in es], bad\nassert parse_log([]) == ([], 0)\nassert parse_log([H(1, 'INFO', 'up'), H(2, 'DEBUG', 'x')]) == ([{'first': '2026-01-01 00:00:01', 'last': '2026-01-01 00:00:01', 'level': 'INFO', 'message': 'up', 'count': 1}], 0)\nassert g([H(1, 'INFO', 'up'), H(2, 'DEBUG', 'x')], 'DEBUG') == ([('INFO', 'up', 1, 1, 1), ('DEBUG', 'x', 1, 2, 2)], 0)\nassert g([H(1, 'ERROR', 'boom'), '  at x', '\\tat y']) == ([('ERROR', 'boom\\nat x\\nat y', 1, 1, 1)], 0)\nassert g([H(1, 'INFO', 'a'), H(2, 'DEBUG', 'd'), '  more']) == ([('INFO', 'a', 1, 1, 1)], 0)\nassert g(['garbage', H(1, 'FATAL', 'x'), '2026-01-01 00:00:01  INFO two', '2026-1-01 00:00:01 INFO x']) == ([], 4)\nassert g([H(1, 'INFO', 'a'), 'junk', ' cont', H(2, 'WARN', '')]) == ([('INFO', 'a\\ncont', 1, 1, 1), ('WARN', '', 1, 2, 2)], 1)\nassert g([' orphan', H(1, 'INFO', 'a')]) == ([('INFO', 'a', 1, 1, 1)], 0)\nassert g([H(1, 'INFO', 'a'), H(2, 'INFO', 'last message repeated 4 times')]) == ([('INFO', 'a', 5, 1, 1)], 0)\nassert g([H(1, 'INFO', 'last message repeated 4 times'), H(2, 'INFO', 'last message repeated x times')]) == ([('INFO', 'last message repeated x times', 1, 2, 2)], 0)\nassert g([H(1, 'WARN', 'w'), H(2, 'WARN', 'w'), H(3, 'WARN', 'v'), H(4, 'WARN', 'w')]) == ([('WARN', 'w', 2, 1, 2), ('WARN', 'v', 1, 3, 3), ('WARN', 'w', 1, 4, 4)], 0)\nassert g([H(1, 'INFO', 'a'), H(2, 'DEBUG', 'z'), H(3, 'INFO', 'a')]) == ([('INFO', 'a', 2, 1, 3)], 0)\nassert g([H(1, 'INFO', 'a'), ' x', H(2, 'INFO', 'a'), H(3, 'INFO', 'a')]) == ([('INFO', 'a\\nx', 1, 1, 1), ('INFO', 'a', 2, 2, 3)], 0)\nassert g([H(1, 'ERROR', 'e'), H(2, 'ERROR', 'e'), H(3, 'DEBUG', 'last message repeated 2 times'), '  tail'], 'WARN') == ([('ERROR', 'e', 4, 1, 2)], 0)\n"
+  },
+  {
+    "id": "h_refactor_03",
+    "category": "refactor",
+    "title": "Markdown TOC: naive headings to anchored outline",
+    "fn_name": "make_toc",
+    "signature": "def make_toc(md, max_depth=3):",
+    "starter_code": "def heading_level(line):\n    \"\"\"Number of leading '#' characters.\"\"\"\n    level = 0\n    for ch in line:\n        if ch == '#':\n            level += 1\n        else:\n            break\n    return level\n\n\ndef heading_title(line):\n    return line.lstrip('#').strip()\n\n\ndef make_toc(md, max_depth=3):\n    \"\"\"Version 1: one bullet per line starting with '#'.\n\n    Titles are listed as plain text, indented by two spaces per level\n    below 1. Code fences and underlined headings are not understood.\n    \"\"\"\n    toc = []\n    for line in md.split('\\n'):\n        if not line.startswith('#'):\n            continue\n        level = heading_level(line)\n        if level > max_depth:\n            continue\n        title = heading_title(line)\n        if not title:\n            continue\n        indent = '  ' * (level - 1)\n        toc.append(indent + '- ' + title)\n    return toc\n\n\ndef count_headings(md):\n    \"\"\"Used by the docs linter.\"\"\"\n    total = 0\n    for line in md.split('\\n'):\n        if line.startswith('#'):\n            total += 1\n    return total\n",
+    "canonical": {
+      "goal": "Build a linked table of contents from Markdown text.",
+      "inputs": {
+        "md": "Markdown text using '\\n' line breaks.",
+        "max_depth": "integer >= 1, the deepest heading level to list."
+      },
+      "outputs": "A list of strings, one per listed heading: '  ' * (level - base) + '- [title](#slug)', where base is the smallest level among listed headings.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "a line starts with '```' (outside or inside a fence)",
+          "act": "it toggles a code fence; the fence lines and everything inside a fence are never headings"
+        },
+        {
+          "id": "R2",
+          "cond": "a line is 1 to 6 '#' characters, then one or more spaces, then text",
+          "act": "it is an ATX heading of that level; the title is the text with any trailing run of '#' characters that is preceded by a space removed, then stripped of surrounding spaces; if the title is empty the line is not a heading"
+        },
+        {
+          "id": "R3",
+          "cond": "a non-blank line that is not a heading or fence is directly followed by a line made only of 3 or more '=' or only of 3 or more '-'",
+          "act": "it is a setext heading of level 1 for '=' or level 2 for '-', with the stripped line as title; the underline line is consumed"
+        },
+        {
+          "id": "R4",
+          "cond": "computing a heading's slug",
+          "act": "lowercase the title, delete every character that is not a-z, 0-9, space or '-', then replace each space with '-'; if this base slug was produced k >= 1 times before, append '-k'"
+        },
+        {
+          "id": "R5",
+          "cond": "a heading's level is greater than max_depth",
+          "act": "leave it out of the output, but it still takes part in slug counting"
+        }
+      ],
+      "invariants": [
+        "Output order is document order."
+      ],
+      "edge_cases": [
+        "Empty md returns [].",
+        "A '#' not followed by a space, or 7 or more '#', is not a heading."
+      ],
+      "complexity": "Linear in len(md).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument"
+      ],
+      "examples": [
+        {
+          "in": "make_toc('# Intro\\n## Setup Guide\\ntext')",
+          "out": "['- [Intro](#intro)', '  - [Setup Guide](#setup-guide)']"
+        }
+      ]
+    },
+    "english_prose": "Version 1 of our TOC builder, below, just lists lines that start with '#'. Please evolve it into version 2, `make_toc(md, max_depth=3)`, which builds a linked table of contents from Markdown text; where they differ, follow this description rather than version 1. `md` is Markdown text using '\\n' line breaks, and `max_depth` is an integer >= 1, the deepest heading level to list. Return a list of strings in document order, one per listed heading, each shaped '  ' * (level - base) + '- [title](#slug)', where base is the smallest level among listed headings.\n\nA line that starts with '```' toggles a code fence, whether it is outside or inside a fence, and the fence lines and everything inside a fence are never headings. A line made of 1 to 6 '#' characters, then one or more spaces, then text is an ATX heading of that level. Its title is the text with any trailing run of '#' characters that is preceded by a space removed, then stripped of surrounding spaces, and if the title is empty the line is not a heading. A '#' not followed by a space, or 7 or more '#', is not a heading either. A non-blank line that is not a heading or fence and is directly followed by a line made only of 3 or more '=' or only of 3 or more '-' is a setext heading: level 1 for '=' or level 2 for '-', with the stripped line as title. The underline line is consumed.\n\nTo compute a heading's slug, lowercase the title, delete every character that is not a-z, 0-9, space or '-', then replace each space with '-'. If this base slug was produced k >= 1 times before, append '-k'. A heading whose level is greater than max_depth is left out of the output, but it still takes part in slug counting. Empty md returns []. It should be linear in len(md).\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. For example, `make_toc('# Intro\\n## Setup Guide\\ntext')` should give `['- [Intro](#intro)', '  - [Setup Guide](#setup-guide)']`.\n\nHere is the current code:\n\n```python\ndef heading_level(line):\n    \"\"\"Number of leading '#' characters.\"\"\"\n    level = 0\n    for ch in line:\n        if ch == '#':\n            level += 1\n        else:\n            break\n    return level\n\n\ndef heading_title(line):\n    return line.lstrip('#').strip()\n\n\ndef make_toc(md, max_depth=3):\n    \"\"\"Version 1: one bullet per line starting with '#'.\n\n    Titles are listed as plain text, indented by two spaces per level\n    below 1. Code fences and underlined headings are not understood.\n    \"\"\"\n    toc = []\n    for line in md.split('\\n'):\n        if not line.startswith('#'):\n            continue\n        level = heading_level(line)\n        if level > max_depth:\n            continue\n        title = heading_title(line)\n        if not title:\n            continue\n        indent = '  ' * (level - 1)\n        toc.append(indent + '- ' + title)\n    return toc\n\n\ndef count_headings(md):\n    \"\"\"Used by the docs linter.\"\"\"\n    total = 0\n    for line in md.split('\\n'):\n        if line.startswith('#'):\n            total += 1\n    return total\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "import re\n\n\ndef make_toc(md, max_depth=3):\n    lines = md.split('\\n')\n    heads, fence, skip = [], False, False\n    for i, ln in enumerate(lines):\n        if skip:\n            skip = False\n            continue\n        if ln.startswith('```'):\n            fence = not fence\n            continue\n        if fence:\n            continue\n        m = re.fullmatch(r'(#{1,6}) +(.*)', ln)\n        if m:\n            title = re.sub(r'(?:^| )#+$', '', m[2].rstrip(' ')).strip(' ')\n            if title:\n                heads.append((len(m[1]), title))\n            continue\n        if ln.strip() and i + 1 < len(lines) and re.fullmatch(r'={3,}|-{3,}', lines[i + 1]):\n            heads.append((1 if lines[i + 1][0] == '=' else 2, ln.strip()))\n            skip = True\n    seen, out = {}, []\n    for level, title in heads:\n        base = re.sub(r'[^a-z0-9 -]', '', title.lower()).replace(' ', '-')\n        k = seen.get(base, 0)\n        seen[base] = k + 1\n        out.append((level, title, base if k == 0 else '%s-%d' % (base, k)))\n    out = [h for h in out if h[0] <= max_depth]\n    top = min((h[0] for h in out), default=0)\n    return ['  ' * (lv - top) + '- [%s](#%s)' % (t, s) for lv, t, s in out]\n",
+    "test_code": "f = make_toc\nassert f('') == []\nassert f('# Intro\\n## Setup Guide\\ntext') == ['- [Intro](#intro)', '  - [Setup Guide](#setup-guide)']\nassert f('## A\\n### B') == ['- [A](#a)', '  - [B](#b)']\nassert f('# A\\n## B\\n### C\\n#### D') == ['- [A](#a)', '  - [B](#b)', '    - [C](#c)'] and f('# A\\n## B', 1) == ['- [A](#a)']\nassert f('#### X\\n# X\\n# X') == ['- [X](#x-1)', '- [X](#x-2)']\nassert f(\"# What's New? (v2.0)\") == [\"- [What's New? (v2.0)](#whats-new-v20)\"]\nassert f('```\\n# not\\n```\\n# yes') == ['- [yes](#yes)']\nassert f('## Title ##') == ['- [Title](#title)'] and f('# C#') == ['- [C#](#c)']\nassert f('#NoSpace\\n####### seven\\n# \\n# ##') == []\nassert f('Top\\n===\\nSub\\n---\\nx\\n--') == ['- [Top](#top)', '  - [Sub](#sub)']\nassert f('\\n---') == [] and f('# A\\n---') == ['- [A](#a)']\nassert f('#   Hello   World  ') == ['- [Hello   World](#hello---world)']\nassert f('# a\\n```py\\n# b') == ['- [a](#a)'] and f('    ```\\n# c') == ['- [c](#c)']\n"
+  },
+  {
+    "id": "h_agent_01",
+    "category": "agent",
+    "title": "Thermostat controller with sensor failover",
+    "fn_name": "control",
+    "signature": "def control(plant, ticks, target, band, min_dwell):",
+    "starter_code": "class Plant:\n    \"\"\"readings maps a sensor name to its reading per tick; a missing tick reads None.\"\"\"\n\n    def __init__(self, readings):\n        self._readings = {k: list(v) for k, v in readings.items()}\n        self._now = 0\n        self.trace = []\n\n    def read(self, sensor):\n        self.trace.append(('read', sensor))\n        values = self._readings.get(sensor, [])\n        return values[self._now] if self._now < len(values) else None\n\n    def set(self, mode):\n        self.trace.append(('set', mode))\n\n    def tick(self):\n        self.trace.append(('tick',))\n        self._now += 1\n\n\ndef control(plant, ticks, target, band, min_dwell):\n    raise NotImplementedError\n",
+    "canonical": {
+      "goal": "Drive a heating/cooling plant tick by tick with hysteresis, a minimum dwell time and sensor failover.",
+      "inputs": {
+        "plant": "a Plant; plant.read(sensor) returns a temperature or None for sensor 'A' or 'B', plant.set(mode) sets 'heat', 'cool' or 'off', plant.tick() advances one tick.",
+        "ticks": "integer >= 0.",
+        "target": "number.",
+        "band": "number >= 0.",
+        "min_dwell": "integer >= 0."
+      },
+      "outputs": "A list with the mode in effect at the end of each tick (after any change in that tick).",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "starting",
+          "act": "mode is 'off' and no change has happened yet"
+        },
+        {
+          "id": "R2",
+          "cond": "each tick i",
+          "act": "read 'A'; only if it returns None, read 'B'; decide; call plant.set only if the mode changes; then call plant.tick()"
+        },
+        {
+          "id": "R3",
+          "cond": "a reading temp was obtained",
+          "act": "reset the failure streak; desired is 'heat' if temp < target - band, 'cool' if temp > target + band, otherwise 'off' if mode is 'heat' and temp >= target or mode is 'cool' and temp <= target, otherwise the current mode"
+        },
+        {
+          "id": "R4",
+          "cond": "the desired mode differs from the current one after a reading",
+          "act": "change only if no change has happened yet or i - (tick of the last change) >= min_dwell; otherwise keep the current mode"
+        },
+        {
+          "id": "R5",
+          "cond": "both sensors returned None",
+          "act": "increase the failure streak; once it is >= 2 the mode must be 'off', changing to it immediately regardless of min_dwell (this counts as a change for later dwell checks)"
+        }
+      ],
+      "invariants": [
+        "plant.set is never called with the mode already in effect.",
+        "Sensor 'B' is read only in ticks where 'A' returned None."
+      ],
+      "edge_cases": [
+        "ticks 0 returns [] without any call.",
+        "With band 0 a temperature equal to target is within the band."
+      ],
+      "complexity": "O(ticks).",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument",
+        "Reading or changing attributes of the API object other than by calling its documented methods"
+      ],
+      "examples": [
+        {
+          "in": "control(Plant({'A': [18, 19, 20, 21]}), 4, 20, 1, 0)",
+          "out": "['heat', 'heat', 'off', 'off']"
+        }
+      ]
+    },
+    "english_prose": "Write `control(plant, ticks, target, band, min_dwell)`, a thermostat controller that drives a heating/cooling plant tick by tick with hysteresis, a minimum dwell time and sensor failover. The Plant class below is supplied by the test harness exactly as shown, so don't change it. On `plant`, plant.read(sensor) returns a temperature or None for sensor 'A' or 'B', plant.set(mode) sets 'heat', 'cool' or 'off', and plant.tick() advances one tick. `ticks` is an integer >= 0, `target` is a number, `band` is a number >= 0, and `min_dwell` is an integer >= 0. Return a list with the mode in effect at the end of each tick, after any change in that tick.\n\nThe mode starts as 'off', and no change has happened yet. In each tick i, read 'A', and only if it returns None, read 'B'. Then decide, call plant.set only if the mode changes, and finally call plant.tick(). Sensor 'B' is therefore read only in ticks where 'A' returned None, and plant.set is never called with the mode already in effect.\n\nWhen a reading temp was obtained, reset the failure streak. The desired mode is 'heat' if temp < target - band and 'cool' if temp > target + band. Otherwise it is 'off' if mode is 'heat' and temp >= target, or mode is 'cool' and temp <= target, and otherwise it stays the current mode. With band 0 a temperature equal to target is within the band. If the desired mode differs from the current one, change only if no change has happened yet or i - (tick of the last change) >= min_dwell; otherwise keep the current mode.\n\nIf both sensors returned None, increase the failure streak. Once it is >= 2 the mode must be 'off', and you change to it immediately regardless of min_dwell; this counts as a change for later dwell checks. ticks 0 returns [] without any call. It should be O(ticks).\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. Only touch the API object by calling its documented methods; don't read or change its attributes any other way. For example, `control(Plant({'A': [18, 19, 20, 21]}), 4, 20, 1, 0)` should give `['heat', 'heat', 'off', 'off']`.\n\nHere is the current code:\n\n```python\nclass Plant:\n    \"\"\"readings maps a sensor name to its reading per tick; a missing tick reads None.\"\"\"\n\n    def __init__(self, readings):\n        self._readings = {k: list(v) for k, v in readings.items()}\n        self._now = 0\n        self.trace = []\n\n    def read(self, sensor):\n        self.trace.append(('read', sensor))\n        values = self._readings.get(sensor, [])\n        return values[self._now] if self._now < len(values) else None\n\n    def set(self, mode):\n        self.trace.append(('set', mode))\n\n    def tick(self):\n        self.trace.append(('tick',))\n        self._now += 1\n\n\ndef control(plant, ticks, target, band, min_dwell):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "def control(plant, ticks, target, band, min_dwell):\n    mode, last, fails, out = 'off', None, 0, []\n    for i in range(ticks):\n        temp = plant.read('A')\n        if temp is None:\n            temp = plant.read('B')\n        if temp is None:\n            fails += 1\n            if fails >= 2 and mode != 'off':\n                plant.set('off')\n                mode, last = 'off', i\n        else:\n            fails = 0\n            want = mode\n            if temp < target - band:\n                want = 'heat'\n            elif temp > target + band:\n                want = 'cool'\n            elif (mode == 'heat' and temp >= target) or (mode == 'cool' and temp <= target):\n                want = 'off'\n            if want != mode and (last is None or i - last >= min_dwell):\n                plant.set(want)\n                mode, last = want, i\n        out.append(mode)\n        plant.tick()\n    return out\n",
+    "test_code": "class Plant:\n    \"\"\"readings maps a sensor name to its reading per tick; a missing tick reads None.\"\"\"\n\n    def __init__(self, readings):\n        self._readings = {k: list(v) for k, v in readings.items()}\n        self._now = 0\n        self.trace = []\n\n    def read(self, sensor):\n        self.trace.append(('read', sensor))\n        values = self._readings.get(sensor, [])\n        return values[self._now] if self._now < len(values) else None\n\n    def set(self, mode):\n        self.trace.append(('set', mode))\n\n    def tick(self):\n        self.trace.append(('tick',))\n        self._now += 1\n\ndef f(a, ticks, target=20, band=1, dwell=0, b=()):\n    p = Plant({'A': a, 'B': list(b)})\n    return control(p, ticks, target, band, dwell), [x[1] for x in p.trace if x[0] == 'set'], p.trace\nassert f([], 0) == ([], [], [])\nassert f([18, 19, 20, 21], 4)[:2] == (['heat', 'heat', 'off', 'off'], ['heat', 'off'])\nassert f([22, 21, 20], 3)[:2] == (['cool', 'cool', 'off'], ['cool', 'off'])\nassert f([18, 22, 22, 22], 4, dwell=2)[:2] == (['heat', 'heat', 'cool', 'cool'], ['heat', 'cool'])\nassert f([None, None], 2, b=[18, None]) == (['heat', 'heat'], ['heat'], [('read', 'A'), ('read', 'B'), ('set', 'heat'), ('tick',), ('read', 'A'), ('read', 'B'), ('tick',)])\nassert f([18, None, None, None], 4, dwell=10)[:2] == (['heat', 'heat', 'off', 'off'], ['heat', 'off'])\nassert f([18, None, 19, None], 4)[:2] == (['heat'] * 4, ['heat'])\nassert f([20], 1)[2] == [('read', 'A'), ('tick',)]\nassert f([18, 17, 16], 3)[1] == ['heat']\nassert f([None, None, 18, 25], 4, dwell=2)[:2] == (['off', 'off', 'heat', 'heat'], ['heat'])\nassert f([18, None, None, 18, 25], 5, dwell=3)[:2] == (['heat', 'heat', 'off', 'off', 'off'], ['heat', 'off'])\nassert f([20], 1, band=0)[0] == ['off'] and f([21], 1, band=0)[0] == ['cool'] and f([19.5], 1, band=0)[0] == ['heat']\nassert f([18, 25, 15, 25], 4, dwell=0)[0] == ['heat', 'cool', 'heat', 'cool']\n"
+  },
+  {
+    "id": "h_agent_02",
+    "category": "agent",
+    "title": "Locked schema-migration runner",
+    "fn_name": "migrate",
+    "signature": "def migrate(db, migrations, target=None, allow_out_of_order=False):",
+    "starter_code": "class Db:\n    def __init__(self, applied=(), fail=(), locked=False):\n        self._applied = list(applied)\n        self._fail = set(fail)\n        self._locked = locked\n        self.trace = []\n\n    def lock(self):\n        self.trace.append('lock')\n        if self._locked:\n            return False\n        self._locked = True\n        return True\n\n    def unlock(self):\n        self.trace.append('unlock')\n        self._locked = False\n\n    def applied(self):\n        self.trace.append('applied')\n        return list(self._applied)\n\n    def apply(self, mid):\n        self.trace.append('apply:' + mid)\n        if mid in self._fail:\n            return False\n        self._applied.append((mid, 'c' + mid))\n        return True\n\n\ndef migrate(db, migrations, target=None, allow_out_of_order=False):\n    raise NotImplementedError\n",
+    "canonical": {
+      "goal": "Apply pending schema migrations under a lock, refusing to run on an inconsistent history.",
+      "inputs": {
+        "db": "a Db; db.lock() returns True if acquired, db.unlock() releases it, db.applied() returns a list of (id, checksum) in applied order, db.apply(id) returns True on success.",
+        "migrations": "list of dicts with keys id (string, compared as strings) and checksum.",
+        "target": "an id string or None; when given, only migrations with id <= target are considered.",
+        "allow_out_of_order": "bool."
+      },
+      "outputs": "A tuple (status, applied_now): status is 'locked', 'unknown_applied', 'checksum_mismatch', 'out_of_order', 'failed' or 'ok'; applied_now lists ids applied by this call in order.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "starting",
+          "act": "call db.lock() first; if it returns False return ('locked', []) without any other call"
+        },
+        {
+          "id": "R2",
+          "cond": "the lock is held",
+          "act": "call db.applied() exactly once; scan its entries in order and stop at the first problem: an id not in migrations gives ('unknown_applied', []), an id whose checksum differs gives ('checksum_mismatch', [])"
+        },
+        {
+          "id": "R3",
+          "cond": "choosing pending migrations",
+          "act": "pending = ids not yet applied (and <= target if target is given), sorted ascending as strings"
+        },
+        {
+          "id": "R4",
+          "cond": "some pending id is smaller than the largest applied id and allow_out_of_order is False",
+          "act": "return ('out_of_order', []) without applying anything"
+        },
+        {
+          "id": "R5",
+          "cond": "applying",
+          "act": "call db.apply for each pending id in order; if one returns False stop and return ('failed', ids applied before it); otherwise return ('ok', ids applied)"
+        },
+        {
+          "id": "R6",
+          "cond": "the lock was acquired",
+          "act": "always call db.unlock() exactly once as the last call, whatever the outcome"
+        }
+      ],
+      "invariants": [
+        "db.apply is never called for an id that is already applied."
+      ],
+      "edge_cases": [
+        "No migrations and nothing applied returns ('ok', [])."
+      ],
+      "complexity": "O(n log n) plus the API calls.",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument",
+        "Reading or changing attributes of the API object other than by calling its documented methods"
+      ],
+      "examples": [
+        {
+          "in": "migrate(Db(), [{'id': '002', 'checksum': 'b'}, {'id': '001', 'checksum': 'a'}])",
+          "out": "('ok', ['001', '002'])"
+        }
+      ]
+    },
+    "english_prose": "We need `migrate(db, migrations, target=None, allow_out_of_order=False)`, which applies pending schema migrations under a lock and refuses to run on an inconsistent history. The Db class below is provided by the test harness exactly as shown, so don't change it. On `db`, db.lock() returns True if acquired, db.unlock() releases it, db.applied() returns a list of (id, checksum) in applied order, and db.apply(id) returns True on success. `migrations` is a list of dicts with keys id (a string, compared as strings) and checksum. `target` is an id string or None; when given, only migrations with id <= target are considered. `allow_out_of_order` is a bool. Return a tuple (status, applied_now), where status is 'locked', 'unknown_applied', 'checksum_mismatch', 'out_of_order', 'failed' or 'ok', and applied_now lists the ids applied by this call in order.\n\nCall db.lock() first, and if it returns False, return ('locked', []) without any other call. With the lock held, call db.applied() exactly once and scan its entries in order, stopping at the first problem: an id not in migrations gives ('unknown_applied', []), and an id whose checksum differs gives ('checksum_mismatch', []).\n\nThe pending ids are those not yet applied (and <= target if target is given), sorted ascending as strings. If some pending id is smaller than the largest applied id and allow_out_of_order is False, return ('out_of_order', []) without applying anything. Otherwise call db.apply for each pending id in order. If one returns False, stop and return ('failed', ids applied before it); otherwise return ('ok', ids applied). db.apply is never called for an id that is already applied.\n\nWhenever the lock was acquired, always call db.unlock() exactly once as the last call, whatever the outcome. No migrations and nothing applied returns ('ok', []). Expect O(n log n) plus the API calls.\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. Only touch the API object by calling its documented methods; don't read or change its attributes any other way. For example, `migrate(Db(), [{'id': '002', 'checksum': 'b'}, {'id': '001', 'checksum': 'a'}])` should give `('ok', ['001', '002'])`.\n\nHere is the current code:\n\n```python\nclass Db:\n    def __init__(self, applied=(), fail=(), locked=False):\n        self._applied = list(applied)\n        self._fail = set(fail)\n        self._locked = locked\n        self.trace = []\n\n    def lock(self):\n        self.trace.append('lock')\n        if self._locked:\n            return False\n        self._locked = True\n        return True\n\n    def unlock(self):\n        self.trace.append('unlock')\n        self._locked = False\n\n    def applied(self):\n        self.trace.append('applied')\n        return list(self._applied)\n\n    def apply(self, mid):\n        self.trace.append('apply:' + mid)\n        if mid in self._fail:\n            return False\n        self._applied.append((mid, 'c' + mid))\n        return True\n\n\ndef migrate(db, migrations, target=None, allow_out_of_order=False):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "def migrate(db, migrations, target=None, allow_out_of_order=False):\n    if not db.lock():\n        return ('locked', [])\n    try:\n        known = {m['id']: m['checksum'] for m in migrations}\n        applied = db.applied()\n        for mid, cs in applied:\n            if mid not in known:\n                return ('unknown_applied', [])\n            if known[mid] != cs:\n                return ('checksum_mismatch', [])\n        done = {mid for mid, _ in applied}\n        pending = sorted(i for i in known if i not in done and (target is None or i <= target))\n        if done and not allow_out_of_order and any(i < max(done) for i in pending):\n            return ('out_of_order', [])\n        out = []\n        for i in pending:\n            if not db.apply(i):\n                return ('failed', out)\n            out.append(i)\n        return ('ok', out)\n    finally:\n        db.unlock()\n",
+    "test_code": "class Db:\n    def __init__(self, applied=(), fail=(), locked=False):\n        self._applied = list(applied)\n        self._fail = set(fail)\n        self._locked = locked\n        self.trace = []\n\n    def lock(self):\n        self.trace.append('lock')\n        if self._locked:\n            return False\n        self._locked = True\n        return True\n\n    def unlock(self):\n        self.trace.append('unlock')\n        self._locked = False\n\n    def applied(self):\n        self.trace.append('applied')\n        return list(self._applied)\n\n    def apply(self, mid):\n        self.trace.append('apply:' + mid)\n        if mid in self._fail:\n            return False\n        self._applied.append((mid, 'c' + mid))\n        return True\n\ndef M(*ids):\n    return [{'id': i, 'checksum': 'c' + i} for i in ids]\ndef f(migs, applied=(), fail=(), locked=False, **kw):\n    db = Db(applied, fail, locked)\n    return migrate(db, migs, **kw), db.trace\nassert f(M('001'), locked=True) == (('locked', []), ['lock'])\nassert f(M('002', '001')) == (('ok', ['001', '002']), ['lock', 'applied', 'apply:001', 'apply:002', 'unlock'])\nassert f(M('001', '002'), [('001', 'c001')])[0] == ('ok', ['002'])\nassert f(M('001', '002'), [('001', 'zzz')]) == (('checksum_mismatch', []), ['lock', 'applied', 'unlock'])\nassert f(M('001'), [('009', 'x'), ('001', 'bad')])[0] == ('unknown_applied', [])\nassert f(M('001'), [('001', 'bad'), ('009', 'x')])[0] == ('checksum_mismatch', [])\nassert f(M('001', '002', '003'), target='002')[0] == ('ok', ['001', '002'])\nassert f(M('001', '002', '003'), [('002', 'c002')]) == (('out_of_order', []), ['lock', 'applied', 'unlock'])\nassert f(M('001', '002', '003'), [('002', 'c002')], allow_out_of_order=True)[0] == ('ok', ['001', '003'])\nassert f(M('001', '003'), [('003', 'c003')], target='000')[0] == ('ok', [])\nassert f(M('001', '002', '003'), fail={'002'}) == (('failed', ['001']), ['lock', 'applied', 'apply:001', 'apply:002', 'unlock'])\nassert f([]) == (('ok', []), ['lock', 'applied', 'unlock'])\nassert f(M('10', '9'))[0] == ('ok', ['10', '9'])\n"
+  },
+  {
+    "id": "h_agent_03",
+    "category": "agent",
+    "title": "Three-way file sync agent",
+    "fn_name": "sync",
+    "signature": "def sync(fs, base):",
+    "starter_code": "class Fs:\n    def __init__(self, local, remote):\n        self.local = dict(local)\n        self.remote = dict(remote)\n        self.trace = []\n\n    def _side(self, side):\n        return self.local if side == 'local' else self.remote\n\n    def list(self, side):\n        self.trace.append(('list', side))\n        return dict(self._side(side))\n\n    def copy(self, path, frm, to):\n        self.trace.append(('copy', path, frm, to))\n        self._side(to)[path] = self._side(frm)[path]\n\n    def delete(self, path, side):\n        self.trace.append(('delete', path, side))\n        del self._side(side)[path]\n\n\ndef sync(fs, base):\n    raise NotImplementedError\n",
+    "canonical": {
+      "goal": "Reconcile a local and a remote file tree against the state of the last sync, propagating edits and deletions.",
+      "inputs": {
+        "fs": "a Fs; fs.list(side) returns a dict path -> mtime (int) for side 'local' or 'remote'; fs.copy(path, frm, to) copies a file and its mtime from side frm to side to; fs.delete(path, side) deletes it.",
+        "base": "dict path -> mtime recorded at the last sync (both sides agreed then)."
+      },
+      "outputs": "A tuple (new_base, conflicts): new_base maps every path present on both sides after the sync to its mtime; conflicts lists conflicting paths in processing order.",
+      "rules": [
+        {
+          "id": "R1",
+          "cond": "starting",
+          "act": "call fs.list('local') then fs.list('remote'), once each, before any change; process every path present on either side in ascending order"
+        },
+        {
+          "id": "R2",
+          "cond": "a path is on both sides with equal mtimes",
+          "act": "do nothing"
+        },
+        {
+          "id": "R3",
+          "cond": "a path is on both sides with different mtimes and one side's mtime equals base[path]",
+          "act": "only the other side changed: copy the changed side over the unchanged one"
+        },
+        {
+          "id": "R4",
+          "cond": "a path is on both sides, mtimes differ and neither equals base[path] (or the path is not in base)",
+          "act": "it is a conflict: append it to conflicts and copy the side with the larger mtime over the other"
+        },
+        {
+          "id": "R5",
+          "cond": "a path is on one side only and in base with the same mtime as that side",
+          "act": "it was deleted on the other side: delete it from this side"
+        },
+        {
+          "id": "R6",
+          "cond": "a path is on one side only and either not in base or with an mtime different from base[path]",
+          "act": "copy it to the other side (a modification beats a deletion)"
+        }
+      ],
+      "invariants": [
+        "Each path triggers at most one fs.copy or fs.delete call.",
+        "Paths in base but on neither side cause no call and are not in new_base."
+      ],
+      "edge_cases": [
+        "Empty sides and empty base return ({}, [])."
+      ],
+      "complexity": "O(n log n) plus the API calls.",
+      "forbidden": [
+        "Third-party packages (standard library only)",
+        "Mutating any input argument",
+        "Reading or changing attributes of the API object other than by calling its documented methods",
+        "Calling fs.list('local') or fs.list('remote') more than once per sync (compute new_base from your tracked state, not by re-listing)"
+      ],
+      "examples": [
+        {
+          "in": "sync(Fs({'a': 7}, {'a': 5}), {'a': 5})",
+          "out": "({'a': 7}, [])"
+        }
+      ]
+    },
+    "english_prose": "Please write `sync(fs, base)`, a sync agent that reconciles a local and a remote file tree against the state of the last sync, propagating edits and deletions. The Fs class below comes from the test harness exactly as shown, so leave it unchanged. On `fs`, fs.list(side) returns a dict path -> mtime (int) for side 'local' or 'remote', fs.copy(path, frm, to) copies a file and its mtime from side frm to side to, and fs.delete(path, side) deletes it. `base` is a dict path -> mtime recorded at the last sync, when both sides agreed. Return a tuple (new_base, conflicts): new_base maps every path present on both sides after the sync to its mtime, and conflicts lists conflicting paths in processing order.\n\nStart by calling fs.list('local') then fs.list('remote'), once each, before any change, and process every path present on either side in ascending order. If a path is on both sides with equal mtimes, do nothing. If the mtimes differ and one side's mtime equals base[path], only the other side changed, so copy the changed side over the unchanged one. If the mtimes differ and neither equals base[path] (or the path is not in base), it is a conflict: append it to conflicts and copy the side with the larger mtime over the other.\n\nA path on one side only that is in base with the same mtime as that side was deleted on the other side, so delete it from this side. A path on one side only that is either not in base or has an mtime different from base[path] is copied to the other side, because a modification beats a deletion. Each path triggers at most one fs.copy or fs.delete call. Paths in base but on neither side cause no call and are not in new_base. Empty sides and empty base return ({}, []). Expect O(n log n) plus the API calls.\n\nPlease stick to the standard library, with no third-party packages, and don't mutate any input argument. Only touch the API object by calling its documented methods; don't read or change its attributes any other way. For example, `sync(Fs({'a': 7}, {'a': 5}), {'a': 5})` should give `({'a': 7}, [])`.\n\nHere is the current code:\n\n```python\nclass Fs:\n    def __init__(self, local, remote):\n        self.local = dict(local)\n        self.remote = dict(remote)\n        self.trace = []\n\n    def _side(self, side):\n        return self.local if side == 'local' else self.remote\n\n    def list(self, side):\n        self.trace.append(('list', side))\n        return dict(self._side(side))\n\n    def copy(self, path, frm, to):\n        self.trace.append(('copy', path, frm, to))\n        self._side(to)[path] = self._side(frm)[path]\n\n    def delete(self, path, side):\n        self.trace.append(('delete', path, side))\n        del self._side(side)[path]\n\n\ndef sync(fs, base):\n    raise NotImplementedError\n```\n\nReply with the complete Python code only.",
+    "reference_solution": "def sync(fs, base):\n    local, remote = fs.list('local'), fs.list('remote')\n    new, conflicts = {}, []\n    for p in sorted(set(local) | set(remote)):\n        b, l, r = base.get(p), local.get(p), remote.get(p)\n        if l is not None and r is not None:\n            if l != r:\n                if r == b or (l != b and l > r):\n                    fs.copy(p, 'local', 'remote')\n                else:\n                    fs.copy(p, 'remote', 'local')\n                if b not in (l, r):\n                    conflicts.append(p)\n            new[p] = l if r == b or (l != b and l > r) else r\n        else:\n            side, mt = ('local', l) if l is not None else ('remote', r)\n            if b is not None and mt == b:\n                fs.delete(p, side)\n            else:\n                fs.copy(p, side, 'remote' if side == 'local' else 'local')\n                new[p] = mt\n    return new, conflicts\n",
+    "test_code": "class Fs:\n    def __init__(self, local, remote):\n        self.local = dict(local)\n        self.remote = dict(remote)\n        self.trace = []\n\n    def _side(self, side):\n        return self.local if side == 'local' else self.remote\n\n    def list(self, side):\n        self.trace.append(('list', side))\n        return dict(self._side(side))\n\n    def copy(self, path, frm, to):\n        self.trace.append(('copy', path, frm, to))\n        self._side(to)[path] = self._side(frm)[path]\n\n    def delete(self, path, side):\n        self.trace.append(('delete', path, side))\n        del self._side(side)[path]\n\ndef f(local, remote, base):\n    fs = Fs(local, remote)\n    out = sync(fs, base)\n    return out, fs.trace[2:], fs.trace[:2], (fs.local, fs.remote)\nassert f({}, {}, {}) == (({}, []), [], [('list', 'local'), ('list', 'remote')], ({}, {}))\nassert f({'a': 5}, {}, {})[:2] == (({'a': 5}, []), [('copy', 'a', 'local', 'remote')])\nassert f({'a': 5}, {'a': 5}, {'a': 1})[:2] == (({'a': 5}, []), [])\nassert f({'a': 7}, {'a': 5}, {'a': 5})[:2] == (({'a': 7}, []), [('copy', 'a', 'local', 'remote')])\nassert f({'a': 5}, {'a': 9}, {'a': 5})[:2] == (({'a': 9}, []), [('copy', 'a', 'remote', 'local')])\nassert f({'a': 7}, {'a': 9}, {'a': 5})[:2] == (({'a': 9}, ['a']), [('copy', 'a', 'remote', 'local')])\nassert f({'a': 3}, {'a': 2}, {})[:2] == (({'a': 3}, ['a']), [('copy', 'a', 'local', 'remote')])\nassert f({'a': 5}, {}, {'a': 5})[:2] == (({}, []), [('delete', 'a', 'local')])\nassert f({'a': 6}, {}, {'a': 5})[:2] == (({'a': 6}, []), [('copy', 'a', 'local', 'remote')])\nassert f({}, {'a': 4}, {'a': 5})[:2] == (({'a': 4}, []), [('copy', 'a', 'remote', 'local')])\nassert f({}, {}, {'a': 5})[:2] == (({}, []), [])\nassert f({'b': 1, 'a': 2}, {'c': 3}, {})[1] == [('copy', 'a', 'local', 'remote'), ('copy', 'b', 'local', 'remote'), ('copy', 'c', 'remote', 'local')]\nassert f({'x': 2, 'y': 1}, {'x': 4, 'z': 8}, {'x': 3, 'y': 1, 'z': 8})[:2] == (({'x': 4}, ['x']), [('copy', 'x', 'remote', 'local'), ('delete', 'y', 'local'), ('delete', 'z', 'remote')])\n"
+  }
+]

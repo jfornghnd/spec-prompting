@@ -1,0 +1,384 @@
+[
+ {
+  "id": "rs_algo_01",
+  "lang": "rust",
+  "category": "algo",
+  "title": "Escaped run-length encoder",
+  "fn_name": "rle_encode",
+  "signature": "pub fn rle_encode(data: &[u8]) -> Vec<u8>",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Encode bytes with a run-length scheme that uses 0xFF as an escape marker.",
+   "inputs": {
+    "data": "byte slice, possibly empty."
+   },
+   "outputs": "The encoded bytes as a Vec<u8>.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "splitting the input",
+     "act": "scan data left to right into maximal runs of equal bytes; a run of byte b with length n is encoded on its own, and runs never merge across different bytes"
+    },
+    {
+     "id": "R2",
+     "cond": "encoding a run",
+     "act": "split it into chunks from the left, each of length k = min(remaining, 255), and encode the chunks in order"
+    },
+    {
+     "id": "R3",
+     "cond": "a chunk has k >= 4, or its byte b is 0xFF",
+     "act": "emit the three bytes [0xFF, k as u8, b]"
+    },
+    {
+     "id": "R4",
+     "cond": "a chunk has k <= 3 and b is not 0xFF",
+     "act": "emit b literally k times"
+    }
+   ],
+   "invariants": [
+    "The output never contains a literal 0xFF except as an escape marker or as the byte inside an escape triple.",
+    "A chunk length is never 0."
+   ],
+   "edge_cases": [
+    "Empty input gives an empty Vec.",
+    "A single 0xFF byte becomes [0xFF, 1, 0xFF]."
+   ],
+   "complexity": "O(len(data)) time.",
+   "forbidden": [
+    "External crates (std only)",
+    "unsafe code"
+   ],
+   "examples": [
+    {
+     "in": "rle_encode(b\"aabbbbc\")",
+     "out": "vec![97u8, 97, 255, 4, 98, 99]"
+    },
+    {
+     "in": "rle_encode(&[255u8])",
+     "out": "vec![255u8, 1, 255]"
+    }
+   ]
+  },
+  "english_prose": "Please write `pub fn rle_encode(data: &[u8]) -> Vec<u8>`, which encodes bytes with a run-length scheme that uses 0xFF as an escape marker. `data` is a byte slice, possibly empty, and the encoded bytes come back as a Vec<u8>.\n\nScan data left to right into maximal runs of equal bytes. A run of byte b with length n is encoded on its own, and runs never merge across different bytes. Split each run into chunks from the left, each of length k = min(remaining, 255), and encode the chunks in order, so a chunk length is never 0. A chunk with k >= 4, or whose byte b is 0xFF, becomes the three bytes [0xFF, k as u8, b]. A chunk with k <= 3 whose b is not 0xFF is emitted as b literally k times.\n\nAs a result, the output never contains a literal 0xFF except as an escape marker or as the byte inside an escape triple. Empty input gives an empty Vec, and a single 0xFF byte becomes [0xFF, 1, 0xFF]. It should run in O(len(data)) time.\n\nUse Rust edition 2021 with the standard library only: no external crates and no unsafe code. For example, `rle_encode(b\"aabbbbc\")` should equal `vec![97u8, 97, 255, 4, 98, 99]`, and `rle_encode(&[255u8])` should equal `vec![255u8, 1, 255]`.\n\nReply with the complete Rust code only (no main function and no tests).",
+  "reference_solution": "pub fn rle_encode(data: &[u8]) -> Vec<u8> {\n    let mut out = Vec::new();\n    let mut i = 0;\n    while i < data.len() {\n        let b = data[i];\n        let mut j = i;\n        while j < data.len() && data[j] == b {\n            j += 1;\n        }\n        let mut n = j - i;\n        while n > 0 {\n            let k = n.min(255);\n            if k >= 4 || b == 0xFF {\n                out.extend_from_slice(&[0xFF, k as u8, b]);\n            } else {\n                out.extend(std::iter::repeat(b).take(k));\n            }\n            n -= k;\n        }\n        i = j;\n    }\n    out\n}\n",
+  "test_code": "#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test] fn empty() { assert_eq!(rle_encode(&[]), Vec::<u8>::new()); }\n    #[test] fn literals() { assert_eq!(rle_encode(b\"abc\"), b\"abc\".to_vec()); assert_eq!(rle_encode(b\"aaa\"), b\"aaa\".to_vec()); }\n    #[test] fn four() { assert_eq!(rle_encode(b\"aaaa\"), vec![255u8, 4, 97]); }\n    #[test] fn single_ff() { assert_eq!(rle_encode(&[255u8]), vec![255u8, 1, 255]); }\n    #[test] fn chunk_257() { assert_eq!(rle_encode(&[97u8; 257]), vec![255u8, 255, 97, 97, 97]); }\n    #[test] fn chunk_259() { assert_eq!(rle_encode(&[97u8; 259]), vec![255u8, 255, 97, 255, 4, 97]); }\n    #[test] fn mixed() { assert_eq!(rle_encode(b\"aabbbbc\"), vec![97u8, 97, 255, 4, 98, 99]); }\n    #[test] fn ff_300() { assert_eq!(rle_encode(&[255u8; 300]), vec![255u8, 255, 255, 255, 45, 255]); }\n    #[test] fn ff_pair() { assert_eq!(rle_encode(&[255u8, 255, 97, 98]), vec![255u8, 2, 255, 97, 98]); }\n    #[test] fn zero_run_510() { assert_eq!(rle_encode(&[0u8; 510]), vec![255u8, 255, 0, 255, 255, 0]); }\n}\n"
+ },
+ {
+  "id": "rs_algo_02",
+  "lang": "rust",
+  "category": "algo",
+  "title": "Smallest-fit meeting room assignment",
+  "fn_name": "assign_rooms",
+  "signature": "pub fn assign_rooms(rooms: &[u32], reqs: &[(u32, u32, u32)]) -> Vec<Option<usize>>",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Assign meeting requests to rooms, choosing the smallest room that fits and is free.",
+   "inputs": {
+    "rooms": "room capacities; a room is identified by its index.",
+    "reqs": "(start, end, size) requests over half-open time [start, end)."
+   },
+   "outputs": "A Vec with one entry per request in input order: Some(room index) or None.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "a request has start >= end",
+     "act": "it is invalid: its answer is None and it books nothing"
+    },
+    {
+     "id": "R2",
+     "cond": "choosing the order of processing",
+     "act": "process valid requests by start ascending, then by duration (end - start) descending, then by input index ascending"
+    },
+    {
+     "id": "R3",
+     "cond": "a room is considered for a request",
+     "act": "it fits if its capacity >= size and none of its booked intervals overlaps [start, end); intervals that only touch (one ends where the other starts) do not overlap"
+    },
+    {
+     "id": "R4",
+     "cond": "several rooms fit",
+     "act": "book the one with the smallest capacity, ties going to the lowest index"
+    },
+    {
+     "id": "R5",
+     "cond": "no room fits",
+     "act": "the answer is None"
+    }
+   ],
+   "invariants": [
+    "A room never holds two overlapping bookings."
+   ],
+   "edge_cases": [
+    "No requests gives an empty Vec.",
+    "No rooms gives None for every request.",
+    "A request with size 0 fits any free room."
+   ],
+   "complexity": "O(r * q^2) is acceptable for r rooms and q requests.",
+   "forbidden": [
+    "External crates (std only)",
+    "unsafe code"
+   ],
+   "examples": [
+    {
+     "in": "assign_rooms(&[10, 4, 4], &[(0, 10, 3), (5, 8, 3), (6, 7, 1)])",
+     "out": "vec![Some(1), Some(2), Some(0)]"
+    }
+   ]
+  },
+  "english_prose": "We need `pub fn assign_rooms(rooms: &[u32], reqs: &[(u32, u32, u32)]) -> Vec<Option<usize>>` to assign meeting requests to rooms, choosing the smallest room that fits and is free. `rooms` holds the room capacities, and a room is identified by its index. `reqs` holds (start, end, size) requests over half-open time [start, end). Return a Vec with one entry per request in input order, either Some(room index) or None.\n\nA request with start >= end is invalid: its answer is None and it books nothing. Process the valid requests by start ascending, then by duration (end - start) descending, then by input index ascending. A room fits a request if its capacity >= size and none of its booked intervals overlaps [start, end). Intervals that only touch, where one ends where the other starts, do not overlap. When several rooms fit, book the one with the smallest capacity, with ties going to the lowest index. When no room fits, the answer is None.\n\nA room never holds two overlapping bookings. No requests gives an empty Vec, no rooms gives None for every request, and a request with size 0 fits any free room. O(r * q^2) is acceptable for r rooms and q requests.\n\nUse Rust edition 2021 with the standard library only: no external crates and no unsafe code. For example, `assign_rooms(&[10, 4, 4], &[(0, 10, 3), (5, 8, 3), (6, 7, 1)])` should equal `vec![Some(1), Some(2), Some(0)]`.\n\nReply with the complete Rust code only (no main function and no tests).",
+  "reference_solution": "pub fn assign_rooms(rooms: &[u32], reqs: &[(u32, u32, u32)]) -> Vec<Option<usize>> {\n    let mut out = vec![None; reqs.len()];\n    let mut order: Vec<usize> = (0..reqs.len()).filter(|&i| reqs[i].0 < reqs[i].1).collect();\n    order.sort_by_key(|&i| (reqs[i].0, std::cmp::Reverse(reqs[i].1 - reqs[i].0), i));\n    let mut booked: Vec<Vec<(u32, u32)>> = vec![Vec::new(); rooms.len()];\n    for i in order {\n        let (s, e, size) = reqs[i];\n        let best = (0..rooms.len())\n            .filter(|&r| rooms[r] >= size && booked[r].iter().all(|&(a, b)| b <= s || e <= a))\n            .min_by_key(|&r| (rooms[r], r));\n        if let Some(r) = best {\n            booked[r].push((s, e));\n            out[i] = Some(r);\n        }\n    }\n    out\n}\n",
+  "test_code": "#[cfg(test)]\nmod tests {\n    use super::*;\n    const R: [u32; 3] = [10, 4, 4];\n    #[test] fn none() { assert_eq!(assign_rooms(&R, &[]), vec![]); }\n    #[test] fn smallest() { assert_eq!(assign_rooms(&R, &[(0, 10, 3)]), vec![Some(1)]); }\n    #[test] fn overlap() { assert_eq!(assign_rooms(&R, &[(0, 10, 3), (5, 8, 3), (6, 7, 1)]), vec![Some(1), Some(2), Some(0)]); }\n    #[test] fn touching() { assert_eq!(assign_rooms(&R, &[(0, 5, 3), (5, 9, 3)]), vec![Some(1), Some(1)]); }\n    #[test] fn start_order() { assert_eq!(assign_rooms(&R, &[(5, 9, 3), (0, 6, 3), (0, 6, 3)]), vec![Some(0), Some(1), Some(2)]); }\n    #[test] fn longer_first() { assert_eq!(assign_rooms(&[4], &[(0, 2, 1), (0, 9, 1)]), vec![None, Some(0)]); }\n    #[test] fn invalid() { assert_eq!(assign_rooms(&R, &[(3, 3, 1), (4, 2, 1)]), vec![None, None]); }\n    #[test] fn too_big() { assert_eq!(assign_rooms(&R, &[(0, 1, 11)]), vec![None]); }\n    #[test] fn size_zero() { assert_eq!(assign_rooms(&[5, 2, 2], &[(0, 1, 0)]), vec![Some(1)]); }\n    #[test] fn no_rooms() { assert_eq!(assign_rooms(&[], &[(0, 1, 1)]), vec![None]); }\n    #[test] fn invalid_books_nothing() { assert_eq!(assign_rooms(&[4], &[(9, 1, 1), (0, 5, 1)]), vec![None, Some(0)]); }\n}\n"
+ },
+ {
+  "id": "rs_bugfix_01",
+  "lang": "rust",
+  "category": "bugfix",
+  "title": "Sliding window maximum",
+  "fn_name": "moving_max",
+  "signature": "pub fn moving_max(v: &[i64], k: usize) -> Vec<i64>",
+  "starter_code": "use std::collections::VecDeque;\n\n/// Number of complete windows of length `k` in a slice of length `n`.\nfn window_count(n: usize, k: usize) -> usize {\n    n - k\n}\n\n/// Maximum of every window of `k` consecutive elements.\n///\n/// Uses a deque of indices whose values are decreasing from front to back,\n/// so the front always holds the maximum of the current window.\npub fn moving_max(v: &[i64], k: usize) -> Vec<i64> {\n    let mut out = Vec::with_capacity(window_count(v.len(), k));\n    let mut dq: VecDeque<usize> = VecDeque::new();\n\n    for i in 0..v.len() {\n        // drop smaller values from the back, they can never be a maximum again\n        while let Some(&back) = dq.back() {\n            if v[back] <= v[i] {\n                dq.pop_back();\n            } else {\n                break;\n            }\n        }\n        dq.push_back(i);\n\n        // drop the front once it has left the window\n        if let Some(&front) = dq.front() {\n            if front + k < i {\n                dq.pop_front();\n            }\n        }\n\n        // record a result once the first window is complete\n        if i >= k {\n            let front = *dq.front().unwrap();\n            out.push(v[front]);\n        }\n    }\n    out\n}\n",
+  "canonical": {
+   "goal": "Return the maximum of every window of k consecutive elements.",
+   "inputs": {
+    "v": "slice of i64.",
+    "k": "window length."
+   },
+   "outputs": "A Vec of the window maxima, in window order.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "k == 0 or k > v.len()",
+     "act": "return an empty Vec"
+    },
+    {
+     "id": "R2",
+     "cond": "otherwise",
+     "act": "there are v.len() - k + 1 windows, the window starting at index i covering v[i..i + k], and entry i of the result is that window's maximum"
+    },
+    {
+     "id": "R3",
+     "cond": "computing the maxima",
+     "act": "use a monotonic deque of indices so each element is pushed and popped at most once; an index must leave the front as soon as it falls out of the current window"
+    }
+   ],
+   "invariants": [
+    "The result length is v.len() - k + 1 whenever 1 <= k <= v.len().",
+    "The function never panics."
+   ],
+   "edge_cases": [
+    "Empty v returns an empty Vec.",
+    "Equal values and negative values are handled like any others."
+   ],
+   "complexity": "O(v.len()) time.",
+   "forbidden": [
+    "External crates (std only)",
+    "unsafe code"
+   ],
+   "examples": [
+    {
+     "in": "moving_max(&[1, 3, 2, 5, 4], 2)",
+     "out": "vec![3i64, 3, 5, 5]"
+    },
+    {
+     "in": "moving_max(&[5, 4, 3, 2, 1], 2)",
+     "out": "vec![5i64, 4, 3, 2]"
+    }
+   ]
+  },
+  "english_prose": "``pub fn moving_max(v: &[i64], k: usize) -> Vec<i64>`` should return the maximum of every window of k consecutive elements, but the version below has bugs. Please return a corrected, complete version. `v` is a slice of i64 and `k` is the window length. The result is a Vec of the window maxima, in window order.\n\nWhen k == 0 or k > v.len(), return an empty Vec. Otherwise there are v.len() - k + 1 windows, the window starting at index i covering v[i..i + k], and entry i of the result is that window's maximum. So the result length is v.len() - k + 1 whenever 1 <= k <= v.len(). Compute the maxima with a monotonic deque of indices, so that each element is pushed and popped at most once. An index must leave the front as soon as it falls out of the current window.\n\nThe function must never panic. Empty v returns an empty Vec, and equal values and negative values are handled like any others. It should run in O(v.len()) time.\n\nUse Rust edition 2021 with the standard library only: no external crates and no unsafe code. For example, `moving_max(&[1, 3, 2, 5, 4], 2)` should equal `vec![3i64, 3, 5, 5]`, and `moving_max(&[5, 4, 3, 2, 1], 2)` should equal `vec![5i64, 4, 3, 2]`.\n\nHere is the current code:\n\n```rust\nuse std::collections::VecDeque;\n\n/// Number of complete windows of length `k` in a slice of length `n`.\nfn window_count(n: usize, k: usize) -> usize {\n    n - k\n}\n\n/// Maximum of every window of `k` consecutive elements.\n///\n/// Uses a deque of indices whose values are decreasing from front to back,\n/// so the front always holds the maximum of the current window.\npub fn moving_max(v: &[i64], k: usize) -> Vec<i64> {\n    let mut out = Vec::with_capacity(window_count(v.len(), k));\n    let mut dq: VecDeque<usize> = VecDeque::new();\n\n    for i in 0..v.len() {\n        // drop smaller values from the back, they can never be a maximum again\n        while let Some(&back) = dq.back() {\n            if v[back] <= v[i] {\n                dq.pop_back();\n            } else {\n                break;\n            }\n        }\n        dq.push_back(i);\n\n        // drop the front once it has left the window\n        if let Some(&front) = dq.front() {\n            if front + k < i {\n                dq.pop_front();\n            }\n        }\n\n        // record a result once the first window is complete\n        if i >= k {\n            let front = *dq.front().unwrap();\n            out.push(v[front]);\n        }\n    }\n    out\n}\n```\n\nReply with the complete Rust code only (no main function and no tests).",
+  "reference_solution": "use std::collections::VecDeque;\n\npub fn moving_max(v: &[i64], k: usize) -> Vec<i64> {\n    let mut out = Vec::new();\n    if k == 0 || k > v.len() {\n        return out;\n    }\n    let mut dq: VecDeque<usize> = VecDeque::new();\n    for i in 0..v.len() {\n        while let Some(&b) = dq.back() {\n            if v[b] <= v[i] {\n                dq.pop_back();\n            } else {\n                break;\n            }\n        }\n        dq.push_back(i);\n        if dq[0] + k <= i {\n            dq.pop_front();\n        }\n        if i + 1 >= k {\n            out.push(v[dq[0]]);\n        }\n    }\n    out\n}\n",
+  "test_code": "#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test] fn basic() { assert_eq!(moving_max(&[1, 3, 2, 5, 4], 2), vec![3, 3, 5, 5]); }\n    #[test] fn k1() { assert_eq!(moving_max(&[1, 3, 2, 5, 4], 1), vec![1, 3, 2, 5, 4]); }\n    #[test] fn full() { assert_eq!(moving_max(&[1, 3, 2, 5, 4], 5), vec![5]); }\n    #[test] fn too_long() { assert_eq!(moving_max(&[1, 3, 2, 5, 4], 6), Vec::<i64>::new()); }\n    #[test] fn zero() { assert_eq!(moving_max(&[1, 2], 0), Vec::<i64>::new()); }\n    #[test] fn empty() { assert_eq!(moving_max(&[], 1), Vec::<i64>::new()); }\n    #[test] fn decreasing() { assert_eq!(moving_max(&[5, 4, 3, 2, 1], 2), vec![5, 4, 3, 2]); }\n    #[test] fn negative() { assert_eq!(moving_max(&[-1, -3, -2], 2), vec![-1, -2]); }\n    #[test] fn equal() { assert_eq!(moving_max(&[2, 2, 2], 2), vec![2, 2]); }\n    #[test] fn large() {\n        let v: Vec<i64> = (0..100000).collect();\n        let m = moving_max(&v, 3);\n        assert_eq!((m.len(), m[0], m[m.len() - 1]), (99998, 2, 99999));\n    }\n}\n"
+ },
+ {
+  "id": "rs_bugfix_02",
+  "lang": "rust",
+  "category": "bugfix",
+  "title": "Overflow-safe summary statistics",
+  "fn_name": "stats",
+  "signature": "pub fn stats(v: &[i32]) -> Option<(i32, i32, i32, i32)>",
+  "starter_code": "/// Rounded integer division used for the mean and the even median.\nfn rounded_div(total: i32, count: i32) -> i32 {\n    (total + count / 2) / count\n}\n\n/// Summary statistics of a slice: (min, max, mean, median).\n///\n/// Returns None for an empty slice. The mean and the median of an\n/// even-length slice are rounded to the nearest integer, with halves\n/// rounded away from zero.\npub fn stats(v: &[i32]) -> Option<(i32, i32, i32, i32)> {\n    if v.is_empty() {\n        return None;\n    }\n\n    // work on a sorted copy so the caller's data is untouched\n    let mut sorted = v.to_vec();\n    sorted.sort();\n    let n = sorted.len();\n\n    let mut sum: i32 = 0;\n    for &x in &sorted {\n        sum += x;\n    }\n    let mean = rounded_div(sum, n as i32);\n\n    let median = if n % 2 == 1 {\n        sorted[n / 2]\n    } else {\n        let lo = sorted[n / 2 - 1];\n        let hi = sorted[n / 2];\n        rounded_div(lo + hi, 2)\n    };\n\n    let min = sorted[0];\n    let max = sorted[n - 1];\n    Some((min, max, mean, median))\n}\n",
+  "canonical": {
+   "goal": "Compute (min, max, mean, median) of a slice of i32 without overflow.",
+   "inputs": {
+    "v": "slice of i32, any values including i32::MIN and i32::MAX."
+   },
+   "outputs": "None for an empty slice, otherwise Some((min, max, mean, median)).",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "v is empty",
+     "act": "return None"
+    },
+    {
+     "id": "R2",
+     "cond": "computing mean",
+     "act": "mean is the exact sum divided by v.len(), rounded to the nearest integer with exact halves rounded away from zero; the sum must not overflow"
+    },
+    {
+     "id": "R3",
+     "cond": "v.len() is odd",
+     "act": "median is the middle element of the sorted values"
+    },
+    {
+     "id": "R4",
+     "cond": "v.len() is even",
+     "act": "median is the average of the two middle elements of the sorted values, rounded like mean, without overflow"
+    }
+   ],
+   "invariants": [
+    "mean and median always fit in i32.",
+    "The input slice is not modified (sort a copy).",
+    "The function never panics."
+   ],
+   "edge_cases": [
+    "A single element gives (x, x, x, x).",
+    "[i32::MIN, i32::MAX] has mean and median -1."
+   ],
+   "complexity": "O(n log n) time.",
+   "forbidden": [
+    "External crates (std only)",
+    "unsafe code"
+   ],
+   "examples": [
+    {
+     "in": "stats(&[1, 2])",
+     "out": "Some((1, 2, 2, 2))"
+    },
+    {
+     "in": "stats(&[-3, -4])",
+     "out": "Some((-4, -3, -4, -4))"
+    }
+   ]
+  },
+  "english_prose": "Our statistics helper, ``pub fn stats(v: &[i32]) -> Option<(i32, i32, i32, i32)>``, is supposed to compute (min, max, mean, median) of a slice of i32 without overflow, but the version below has bugs; please return a corrected, complete version. `v` is a slice of i32 that may hold any values, including i32::MIN and i32::MAX. Return None for an empty slice, and otherwise Some((min, max, mean, median)).\n\nmean is the exact sum divided by v.len(), rounded to the nearest integer with exact halves rounded away from zero, and the sum must not overflow. When v.len() is odd, median is the middle element of the sorted values. When it is even, median is the average of the two middle elements of the sorted values, rounded like mean, again without overflow. mean and median always fit in i32.\n\nThe input slice must not be modified, so sort a copy, and the function must never panic. A single element gives (x, x, x, x), and [i32::MIN, i32::MAX] has mean and median -1. It should be O(n log n).\n\nUse Rust edition 2021 with the standard library only: no external crates and no unsafe code. For example, `stats(&[1, 2])` should equal `Some((1, 2, 2, 2))`, and `stats(&[-3, -4])` should equal `Some((-4, -3, -4, -4))`.\n\nHere is the current code:\n\n```rust\n/// Rounded integer division used for the mean and the even median.\nfn rounded_div(total: i32, count: i32) -> i32 {\n    (total + count / 2) / count\n}\n\n/// Summary statistics of a slice: (min, max, mean, median).\n///\n/// Returns None for an empty slice. The mean and the median of an\n/// even-length slice are rounded to the nearest integer, with halves\n/// rounded away from zero.\npub fn stats(v: &[i32]) -> Option<(i32, i32, i32, i32)> {\n    if v.is_empty() {\n        return None;\n    }\n\n    // work on a sorted copy so the caller's data is untouched\n    let mut sorted = v.to_vec();\n    sorted.sort();\n    let n = sorted.len();\n\n    let mut sum: i32 = 0;\n    for &x in &sorted {\n        sum += x;\n    }\n    let mean = rounded_div(sum, n as i32);\n\n    let median = if n % 2 == 1 {\n        sorted[n / 2]\n    } else {\n        let lo = sorted[n / 2 - 1];\n        let hi = sorted[n / 2];\n        rounded_div(lo + hi, 2)\n    };\n\n    let min = sorted[0];\n    let max = sorted[n - 1];\n    Some((min, max, mean, median))\n}\n```\n\nReply with the complete Rust code only (no main function and no tests).",
+  "reference_solution": "fn div_round(n: i64, d: i64) -> i64 {\n    let (q, r) = (n / d, n % d);\n    if 2 * r.abs() >= d { q + n.signum() } else { q }\n}\n\npub fn stats(v: &[i32]) -> Option<(i32, i32, i32, i32)> {\n    if v.is_empty() {\n        return None;\n    }\n    let mut s = v.to_vec();\n    s.sort();\n    let n = s.len();\n    let sum: i64 = s.iter().map(|&x| x as i64).sum();\n    let mean = div_round(sum, n as i64) as i32;\n    let median = if n % 2 == 1 {\n        s[n / 2]\n    } else {\n        div_round(s[n / 2 - 1] as i64 + s[n / 2] as i64, 2) as i32\n    };\n    Some((s[0], s[n - 1], mean, median))\n}\n",
+  "test_code": "#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test] fn empty() { assert_eq!(stats(&[]), None); }\n    #[test] fn single() { assert_eq!(stats(&[5]), Some((5, 5, 5, 5))); }\n    #[test] fn half_up() { assert_eq!(stats(&[1, 2]), Some((1, 2, 2, 2))); }\n    #[test] fn half_negative() { assert_eq!(stats(&[-1, -2]), Some((-2, -1, -2, -2))); }\n    #[test] fn max_overflow() { assert_eq!(stats(&[i32::MAX, i32::MAX]), Some((i32::MAX, i32::MAX, i32::MAX, i32::MAX))); }\n    #[test] fn extremes() { assert_eq!(stats(&[i32::MIN, i32::MAX]), Some((i32::MIN, i32::MAX, -1, -1))); }\n    #[test] fn odd() { assert_eq!(stats(&[3, 1, 2]), Some((1, 3, 2, 2))); }\n    #[test] fn small_negative_mean() { assert_eq!(stats(&[-5, 0, 0, 1]), Some((-5, 1, -1, 0))); }\n    #[test] fn round_up() { assert_eq!(stats(&[1, 2, 2, 10]), Some((1, 10, 4, 2))); }\n    #[test] fn neg_half() { assert_eq!(stats(&[-3, -4]), Some((-4, -3, -4, -4))); }\n}\n"
+ },
+ {
+  "id": "rs_refactor_01",
+  "lang": "rust",
+  "category": "refactor",
+  "title": "Word frequency: whitespace split to tokenized top-N",
+  "fn_name": "word_freq",
+  "signature": "pub fn word_freq(text: &str, stop: &[&str], top: usize) -> Vec<(String, usize)>",
+  "starter_code": "use std::collections::HashMap;\n\n/// Version 1 word counter.\n///\n/// Words are whatever `split_whitespace` produces, compared exactly\n/// as written. The result is sorted by count (highest first) and\n/// then alphabetically.\npub fn word_freq(text: &str) -> Vec<(String, usize)> {\n    let mut counts: HashMap<String, usize> = HashMap::new();\n    for word in text.split_whitespace() {\n        let entry = counts.entry(word.to_string()).or_insert(0);\n        *entry += 1;\n    }\n\n    let mut result: Vec<(String, usize)> = Vec::new();\n    for (word, count) in counts {\n        result.push((word, count));\n    }\n\n    result.sort_by(|a, b| {\n        if a.1 != b.1 {\n            b.1.cmp(&a.1)\n        } else {\n            a.0.cmp(&b.0)\n        }\n    });\n    result\n}\n\n/// Total number of words, used by the report header.\npub fn total_words(text: &str) -> usize {\n    let mut total = 0;\n    for (_, count) in word_freq(text) {\n        total += count;\n    }\n    total\n}\n",
+  "canonical": {
+   "goal": "Count word frequencies with ASCII tokenization, stop words and a top-N cut.",
+   "inputs": {
+    "text": "any UTF-8 text.",
+    "stop": "stop words, matched case-insensitively.",
+    "top": "maximum number of entries to return; 0 means all."
+   },
+   "outputs": "A Vec of (word, count) pairs.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "tokenizing",
+     "act": "words are maximal runs of characters that are ASCII alphanumeric or the apostrophe '\\''; every other character, including any non-ASCII character, separates words"
+    },
+    {
+     "id": "R2",
+     "cond": "a run has leading or trailing apostrophes",
+     "act": "strip them; skip the run if nothing is left"
+    },
+    {
+     "id": "R3",
+     "cond": "normalizing",
+     "act": "lowercase each word with ASCII lowercasing, and drop it if it equals an ASCII-lowercased stop word"
+    },
+    {
+     "id": "R4",
+     "cond": "ordering",
+     "act": "sort by count descending, then by word ascending in byte order"
+    },
+    {
+     "id": "R5",
+     "cond": "top > 0",
+     "act": "keep only the first top entries; top == 0 keeps all"
+    }
+   ],
+   "invariants": [
+    "Each word appears at most once in the result."
+   ],
+   "edge_cases": [
+    "Empty text returns an empty Vec.",
+    "Apostrophes inside a word, as in don't, are kept."
+   ],
+   "complexity": "O(n log n) time for n words.",
+   "forbidden": [
+    "External crates (std only)",
+    "unsafe code"
+   ],
+   "examples": [
+    {
+     "in": "word_freq(\"The the THE cat\", &[], 0)",
+     "out": "vec![(\"the\".to_string(), 3), (\"cat\".to_string(), 1)]"
+    }
+   ]
+  },
+  "english_prose": "The word counter below is version 1: it splits on whitespace and counts words as they are. Please evolve it into version 2, `pub fn word_freq(text: &str, stop: &[&str], top: usize) -> Vec<(String, usize)>`, which counts word frequencies with ASCII tokenization, stop words and a top-N cut; wherever this differs from version 1, follow this. `text` is any UTF-8 text, `stop` holds stop words matched case-insensitively, and `top` is the maximum number of entries to return, where 0 means all. Return a Vec of (word, count) pairs.\n\nWords are maximal runs of characters that are ASCII alphanumeric or the apostrophe '\\''. Every other character, including any non-ASCII character, separates words. Strip leading and trailing apostrophes from a run, and skip the run if nothing is left; apostrophes inside a word, as in don't, are kept. Lowercase each word with ASCII lowercasing, and drop it if it equals an ASCII-lowercased stop word.\n\nSort by count descending, then by word ascending in byte order, so each word appears at most once in the result. If top > 0, keep only the first top entries; top == 0 keeps all. Empty text returns an empty Vec. It should be O(n log n) for n words.\n\nUse Rust edition 2021 with the standard library only: no external crates and no unsafe code. For example, `word_freq(\"The the THE cat\", &[], 0)` should equal `vec![(\"the\".to_string(), 3), (\"cat\".to_string(), 1)]`.\n\nHere is the current code:\n\n```rust\nuse std::collections::HashMap;\n\n/// Version 1 word counter.\n///\n/// Words are whatever `split_whitespace` produces, compared exactly\n/// as written. The result is sorted by count (highest first) and\n/// then alphabetically.\npub fn word_freq(text: &str) -> Vec<(String, usize)> {\n    let mut counts: HashMap<String, usize> = HashMap::new();\n    for word in text.split_whitespace() {\n        let entry = counts.entry(word.to_string()).or_insert(0);\n        *entry += 1;\n    }\n\n    let mut result: Vec<(String, usize)> = Vec::new();\n    for (word, count) in counts {\n        result.push((word, count));\n    }\n\n    result.sort_by(|a, b| {\n        if a.1 != b.1 {\n            b.1.cmp(&a.1)\n        } else {\n            a.0.cmp(&b.0)\n        }\n    });\n    result\n}\n\n/// Total number of words, used by the report header.\npub fn total_words(text: &str) -> usize {\n    let mut total = 0;\n    for (_, count) in word_freq(text) {\n        total += count;\n    }\n    total\n}\n```\n\nReply with the complete Rust code only (no main function and no tests).",
+  "reference_solution": "use std::collections::HashMap;\n\npub fn word_freq(text: &str, stop: &[&str], top: usize) -> Vec<(String, usize)> {\n    let stop: Vec<String> = stop.iter().map(|s| s.to_ascii_lowercase()).collect();\n    let mut counts: HashMap<String, usize> = HashMap::new();\n    for run in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '\\'')) {\n        let w = run.trim_matches('\\'').to_ascii_lowercase();\n        if !w.is_empty() && !stop.contains(&w) {\n            *counts.entry(w).or_insert(0) += 1;\n        }\n    }\n    let mut out: Vec<(String, usize)> = counts.into_iter().collect();\n    out.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));\n    if top > 0 {\n        out.truncate(top);\n    }\n    out\n}\n",
+  "test_code": "#[cfg(test)]\nmod tests {\n    use super::*;\n    fn w(v: &[(&str, usize)]) -> Vec<(String, usize)> { v.iter().map(|&(s, n)| (s.to_string(), n)).collect() }\n    #[test] fn empty() { assert_eq!(word_freq(\"\", &[], 0), w(&[])); }\n    #[test] fn basic() { assert_eq!(word_freq(\"a b a\", &[], 0), w(&[(\"a\", 2), (\"b\", 1)])); }\n    #[test] fn case() { assert_eq!(word_freq(\"The the THE cat\", &[], 0), w(&[(\"the\", 3), (\"cat\", 1)])); }\n    #[test] fn stop() { assert_eq!(word_freq(\"the cat the dog\", &[\"THE\"], 0), w(&[(\"cat\", 1), (\"dog\", 1)])); }\n    #[test] fn apostrophes() { assert_eq!(word_freq(\"don't 'quoted' ''\", &[], 0), w(&[(\"don't\", 1), (\"quoted\", 1)])); }\n    #[test] fn punctuation() { assert_eq!(word_freq(\"a,b;a-b\", &[], 0), w(&[(\"a\", 2), (\"b\", 2)])); }\n    #[test] fn top() { assert_eq!(word_freq(\"c b a a b c d\", &[], 2), w(&[(\"a\", 2), (\"b\", 2)])); }\n    #[test] fn digits() { assert_eq!(word_freq(\"x1 x1 2\", &[], 0), w(&[(\"x1\", 2), (\"2\", 1)])); }\n    #[test] fn non_ascii() { assert_eq!(word_freq(\"caf\\u{e9}x\", &[], 0), w(&[(\"caf\", 1), (\"x\", 1)])); }\n    #[test] fn top_large() { assert_eq!(word_freq(\"a\", &[], 5), w(&[(\"a\", 1)])); }\n}\n"
+ },
+ {
+  "id": "rs_refactor_02",
+  "lang": "rust",
+  "category": "refactor",
+  "title": "Ledger: simple ops to validated overdraft ledger",
+  "fn_name": "apply_ops",
+  "signature": "pub fn apply_ops(balance: i64, ops: &[(char, i64)], overdraft: i64) -> (i64, Vec<usize>)",
+  "starter_code": "/// Version 1 ledger.\n///\n/// Supported codes: 'd' adds the amount, 'w' subtracts it.\n/// Any other code is silently ignored. There is no overdraft\n/// limit and no validation of amounts.\npub fn apply_ops(balance: i64, ops: &[(char, i64)]) -> i64 {\n    let mut current = balance;\n    for op in ops {\n        let (code, amount) = *op;\n        current = apply_one(current, code, amount);\n    }\n    current\n}\n\nfn apply_one(balance: i64, code: char, amount: i64) -> i64 {\n    match code {\n        'd' => deposit(balance, amount),\n        'w' => withdraw(balance, amount),\n        _ => balance,\n    }\n}\n\nfn deposit(balance: i64, amount: i64) -> i64 {\n    balance + amount\n}\n\nfn withdraw(balance: i64, amount: i64) -> i64 {\n    balance - amount\n}\n\n/// Sum of all deposits, used by the monthly statement.\npub fn total_deposits(ops: &[(char, i64)]) -> i64 {\n    let mut total = 0;\n    for &(code, amount) in ops {\n        if code == 'd' {\n            total += amount;\n        }\n    }\n    total\n}\n",
+  "canonical": {
+   "goal": "Apply account operations with an overdraft limit, fees and strict validation.",
+   "inputs": {
+    "balance": "starting balance.",
+    "ops": "(code, amount) operations applied in order.",
+    "overdraft": "how far below zero withdrawals may take the balance; >= 0."
+   },
+   "outputs": "A tuple (final balance, indices of rejected operations in ascending order).",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "an operation's amount is <= 0, or its code is not 'd', 'w' or 'f'",
+     "act": "reject it: record its index and leave the balance unchanged"
+    },
+    {
+     "id": "R2",
+     "cond": "code 'd' (deposit)",
+     "act": "add amount using checked arithmetic; if it would overflow, reject it"
+    },
+    {
+     "id": "R3",
+     "cond": "code 'w' (withdrawal)",
+     "act": "reject it if balance - amount would overflow or would be < -overdraft; otherwise subtract amount"
+    },
+    {
+     "id": "R4",
+     "cond": "code 'f' (fee)",
+     "act": "subtract amount even if the result is below -overdraft; if it would overflow, reject it"
+    }
+   ],
+   "invariants": [
+    "The function never panics.",
+    "Rejected operations have no effect."
+   ],
+   "edge_cases": [
+    "No operations return (balance, empty Vec)."
+   ],
+   "complexity": "O(ops.len()) time.",
+   "forbidden": [
+    "External crates (std only)",
+    "unsafe code"
+   ],
+   "examples": [
+    {
+     "in": "apply_ops(0, &[('d', 5), ('w', 9), ('d', 1), ('q', 1)], 3)",
+     "out": "(6, vec![1, 3])"
+    }
+   ]
+  },
+  "english_prose": "Below is version 1 of our ledger code, which just applies deposits and withdrawals. Please evolve it into version 2, `pub fn apply_ops(balance: i64, ops: &[(char, i64)], overdraft: i64) -> (i64, Vec<usize>)`, which applies account operations with an overdraft limit, fees and strict validation; where this differs from version 1, this description wins. `balance` is the starting balance, `ops` holds (code, amount) operations applied in order, and `overdraft` is how far below zero withdrawals may take the balance, which is >= 0. Return a tuple (final balance, indices of rejected operations in ascending order).\n\nReject any operation whose amount is <= 0 or whose code is not 'd', 'w' or 'f': record its index and leave the balance unchanged. Rejected operations have no effect at all. Code 'd' is a deposit, which adds amount using checked arithmetic and is rejected if it would overflow. Code 'w' is a withdrawal, rejected if balance - amount would overflow or would be < -overdraft, and otherwise subtracting amount. Code 'f' is a fee, which subtracts amount even if the result is below -overdraft, and is rejected only if it would overflow.\n\nThe function must never panic. No operations return (balance, empty Vec). It should run in O(ops.len()) time.\n\nUse Rust edition 2021 with the standard library only: no external crates and no unsafe code. For example, `apply_ops(0, &[('d', 5), ('w', 9), ('d', 1), ('q', 1)], 3)` should equal `(6, vec![1, 3])`.\n\nHere is the current code:\n\n```rust\n/// Version 1 ledger.\n///\n/// Supported codes: 'd' adds the amount, 'w' subtracts it.\n/// Any other code is silently ignored. There is no overdraft\n/// limit and no validation of amounts.\npub fn apply_ops(balance: i64, ops: &[(char, i64)]) -> i64 {\n    let mut current = balance;\n    for op in ops {\n        let (code, amount) = *op;\n        current = apply_one(current, code, amount);\n    }\n    current\n}\n\nfn apply_one(balance: i64, code: char, amount: i64) -> i64 {\n    match code {\n        'd' => deposit(balance, amount),\n        'w' => withdraw(balance, amount),\n        _ => balance,\n    }\n}\n\nfn deposit(balance: i64, amount: i64) -> i64 {\n    balance + amount\n}\n\nfn withdraw(balance: i64, amount: i64) -> i64 {\n    balance - amount\n}\n\n/// Sum of all deposits, used by the monthly statement.\npub fn total_deposits(ops: &[(char, i64)]) -> i64 {\n    let mut total = 0;\n    for &(code, amount) in ops {\n        if code == 'd' {\n            total += amount;\n        }\n    }\n    total\n}\n```\n\nReply with the complete Rust code only (no main function and no tests).",
+  "reference_solution": "pub fn apply_ops(balance: i64, ops: &[(char, i64)], overdraft: i64) -> (i64, Vec<usize>) {\n    let mut bal = balance;\n    let mut rejected = Vec::new();\n    for (i, &(code, amt)) in ops.iter().enumerate() {\n        let next = if amt <= 0 {\n            None\n        } else {\n            match code {\n                'd' => bal.checked_add(amt),\n                'w' => bal.checked_sub(amt).filter(|&b| b >= -overdraft),\n                'f' => bal.checked_sub(amt),\n                _ => None,\n            }\n        };\n        match next {\n            Some(b) => bal = b,\n            None => rejected.push(i),\n        }\n    }\n    (bal, rejected)\n}\n",
+  "test_code": "#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test] fn nothing() { assert_eq!(apply_ops(100, &[], 0), (100, vec![])); }\n    #[test] fn basic() { assert_eq!(apply_ops(100, &[('d', 50), ('w', 120)], 0), (30, vec![])); }\n    #[test] fn overdraft() { assert_eq!(apply_ops(10, &[('w', 20)], 5), (10, vec![0])); assert_eq!(apply_ops(10, &[('w', 15)], 5), (-5, vec![])); }\n    #[test] fn fee_beyond() { assert_eq!(apply_ops(0, &[('f', 7)], 0), (-7, vec![])); }\n    #[test] fn fee_then_withdraw() { assert_eq!(apply_ops(0, &[('f', 7), ('w', 1)], 10), (-8, vec![])); }\n    #[test] fn nonpositive() { assert_eq!(apply_ops(5, &[('d', 0), ('w', -3), ('f', -1)], 0), (5, vec![0, 1, 2])); }\n    #[test] fn unknown() { assert_eq!(apply_ops(5, &[('x', 1), ('D', 1)], 0), (5, vec![0, 1])); }\n    #[test] fn deposit_overflow() { assert_eq!(apply_ops(i64::MAX, &[('d', 1)], 0), (i64::MAX, vec![0])); }\n    #[test] fn fee_overflow() { assert_eq!(apply_ops(i64::MIN, &[('f', 1)], 0), (i64::MIN, vec![0])); }\n    #[test] fn withdraw_overflow() { assert_eq!(apply_ops(i64::MIN + 5, &[('w', 10)], i64::MAX), (i64::MIN + 5, vec![0])); }\n    #[test] fn mixed() { assert_eq!(apply_ops(0, &[('d', 5), ('w', 9), ('d', 1), ('q', 1)], 3), (6, vec![1, 3])); }\n}\n"
+ }
+]

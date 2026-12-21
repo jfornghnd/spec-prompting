@@ -1,0 +1,520 @@
+[
+ {
+  "id": "js_algo_01",
+  "lang": "javascript",
+  "category": "algo",
+  "title": "Glob matcher with brace groups, classes and hidden segments",
+  "fn_name": "globMatch",
+  "signature": "function globMatch(pattern, path)",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Decide whether a slash-separated path matches a glob pattern.",
+   "inputs": {
+    "pattern": "ASCII string glob pattern.",
+    "path": "ASCII string path."
+   },
+   "outputs": "`true` when the whole path matches the whole pattern, otherwise `false`.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "always",
+     "act": "split both pattern and path on every `/` character (escaped or not) into segments and match segment by segment, from first to last; every segment of both must be used"
+    },
+    {
+     "id": "R2",
+     "cond": "a pattern segment contains a brace group",
+     "act": "expand it before matching: find the first unescaped `{` that has an unescaped `}` after it; the group ends at the first such `}`; its body is split on unescaped `,` into alternatives (empty alternatives allowed); replace the segment by one copy per alternative (prefix + alternative + suffix, in order) and repeat on each copy; the segment matches if any copy matches; brackets have no special meaning during expansion"
+    },
+    {
+     "id": "R3",
+     "cond": "a pattern segment, after expansion, is exactly `**`",
+     "act": "it matches zero or more whole path segments"
+    },
+    {
+     "id": "R4",
+     "cond": "`**` appears inside a longer segment",
+     "act": "it behaves like `*`"
+    },
+    {
+     "id": "R5",
+     "cond": "`*` in a segment",
+     "act": "matches any run of characters, possibly empty, inside one segment"
+    },
+    {
+     "id": "R6",
+     "cond": "`?` in a segment",
+     "act": "matches exactly one character"
+    },
+    {
+     "id": "R7",
+     "cond": "`[` starts a class",
+     "act": "`[set]` matches one character in the set and `[!set]` one character not in it; a `]` right after `[` or `[!` is a member; the class ends at the next `]`; inside a class every character is literal except `-` between two characters, which makes an inclusive range by character code; a `-` first or last is literal; a reversed range such as `[z-a]` matches nothing; a `[` with no closing `]` is a literal `[`"
+    },
+    {
+     "id": "R8",
+     "cond": "`\\` (backslash) appears",
+     "act": "the next character is literal; a trailing backslash is a literal backslash"
+    },
+    {
+     "id": "R9",
+     "cond": "a path segment starts with `.`",
+     "act": "it can only be matched by a pattern segment (after expansion) whose first item is a literal `.` (plain or escaped); `*`, `?`, classes and `**` never match a leading `.`, and `**` never consumes such a segment"
+    },
+    {
+     "id": "R10",
+     "cond": "a `{` has no unescaped `}` after it, or `}` and `,` appear outside a group",
+     "act": "they are literal characters"
+    }
+   ],
+   "invariants": [
+    "The result depends only on the two strings.",
+    "Matching is case sensitive."
+   ],
+   "edge_cases": [
+    "`globMatch(\"\", \"\")` is `true`.",
+    "`a/**` matches `a` because `**` may match zero segments.",
+    "`globMatch(\"**\", \"a/.b\")` is `false`."
+   ],
+   "complexity": "Polynomial in pattern and path length (memoize segment matching); no regular expressions built from the pattern are required.",
+   "forbidden": [
+    "Importing or requiring any module (zero dependencies)",
+    "Using the RegExp constructor on text derived from the pattern"
+   ],
+   "examples": [
+    {
+     "in": "globMatch(\"src/**/*.js\", \"src/a/b/c.js\")",
+     "out": "true"
+    },
+    {
+     "in": "globMatch(\"*.{js,mjs}\", \"app.cjs\")",
+     "out": "false"
+    },
+    {
+     "in": "globMatch(\"src/**/*.js\", \"src/.cache/c.js\")",
+     "out": "false"
+    }
+   ]
+  },
+  "english_prose": "Implement `function globMatch(pattern, path)`, which returns `true` when the whole path matches the whole glob pattern and `false` otherwise. Both arguments are ASCII strings. Matching is case sensitive and depends only on the two strings.\n\nBoth strings are first split on every `/` character, escaped or not, and segments are matched one by one from first to last; every segment of both sides has to be used. Before a pattern segment is matched its brace groups are expanded: find the first unescaped `{` that has an unescaped `}` after it, let the group end at the first such `}`, split its body on unescaped `,` into alternatives (empty alternatives are allowed), replace the segment by one copy per alternative made of the prefix, the alternative and the suffix in that order, and repeat the expansion on each copy. Brackets have no special meaning during expansion, and the segment matches if any copy matches. A `{` with no unescaped `}` after it is literal, as are `}` and `,` outside a group.\n\nA pattern segment that is exactly `**` after expansion matches zero or more whole path segments, so `a/**` matches `a`; when `**` appears inside a longer segment it behaves like `*`. Inside a segment, `*` matches any run of characters, possibly empty, and `?` matches exactly one character. A class written `[set]` matches one character in the set and `[!set]` one character not in it. A `]` right after `[` or `[!` is a member, and the class ends at the next `]`. Inside a class every character is literal except a `-` between two characters, which makes an inclusive range by character code; a `-` first or last is literal, a reversed range such as `[z-a]` matches nothing, and a `[` with no closing `]` is a literal `[`. A `\\` (backslash) makes the next character literal, and a trailing backslash is a literal backslash.\n\nHidden segments get special treatment: a path segment that starts with `.` can only be matched by a pattern segment (after expansion) whose first item is a literal `.`, plain or escaped. `*`, `?`, classes and `**` never match a leading `.`, and `**` never consumes such a segment, so `globMatch(\"**\", \"a/.b\")` is `false`. Note that `globMatch(\"\", \"\")` is `true`.\n\nKeep it polynomial in the pattern and path lengths by memoizing segment matching; you do not need to build regular expressions from the pattern, and using the RegExp constructor on text derived from the pattern is forbidden.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. Also, using the RegExp constructor on text derived from the pattern is not allowed. For example, `globMatch(\"src/**/*.js\", \"src/a/b/c.js\")` should equal `true`, and `globMatch(\"*.{js,mjs}\", \"app.cjs\")` should equal `false`, and `globMatch(\"src/**/*.js\", \"src/.cache/c.js\")` should equal `false`.\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "english_prompt": "Implement `function globMatch(pattern, path)`, which returns `true` when the whole path matches the whole glob pattern and `false` otherwise. Both arguments are ASCII strings. Matching is case sensitive and depends only on the two strings.\n\nBoth strings are first split on every `/` character, escaped or not, and segments are matched one by one from first to last; every segment of both sides has to be used. Before a pattern segment is matched its brace groups are expanded: find the first unescaped `{` that has an unescaped `}` after it, let the group end at the first such `}`, split its body on unescaped `,` into alternatives (empty alternatives are allowed), replace the segment by one copy per alternative made of the prefix, the alternative and the suffix in that order, and repeat the expansion on each copy. Brackets have no special meaning during expansion, and the segment matches if any copy matches. A `{` with no unescaped `}` after it is literal, as are `}` and `,` outside a group.\n\nA pattern segment that is exactly `**` after expansion matches zero or more whole path segments, so `a/**` matches `a`; when `**` appears inside a longer segment it behaves like `*`. Inside a segment, `*` matches any run of characters, possibly empty, and `?` matches exactly one character. A class written `[set]` matches one character in the set and `[!set]` one character not in it. A `]` right after `[` or `[!` is a member, and the class ends at the next `]`. Inside a class every character is literal except a `-` between two characters, which makes an inclusive range by character code; a `-` first or last is literal, a reversed range such as `[z-a]` matches nothing, and a `[` with no closing `]` is a literal `[`. A `\\` (backslash) makes the next character literal, and a trailing backslash is a literal backslash.\n\nHidden segments get special treatment: a path segment that starts with `.` can only be matched by a pattern segment (after expansion) whose first item is a literal `.`, plain or escaped. `*`, `?`, classes and `**` never match a leading `.`, and `**` never consumes such a segment, so `globMatch(\"**\", \"a/.b\")` is `false`. Note that `globMatch(\"\", \"\")` is `true`.\n\nKeep it polynomial in the pattern and path lengths by memoizing segment matching; you do not need to build regular expressions from the pattern, and using the RegExp constructor on text derived from the pattern is forbidden.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. Also, using the RegExp constructor on text derived from the pattern is not allowed. For example, `globMatch(\"src/**/*.js\", \"src/a/b/c.js\")` should equal `true`, and `globMatch(\"*.{js,mjs}\", \"app.cjs\")` should equal `false`, and `globMatch(\"src/**/*.js\", \"src/.cache/c.js\")` should equal `false`.\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "reference_solution": "function expandBraces(seg) {\n  for (let i = 0; i < seg.length; i++) {\n    if (seg[i] === '\\\\') { i++; continue; }\n    if (seg[i] !== '{') continue;\n    const alts = [];\n    let cur = '';\n    for (let j = i + 1; j < seg.length; j++) {\n      const c = seg[j];\n      if (c === '\\\\') { cur += seg.slice(j, j + 2); j++; continue; }\n      if (c === ',') { alts.push(cur); cur = ''; continue; }\n      if (c === '}') {\n        alts.push(cur);\n        const pre = seg.slice(0, i), post = seg.slice(j + 1);\n        return alts.flatMap((a) => expandBraces(pre + a + post));\n      }\n      cur += c;\n    }\n    return [seg];\n  }\n  return [seg];\n}\n\nfunction tokenize(s) {\n  const t = [];\n  for (let i = 0; i < s.length; i++) {\n    const c = s[i];\n    if (c === '\\\\') {\n      if (i + 1 < s.length) { t.push({ k: 'lit', c: s[i + 1] }); i++; } else t.push({ k: 'lit', c: '\\\\' });\n    } else if (c === '*') {\n      if (!t.length || t[t.length - 1].k !== 'star') t.push({ k: 'star' });\n    } else if (c === '?') {\n      t.push({ k: 'any' });\n    } else if (c === '[') {\n      let j = i + 1, neg = false;\n      if (s[j] === '!') { neg = true; j++; }\n      const start = j;\n      if (s[j] === ']') j++;\n      while (j < s.length && s[j] !== ']') j++;\n      if (j >= s.length) { t.push({ k: 'lit', c: '[' }); continue; }\n      t.push({ k: 'cls', neg, body: s.slice(start, j) });\n      i = j;\n    } else {\n      t.push({ k: 'lit', c });\n    }\n  }\n  return t;\n}\n\nfunction inClass(body, ch) {\n  for (let i = 0; i < body.length; ) {\n    if (body[i + 1] === '-' && i + 2 < body.length) {\n      if (ch >= body[i] && ch <= body[i + 2]) return true;\n      i += 3;\n    } else {\n      if (ch === body[i]) return true;\n      i += 1;\n    }\n  }\n  return false;\n}\n\nfunction segMatch(tokens, s) {\n  if (s[0] === '.' && !(tokens.length && tokens[0].k === 'lit' && tokens[0].c === '.')) return false;\n  const n = tokens.length, m = s.length;\n  let prev = new Array(m + 1).fill(false);\n  prev[m] = true;\n  for (let i = n - 1; i >= 0; i--) {\n    const cur = new Array(m + 1).fill(false);\n    const t = tokens[i];\n    for (let j = m; j >= 0; j--) {\n      if (t.k === 'star') cur[j] = prev[j] || (j < m && cur[j + 1]);\n      else if (j < m) {\n        const ch = s[j];\n        const ok = t.k === 'any' || (t.k === 'lit' && t.c === ch) || (t.k === 'cls' && inClass(t.body, ch) !== t.neg);\n        cur[j] = ok && prev[j + 1];\n      }\n    }\n    prev = cur;\n  }\n  return prev[0];\n}\n\nfunction globMatch(pattern, path) {\n  const pSegs = pattern.split('/').map((seg) => expandBraces(seg).map((a) => (a === '**' ? null : tokenize(a))));\n  const sSegs = path.split('/');\n  const memo = new Map();\n  const go = (pi, si) => {\n    const key = pi * (sSegs.length + 1) + si;\n    if (memo.has(key)) return memo.get(key);\n    let res = false;\n    if (pi === pSegs.length) res = si === sSegs.length;\n    else {\n      for (const alt of pSegs[pi]) {\n        if (alt === null) {\n          for (let k = si; ; k++) {\n            if (go(pi + 1, k)) { res = true; break; }\n            if (k >= sSegs.length || sSegs[k].startsWith('.')) break;\n          }\n        } else if (si < sSegs.length && segMatch(alt, sSegs[si]) && go(pi + 1, si + 1)) {\n          res = true;\n        }\n        if (res) break;\n      }\n    }\n    memo.set(key, res);\n    return res;\n  };\n  return go(0, 0);\n}\n",
+  "test_code": "{\nconst assert = require('node:assert/strict');\n(async () => {\n  assert.equal(globMatch('src/**/*.js', 'src/a/b/c.js'), true);\n  assert.equal(globMatch('src/**/*.js', 'src/c.js'), true);\n  assert.equal(globMatch('src/**/*.js', 'src/.cache/c.js'), false);\n  assert.deepEqual(['app.mjs', 'app.js', 'app.cjs', 'app.'].map((p) => globMatch('*.{js,mjs}', p)), [true, true, false, false]);\n  assert.deepEqual(['d1.txt', 'b1.txt', 'D1.txt', 'd12.txt'].map((p) => globMatch('[!a-c]?.txt', p)), [true, false, true, false]);\n  assert.deepEqual([globMatch('a\\\\*b', 'a*b'), globMatch('a\\\\*b', 'axb'), globMatch('a\\\\', 'a\\\\'), globMatch('a\\\\?', 'a?')], [true, false, true, true]);\n  assert.deepEqual([globMatch('*', '.env'), globMatch('.*', '.env'), globMatch('\\\\.*', '.env'), globMatch('?env', '.env'), globMatch('[.]env', '.env')], [false, true, true, false, false]);\n  assert.deepEqual([globMatch('[]x]', ']'), globMatch('[]x]', 'x'), globMatch('[!]]', ']'), globMatch('[a-]', '-'), globMatch('[z-a]', 'z'), globMatch('[ab', '[ab')], [true, true, false, true, false, true]);\n  assert.deepEqual([globMatch('{a,b', '{a,b'), globMatch('a,b}', 'a,b}'), globMatch('x{,y}z', 'xz'), globMatch('x{,y}z', 'xyz'), globMatch('{a\\\\,b,c}', 'a,b')], [true, true, true, true, true]);\n  assert.deepEqual([globMatch('lib/**', 'lib'), globMatch('**/x', 'x'), globMatch('**/x', 'a/.b/x'), globMatch('**', 'a/.b'), globMatch('**/.b/x', 'a/.b/x'), globMatch('', ''), globMatch('', 'a')], [true, true, false, false, true, true, false]);\n  assert.deepEqual([globMatch('x**y', 'xzzy'), globMatch('x**y', 'x/y'), globMatch('a/*/c', 'a//c'), globMatch('a/*/c', 'a/b/d/c'), globMatch('{**,q}/c', 'a/b/c'), globMatch('A*', 'abc')], [true, false, true, false, true, false]);\n  assert.equal(globMatch('{src,test}/**/[a-c]*.{ts,js}', 'test/unit/deep/b1.js'), true);\n})().then(() => console.log('ALL_OK'), (e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });\n}\n"
+ },
+ {
+  "id": "js_algo_02",
+  "lang": "javascript",
+  "category": "algo",
+  "title": "Instant-runoff tally with backward tie-breaking",
+  "fn_name": "instantRunoff",
+  "signature": "function instantRunoff(ballots, candidates)",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Run an instant-runoff election and report every round.",
+   "inputs": {
+    "ballots": "array of arrays of candidate names, most preferred first.",
+    "candidates": "array of distinct names made of ASCII letters, in listing order."
+   },
+   "outputs": "A plain object `{winner, rounds, eliminated}`: `winner` is a name or `null`; `rounds` is an array of plain objects `{counts, exhausted}`, where `counts` is a plain object mapping every continuing candidate (keys in listing order) to its vote count, zero included, and `exhausted` is the number of exhausted ballots; `eliminated` lists eliminated names in elimination order.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "preparing ballots",
+     "act": "ignore names that are not in `candidates` and keep only the first occurrence of a repeated name on a ballot; inputs are not mutated"
+    },
+    {
+     "id": "R2",
+     "cond": "`candidates` is empty",
+     "act": "return `{winner: null, rounds: [], eliminated: []}`"
+    },
+    {
+     "id": "R3",
+     "cond": "each round",
+     "act": "every ballot counts one vote for its highest-ranked continuing candidate; a ballot with no continuing candidate (including one that never had a valid name) is exhausted; record `{counts, exhausted}` for the round, including the final round"
+    },
+    {
+     "id": "R4",
+     "cond": "exactly one candidate continues",
+     "act": "that candidate wins, even with zero votes"
+    },
+    {
+     "id": "R5",
+     "cond": "a candidate's votes times 2 is strictly greater than the number of non-exhausted ballots",
+     "act": "that candidate wins"
+    },
+    {
+     "id": "R6",
+     "cond": "otherwise",
+     "act": "eliminate exactly one candidate: the one with the fewest votes this round; on a tie, keep only the tied candidates with the fewest votes in the previous round, then the round before, back to round 1; if still tied, eliminate the one that appears latest in `candidates`; then start the next round"
+    }
+   ],
+   "invariants": [
+    "Every round's `counts` holds exactly the continuing candidates.",
+    "`rounds.length === eliminated.length + 1` whenever `candidates` is non-empty."
+   ],
+   "edge_cases": [
+    "No ballots at all: every count is 0, candidates are eliminated by the tie rule until one remains.",
+    "A ballot listing only unknown names is exhausted from round 1."
+   ],
+   "complexity": "O(R * (B * L + C)) for R rounds, B ballots, L ballot length, C candidates.",
+   "forbidden": [
+    "Importing or requiring any module (zero dependencies)"
+   ],
+   "examples": [
+    {
+     "in": "instantRunoff([[\"a\"], [\"b\"], [\"b\", \"a\"], [\"c\", \"a\"], [\"a\"]], [\"a\", \"b\", \"c\"])",
+     "out": "{winner: \"a\", rounds: [{counts: {a: 2, b: 2, c: 1}, exhausted: 0}, {counts: {a: 3, b: 2}, exhausted: 0}], eliminated: [\"c\"]}"
+    },
+    {
+     "in": "instantRunoff([], [\"x\", \"y\"])",
+     "out": "{winner: \"x\", rounds: [{counts: {x: 0, y: 0}, exhausted: 0}, {counts: {x: 0}, exhausted: 0}], eliminated: [\"y\"]}"
+    }
+   ]
+  },
+  "english_prose": "Implement `function instantRunoff(ballots, candidates)`, which runs an instant-runoff election. `ballots` is an array of arrays of candidate names, most preferred first, and `candidates` is an array of distinct names made of ASCII letters, in listing order. Return a plain object `{winner, rounds, eliminated}`. `winner` is a name or `null`. `rounds` is an array of plain objects `{counts, exhausted}`, where `counts` is a plain object mapping every continuing candidate, with keys in listing order, to its vote count (zero included), and `exhausted` is the number of exhausted ballots. `eliminated` lists the eliminated names in elimination order.\n\nWhen preparing ballots, ignore names that are not in `candidates` and keep only the first occurrence of a name repeated on one ballot; the inputs must not be mutated. If `candidates` is empty, return `{winner: null, rounds: [], eliminated: []}`.\n\nIn each round every ballot counts one vote for its highest-ranked continuing candidate. A ballot with no continuing candidate, including one that never had a valid name, is exhausted from that round on, so a ballot listing only unknown names is exhausted from round 1. Record `{counts, exhausted}` for every round, including the final one; each round's `counts` holds exactly the continuing candidates, and whenever `candidates` is non-empty `rounds.length === eliminated.length + 1`. If exactly one candidate continues, that candidate wins even with zero votes. Otherwise, if some candidate's votes times 2 is strictly greater than the number of non-exhausted ballots, that candidate wins. Otherwise exactly one candidate is eliminated before the next round: the one with the fewest votes this round. On a tie, keep only the tied candidates with the fewest votes in the previous round, then in the round before that, and so on back to round 1; if they are still tied, eliminate the one that appears latest in `candidates`. With no ballots at all every count is 0, and candidates are eliminated by that tie rule until one remains.\n\nAim for O(R * (B * L + C)) time for R rounds, B ballots, L ballot length and C candidates.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. For example, `instantRunoff([[\"a\"], [\"b\"], [\"b\", \"a\"], [\"c\", \"a\"], [\"a\"]], [\"a\", \"b\", \"c\"])` should equal `{winner: \"a\", rounds: [{counts: {a: 2, b: 2, c: 1}, exhausted: 0}, {counts: {a: 3, b: 2}, exhausted: 0}], eliminated: [\"c\"]}`, and `instantRunoff([], [\"x\", \"y\"])` should equal `{winner: \"x\", rounds: [{counts: {x: 0, y: 0}, exhausted: 0}, {counts: {x: 0}, exhausted: 0}], eliminated: [\"y\"]}`.\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "english_prompt": "Implement `function instantRunoff(ballots, candidates)`, which runs an instant-runoff election. `ballots` is an array of arrays of candidate names, most preferred first, and `candidates` is an array of distinct names made of ASCII letters, in listing order. Return a plain object `{winner, rounds, eliminated}`. `winner` is a name or `null`. `rounds` is an array of plain objects `{counts, exhausted}`, where `counts` is a plain object mapping every continuing candidate, with keys in listing order, to its vote count (zero included), and `exhausted` is the number of exhausted ballots. `eliminated` lists the eliminated names in elimination order.\n\nWhen preparing ballots, ignore names that are not in `candidates` and keep only the first occurrence of a name repeated on one ballot; the inputs must not be mutated. If `candidates` is empty, return `{winner: null, rounds: [], eliminated: []}`.\n\nIn each round every ballot counts one vote for its highest-ranked continuing candidate. A ballot with no continuing candidate, including one that never had a valid name, is exhausted from that round on, so a ballot listing only unknown names is exhausted from round 1. Record `{counts, exhausted}` for every round, including the final one; each round's `counts` holds exactly the continuing candidates, and whenever `candidates` is non-empty `rounds.length === eliminated.length + 1`. If exactly one candidate continues, that candidate wins even with zero votes. Otherwise, if some candidate's votes times 2 is strictly greater than the number of non-exhausted ballots, that candidate wins. Otherwise exactly one candidate is eliminated before the next round: the one with the fewest votes this round. On a tie, keep only the tied candidates with the fewest votes in the previous round, then in the round before that, and so on back to round 1; if they are still tied, eliminate the one that appears latest in `candidates`. With no ballots at all every count is 0, and candidates are eliminated by that tie rule until one remains.\n\nAim for O(R * (B * L + C)) time for R rounds, B ballots, L ballot length and C candidates.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. For example, `instantRunoff([[\"a\"], [\"b\"], [\"b\", \"a\"], [\"c\", \"a\"], [\"a\"]], [\"a\", \"b\", \"c\"])` should equal `{winner: \"a\", rounds: [{counts: {a: 2, b: 2, c: 1}, exhausted: 0}, {counts: {a: 3, b: 2}, exhausted: 0}], eliminated: [\"c\"]}`, and `instantRunoff([], [\"x\", \"y\"])` should equal `{winner: \"x\", rounds: [{counts: {x: 0, y: 0}, exhausted: 0}, {counts: {x: 0}, exhausted: 0}], eliminated: [\"y\"]}`.\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "reference_solution": "function instantRunoff(ballots, candidates) {\n  const valid = new Set(candidates);\n  const prefs = ballots.map((b) => {\n    const seen = new Set();\n    const out = [];\n    for (const n of b) if (valid.has(n) && !seen.has(n)) { seen.add(n); out.push(n); }\n    return out;\n  });\n  let alive = candidates.slice();\n  const rounds = [], eliminated = [], history = [];\n  if (!alive.length) return { winner: null, rounds, eliminated };\n  for (;;) {\n    const live = new Set(alive);\n    const counts = {};\n    for (const c of alive) counts[c] = 0;\n    let exhausted = 0;\n    for (const p of prefs) {\n      const top = p.find((n) => live.has(n));\n      if (top === undefined) exhausted++;\n      else counts[top]++;\n    }\n    rounds.push({ counts, exhausted });\n    history.push(counts);\n    const active = prefs.length - exhausted;\n    if (alive.length === 1) return { winner: alive[0], rounds, eliminated };\n    const maj = alive.find((c) => counts[c] * 2 > active);\n    if (maj !== undefined) return { winner: maj, rounds, eliminated };\n    const min = Math.min(...alive.map((c) => counts[c]));\n    let tied = alive.filter((c) => counts[c] === min);\n    for (let r = history.length - 2; r >= 0 && tied.length > 1; r--) {\n      const m = Math.min(...tied.map((c) => history[r][c]));\n      tied = tied.filter((c) => history[r][c] === m);\n    }\n    const out = tied[tied.length - 1];\n    eliminated.push(out);\n    alive = alive.filter((c) => c !== out);\n  }\n}\n",
+  "test_code": "{\nconst assert = require('node:assert/strict');\n(async () => {\n  assert.deepStrictEqual(instantRunoff([['a'], ['b'], ['b', 'a'], ['c', 'a'], ['a']], ['a', 'b', 'c']),\n    { winner: 'a', rounds: [{ counts: { a: 2, b: 2, c: 1 }, exhausted: 0 }, { counts: { a: 3, b: 2 }, exhausted: 0 }], eliminated: ['c'] });\n  assert.deepStrictEqual(instantRunoff([], ['x', 'y']),\n    { winner: 'x', rounds: [{ counts: { x: 0, y: 0 }, exhausted: 0 }, { counts: { x: 0 }, exhausted: 0 }], eliminated: ['y'] });\n  assert.deepStrictEqual(instantRunoff([['a']], []), { winner: null, rounds: [], eliminated: [] });\n  assert.deepStrictEqual(instantRunoff([['q', 'z'], ['z']], ['z']), { winner: 'z', rounds: [{ counts: { z: 2 }, exhausted: 0 }], eliminated: [] });\n  // exhausted ballots shrink the majority threshold; unknown-only ballot exhausted from round 1\n  assert.deepStrictEqual(instantRunoff([['a'], ['a'], ['b'], ['c'], ['zz']], ['a', 'b', 'c']),\n    { winner: 'a', rounds: [{ counts: { a: 2, b: 1, c: 1 }, exhausted: 1 }, { counts: { a: 2, b: 1 }, exhausted: 2 }], eliminated: ['c'] });\n  // exact half is not a majority\n  const r1 = instantRunoff([['a'], ['b']], ['a', 'b']);\n  assert.deepStrictEqual([r1.winner, r1.eliminated, r1.rounds.length], ['a', ['b'], 2]);\n  // duplicate names on a ballot count once; second choice used after elimination\n  assert.deepStrictEqual(instantRunoff([['c', 'c', 'b'], ['a'], ['a'], ['b'], ['b']], ['a', 'b', 'c']).rounds[1],\n    { counts: { a: 2, b: 3 }, exhausted: 0 });\n  // backward tie-break: b and c tie at 2 in round 2; in round 1 b had fewer -> b eliminated\n  const ballots = [['a'], ['a'], ['a'], ['b'], ['c'], ['c'], ['d', 'b'], ['e'], ['e'], ['e']];\n  const r2 = instantRunoff(ballots, ['a', 'b', 'c', 'd', 'e']);\n  assert.deepStrictEqual(r2.eliminated.slice(0, 2), ['d', 'b']);\n  assert.deepStrictEqual(r2.rounds[1].counts, { a: 3, b: 2, c: 2, e: 3 });\n  // full tie everywhere -> latest listed goes first\n  assert.deepStrictEqual(instantRunoff([['a'], ['b'], ['c']], ['a', 'b', 'c']).eliminated, ['c', 'b']);\n  // inputs are not mutated\n  const bs = [['b', 'a'], ['a']]; const cs = ['a', 'b'];\n  instantRunoff(bs, cs);\n  assert.deepStrictEqual([bs, cs], [[['b', 'a'], ['a']], ['a', 'b']]);\n})().then(() => console.log('ALL_OK'), (e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });\n}\n"
+ },
+ {
+  "id": "js_bugfix_01",
+  "lang": "javascript",
+  "category": "bugfix",
+  "title": "Fix the compact duration parser",
+  "fn_name": "parseDuration",
+  "signature": "function parseDuration(s)",
+  "starter_code": "// Duration parser: \"1h30m\" -> 5400000 milliseconds.\nconst UNIT_MS = { d: 86400000, h: 3600000, m: 60000, s: 1000, ms: 1 };\nconst UNIT_RANK = { d: 4, h: 3, m: 2, s: 1, ms: 0 };\n\nfunction parseDuration(s) {\n  if (typeof s !== 'string') {\n    throw new TypeError('duration must be a string');\n  }\n  let i = 0;\n  let sign = 1;\n  if (s[0] === '-') {\n    sign = -1;\n    i = 1;\n  }\n  const re = /(\\d+)(?:\\.(\\d+))?(d|h|m|s|ms)/y;\n  let total = 0;\n  let lastRank = Infinity;\n  let sawFraction = false;\n  let parts = 0;\n  while (i < s.length) {\n    if (sawFraction) {\n      throw new SyntaxError('fraction only allowed in the last component');\n    }\n    re.lastIndex = i;\n    const m = re.exec(s);\n    if (!m) {\n      throw new SyntaxError('invalid duration: ' + s);\n    }\n    const unit = m[3];\n    const rank = UNIT_RANK[unit];\n    if (rank > lastRank) {\n      throw new SyntaxError('units must be in descending order');\n    }\n    lastRank = rank;\n    let value = Number(m[1]);\n    if (m[2] !== undefined) {\n      value = parseFloat(m[1] + '.' + m[2]);\n      sawFraction = true;\n    }\n    total += value * UNIT_MS[unit];\n    parts += 1;\n    i = re.lastIndex;\n  }\n  if (parts === 0) {\n    throw new SyntaxError('empty duration');\n  }\n  return Math.round(sign * total);\n}\n",
+  "canonical": {
+   "goal": "Parse a compact duration string such as `1h30m` into an integer number of milliseconds.",
+   "inputs": {
+    "s": "the duration text."
+   },
+   "outputs": "An integer number of milliseconds (a JavaScript number, never `-0`).",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "`s` is not a string",
+     "act": "throw `TypeError`"
+    },
+    {
+     "id": "R2",
+     "cond": "grammar",
+     "act": "an optional leading `-` followed by one or more components, with no whitespace or other characters anywhere; a component is one or more ASCII digits, optionally `.` and one or more digits, then a unit"
+    },
+    {
+     "id": "R3",
+     "cond": "units",
+     "act": "`d` = 86400000, `h` = 3600000, `m` = 60000, `s` = 1000, `ms` = 1 milliseconds; units are lowercase and `ms` is a single unit"
+    },
+    {
+     "id": "R4",
+     "cond": "component order",
+     "act": "units must strictly decrease in size (`d` > `h` > `m` > `s` > `ms`); a repeated or increasing unit is invalid"
+    },
+    {
+     "id": "R5",
+     "cond": "a component has a fraction",
+     "act": "it must be the last component"
+    },
+    {
+     "id": "R6",
+     "cond": "computing the value",
+     "act": "sum every component exactly (fractional parts computed with exact decimal arithmetic, not binary floating point), round the magnitude to the nearest integer with halves rounded up, then apply the sign; a zero result is `0`, never `-0`"
+    },
+    {
+     "id": "R7",
+     "cond": "the text breaks any rule above (including empty text or a lone `-`)",
+     "act": "throw `SyntaxError`"
+    }
+   ],
+   "invariants": [
+    "Results are exact for every input whose magnitude stays below 2**53 milliseconds."
+   ],
+   "edge_cases": [
+    "`parseDuration(\"1.0005s\")` is `1001` (exactly 1000.5 ms, rounded up).",
+    "`parseDuration(\"-1.5ms\")` is `-2`.",
+    "`parseDuration(\"-0s\")` is `0`, not `-0`.",
+    "`parseDuration(\"1h1h\")` and `parseDuration(\"1m1h\")` throw `SyntaxError`."
+   ],
+   "complexity": "O(len(s)).",
+   "forbidden": [
+    "Importing or requiring any module (zero dependencies)"
+   ],
+   "examples": [
+    {
+     "in": "parseDuration(\"1h30m\")",
+     "out": "5400000"
+    },
+    {
+     "in": "parseDuration(\"1500ms\")",
+     "out": "1500"
+    },
+    {
+     "in": "parseDuration(\"2d0.25s\")",
+     "out": "172800250"
+    }
+   ]
+  },
+  "english_prose": "The function `function parseDuration(s)` below is meant to parse a compact duration string such as `1h30m` into an integer number of milliseconds, returned as a JavaScript number and never `-0`, but it has bugs. Fix it so that it behaves exactly as follows.\n\nIf `s` is not a string, throw `TypeError`. A valid duration is an optional leading `-` followed by one or more components, with no whitespace or other characters anywhere. A component is one or more ASCII digits, optionally `.` and one or more digits, then a unit. The units are `d` = 86400000, `h` = 3600000, `m` = 60000, `s` = 1000 and `ms` = 1 milliseconds; they are lowercase and `ms` is a single unit. Units must strictly decrease in size (`d` > `h` > `m` > `s` > `ms`), so a repeated or increasing unit is invalid: `parseDuration(\"1h1h\")` and `parseDuration(\"1m1h\")` throw `SyntaxError`. A component with a fraction must be the last component. When the text breaks any of these rules, including empty text or a lone `-`, throw `SyntaxError`.\n\nTo compute the value, sum every component exactly, computing fractional parts with exact decimal arithmetic rather than binary floating point; round the magnitude to the nearest integer with halves rounded up, then apply the sign. A zero result is `0`, never `-0`. So `parseDuration(\"1.0005s\")` is `1001` (exactly 1000.5 ms, rounded up), `parseDuration(\"-1.5ms\")` is `-2` and `parseDuration(\"-0s\")` is `0`, not `-0`. Results must be exact for every input whose magnitude stays below 2**53 milliseconds, and the parser should run in O(len(s)) time.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. For example, `parseDuration(\"1h30m\")` should equal `5400000`, and `parseDuration(\"1500ms\")` should equal `1500`, and `parseDuration(\"2d0.25s\")` should equal `172800250`.\n\nHere is the current code:\n\n```javascript\n// Duration parser: \"1h30m\" -> 5400000 milliseconds.\nconst UNIT_MS = { d: 86400000, h: 3600000, m: 60000, s: 1000, ms: 1 };\nconst UNIT_RANK = { d: 4, h: 3, m: 2, s: 1, ms: 0 };\n\nfunction parseDuration(s) {\n  if (typeof s !== 'string') {\n    throw new TypeError('duration must be a string');\n  }\n  let i = 0;\n  let sign = 1;\n  if (s[0] === '-') {\n    sign = -1;\n    i = 1;\n  }\n  const re = /(\\d+)(?:\\.(\\d+))?(d|h|m|s|ms)/y;\n  let total = 0;\n  let lastRank = Infinity;\n  let sawFraction = false;\n  let parts = 0;\n  while (i < s.length) {\n    if (sawFraction) {\n      throw new SyntaxError('fraction only allowed in the last component');\n    }\n    re.lastIndex = i;\n    const m = re.exec(s);\n    if (!m) {\n      throw new SyntaxError('invalid duration: ' + s);\n    }\n    const unit = m[3];\n    const rank = UNIT_RANK[unit];\n    if (rank > lastRank) {\n      throw new SyntaxError('units must be in descending order');\n    }\n    lastRank = rank;\n    let value = Number(m[1]);\n    if (m[2] !== undefined) {\n      value = parseFloat(m[1] + '.' + m[2]);\n      sawFraction = true;\n    }\n    total += value * UNIT_MS[unit];\n    parts += 1;\n    i = re.lastIndex;\n  }\n  if (parts === 0) {\n    throw new SyntaxError('empty duration');\n  }\n  return Math.round(sign * total);\n}\n```\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "english_prompt": "The function `function parseDuration(s)` below is meant to parse a compact duration string such as `1h30m` into an integer number of milliseconds, returned as a JavaScript number and never `-0`, but it has bugs. Fix it so that it behaves exactly as follows.\n\nIf `s` is not a string, throw `TypeError`. A valid duration is an optional leading `-` followed by one or more components, with no whitespace or other characters anywhere. A component is one or more ASCII digits, optionally `.` and one or more digits, then a unit. The units are `d` = 86400000, `h` = 3600000, `m` = 60000, `s` = 1000 and `ms` = 1 milliseconds; they are lowercase and `ms` is a single unit. Units must strictly decrease in size (`d` > `h` > `m` > `s` > `ms`), so a repeated or increasing unit is invalid: `parseDuration(\"1h1h\")` and `parseDuration(\"1m1h\")` throw `SyntaxError`. A component with a fraction must be the last component. When the text breaks any of these rules, including empty text or a lone `-`, throw `SyntaxError`.\n\nTo compute the value, sum every component exactly, computing fractional parts with exact decimal arithmetic rather than binary floating point; round the magnitude to the nearest integer with halves rounded up, then apply the sign. A zero result is `0`, never `-0`. So `parseDuration(\"1.0005s\")` is `1001` (exactly 1000.5 ms, rounded up), `parseDuration(\"-1.5ms\")` is `-2` and `parseDuration(\"-0s\")` is `0`, not `-0`. Results must be exact for every input whose magnitude stays below 2**53 milliseconds, and the parser should run in O(len(s)) time.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. For example, `parseDuration(\"1h30m\")` should equal `5400000`, and `parseDuration(\"1500ms\")` should equal `1500`, and `parseDuration(\"2d0.25s\")` should equal `172800250`.\n\nHere is the current code:\n\n```javascript\n// Duration parser: \"1h30m\" -> 5400000 milliseconds.\nconst UNIT_MS = { d: 86400000, h: 3600000, m: 60000, s: 1000, ms: 1 };\nconst UNIT_RANK = { d: 4, h: 3, m: 2, s: 1, ms: 0 };\n\nfunction parseDuration(s) {\n  if (typeof s !== 'string') {\n    throw new TypeError('duration must be a string');\n  }\n  let i = 0;\n  let sign = 1;\n  if (s[0] === '-') {\n    sign = -1;\n    i = 1;\n  }\n  const re = /(\\d+)(?:\\.(\\d+))?(d|h|m|s|ms)/y;\n  let total = 0;\n  let lastRank = Infinity;\n  let sawFraction = false;\n  let parts = 0;\n  while (i < s.length) {\n    if (sawFraction) {\n      throw new SyntaxError('fraction only allowed in the last component');\n    }\n    re.lastIndex = i;\n    const m = re.exec(s);\n    if (!m) {\n      throw new SyntaxError('invalid duration: ' + s);\n    }\n    const unit = m[3];\n    const rank = UNIT_RANK[unit];\n    if (rank > lastRank) {\n      throw new SyntaxError('units must be in descending order');\n    }\n    lastRank = rank;\n    let value = Number(m[1]);\n    if (m[2] !== undefined) {\n      value = parseFloat(m[1] + '.' + m[2]);\n      sawFraction = true;\n    }\n    total += value * UNIT_MS[unit];\n    parts += 1;\n    i = re.lastIndex;\n  }\n  if (parts === 0) {\n    throw new SyntaxError('empty duration');\n  }\n  return Math.round(sign * total);\n}\n```\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "reference_solution": "const UNIT_MS = { d: 86400000, h: 3600000, m: 60000, s: 1000, ms: 1 };\nconst UNIT_RANK = { d: 4, h: 3, m: 2, s: 1, ms: 0 };\n\nfunction parseDuration(s) {\n  if (typeof s !== 'string') throw new TypeError('duration must be a string');\n  let i = 0, neg = false;\n  if (s[0] === '-') { neg = true; i = 1; }\n  const re = /(\\d+)(?:\\.(\\d+))?(ms|d|h|m|s)/y;\n  let total = 0n, lastRank = Infinity, sawFraction = false, parts = 0;\n  while (i < s.length) {\n    if (sawFraction) throw new SyntaxError('fraction only allowed in the last component');\n    re.lastIndex = i;\n    const m = re.exec(s);\n    if (!m) throw new SyntaxError('invalid duration: ' + s);\n    const rank = UNIT_RANK[m[3]];\n    if (rank >= lastRank) throw new SyntaxError('units must strictly decrease');\n    lastRank = rank;\n    const size = BigInt(UNIT_MS[m[3]]);\n    total += BigInt(m[1]) * size * 2n;\n    if (m[2] !== undefined) {\n      sawFraction = true;\n      const den = 10n ** BigInt(m[2].length);\n      total += (BigInt(m[2]) * size * 2n) / den;\n    }\n    parts++;\n    i = re.lastIndex;\n  }\n  if (parts === 0) throw new SyntaxError('empty duration');\n  const ms = Number((total + 1n) / 2n);\n  return neg && ms !== 0 ? -ms : ms;\n}\n",
+  "test_code": "{\nconst assert = require('node:assert/strict');\n(async () => {\n  assert.equal(parseDuration('1h30m'), 5400000);\n  assert.equal(parseDuration('1500ms'), 1500);\n  assert.equal(parseDuration('2d0.25s'), 172800250);\n  assert.deepEqual(['1h1500ms', '1m1ms', '3s2ms'].map(parseDuration), [3601500, 60001, 3002]);\n  assert.equal(parseDuration('1.0005s'), 1001);\n  assert.deepEqual([parseDuration('-1.5ms'), parseDuration('-0.0005s'), parseDuration('-0.4ms'), parseDuration('0.5ms')], [-2, -1, 0, 1]);\n  assert.ok(Object.is(parseDuration('-0s'), 0) && Object.is(parseDuration('-0.0001ms'), 0));\n  assert.equal(parseDuration('-1h30m'), -5400000);\n  for (const bad of ['1h1h', '1m1h', '1ms1s', '2s2s']) assert.throws(() => parseDuration(bad), SyntaxError, bad);\n  for (const bad of ['', '-', '1', 'h', '1.h', '.5h', '1 h', '1H', '+1h', '1.5h30m', '1h ', '--1h']) assert.throws(() => parseDuration(bad), SyntaxError, bad);\n  assert.throws(() => parseDuration(5), TypeError);\n  assert.equal(parseDuration('0.3333333333333333333d'), 28800000);\n})().then(() => console.log('ALL_OK'), (e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });\n}\n"
+ },
+ {
+  "id": "js_bugfix_02",
+  "lang": "javascript",
+  "category": "bugfix",
+  "title": "Fix the re-entrant event emitter",
+  "fn_name": "createEmitter",
+  "signature": "function createEmitter()",
+  "starter_code": "// Small synchronous event emitter.\nfunction createEmitter() {\n  const map = new Map();\n\n  function regs(event) {\n    if (!map.has(event)) map.set(event, []);\n    return map.get(event);\n  }\n\n  function drop(event, reg) {\n    if (!reg.active) return false;\n    reg.active = false;\n    const list = map.get(event);\n    list.splice(list.indexOf(reg), 1);\n    return true;\n  }\n\n  function add(event, fn, once) {\n    if (typeof fn !== 'function') throw new TypeError('listener must be a function');\n    const reg = { fn, once, active: true };\n    regs(event).push(reg);\n    return () => drop(event, reg);\n  }\n\n  return {\n    on(event, fn) { return add(event, fn, false); },\n    once(event, fn) { return add(event, fn, true); },\n    off(event, fn) {\n      const list = map.get(event) || [];\n      const reg = list.find((r) => r.fn === fn);\n      return reg ? drop(event, reg) : false;\n    },\n    emit(event, ...args) {\n      const list = map.get(event) || [];\n      let called = 0;\n      let failed = false;\n      let firstError;\n      for (let i = 0; i < list.length; i++) {\n        const reg = list[i];\n        called += 1;\n        try {\n          reg.fn(...args);\n        } catch (e) {\n          if (!failed) { failed = true; firstError = e; }\n        }\n        if (reg.once) drop(event, reg);\n      }\n      if (failed) throw firstError;\n      return called;\n    },\n    listenerCount(event) { return (map.get(event) || []).length; },\n  };\n}\n",
+  "canonical": {
+   "goal": "Return a synchronous event emitter whose behaviour is well defined when listeners subscribe, unsubscribe or emit while an emit is running.",
+   "inputs": {},
+   "outputs": "An object with methods `on(event, fn)`, `once(event, fn)`, `off(event, fn)`, `emit(event, ...args)` and `listenerCount(event)`.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "`on(event, fn)` or `once(event, fn)`",
+     "act": "throw `TypeError` if `fn` is not a function; otherwise append a new registration (the same function may be registered many times) and return an unsubscribe function that removes exactly that registration and returns `true`, or `false` if it was already removed"
+    },
+    {
+     "id": "R2",
+     "cond": "`off(event, fn)`",
+     "act": "remove the most recently added still-active registration of `fn` for `event` and return `true`; return `false` if there is none"
+    },
+    {
+     "id": "R3",
+     "cond": "`emit(event, ...args)` starts",
+     "act": "take a snapshot of the event's registrations; listeners added during this emit are not called by it"
+    },
+    {
+     "id": "R4",
+     "cond": "`emit` reaches a snapshot registration",
+     "act": "skip it if it was removed before its turn; if it is a `once` registration, remove it before calling the listener (so a nested emit never calls it again); then call `fn(...args)`"
+    },
+    {
+     "id": "R5",
+     "cond": "a listener throws",
+     "act": "keep calling the remaining listeners, then rethrow the first error once all are done"
+    },
+    {
+     "id": "R6",
+     "cond": "`emit` finishes without error",
+     "act": "return the number of listeners called"
+    },
+    {
+     "id": "R7",
+     "cond": "`listenerCount(event)`",
+     "act": "return the number of active registrations for `event`"
+    }
+   ],
+   "invariants": [
+    "Listeners run in registration order.",
+    "Events are independent of each other."
+   ],
+   "edge_cases": [
+    "Emitting an event with no listeners returns 0.",
+    "A listener that removes a later listener during emit prevents that call.",
+    "A `once` listener that emits the same event re-entrantly runs only once."
+   ],
+   "complexity": "on/once O(1); off and unsubscribe O(n) in the event's listener count; emit O(n) plus listener work.",
+   "forbidden": [
+    "Importing or requiring any module (zero dependencies)"
+   ],
+   "examples": [
+    {
+     "in": "(() => { const e = createEmitter(); const log = []; e.on(\"x\", (v) => log.push(v)); e.once(\"x\", (v) => log.push(v * 10)); e.emit(\"x\", 1); e.emit(\"x\", 2); return log; })()",
+     "out": "[1, 10, 2]"
+    }
+   ]
+  },
+  "english_prose": "The function `function createEmitter()` below is meant to return a synchronous event emitter whose behaviour is well defined even when listeners subscribe, unsubscribe or emit while an emit is running, but it has bugs. Fix it. The returned object has the methods `on(event, fn)`, `once(event, fn)`, `off(event, fn)`, `emit(event, ...args)` and `listenerCount(event)`. Listeners run in registration order and events are independent of each other.\n\n`on(event, fn)` and `once(event, fn)` throw `TypeError` if `fn` is not a function. Otherwise they append a new registration (the same function may be registered many times) and return an unsubscribe function that removes exactly that registration and returns `true`, or `false` if it was already removed. `off(event, fn)` removes the most recently added still-active registration of `fn` for `event` and returns `true`, or returns `false` if there is none. `listenerCount(event)` returns the number of active registrations for `event`.\n\nWhen `emit(event, ...args)` starts it takes a snapshot of the event's registrations, so listeners added during this emit are not called by it. For each registration in the snapshot it skips the registration if it was removed before its turn, so a listener that removes a later listener during emit prevents that call. A `once` registration is removed before its listener is called, so a nested emit never calls it again and a `once` listener that emits the same event re-entrantly runs only once. Then it calls `fn(...args)`. If a listener throws, emit keeps calling the remaining listeners and then rethrows the first error once all are done. If it finishes without error it returns the number of listeners called; emitting an event with no listeners returns 0.\n\n`on` and `once` should be O(1), `off` and unsubscribe O(n) in the event's listener count, and emit O(n) plus the listeners' own work.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. For example, `(() => { const e = createEmitter(); const log = []; e.on(\"x\", (v) => log.push(v)); e.once(\"x\", (v) => log.push(v * 10)); e.emit(\"x\", 1); e.emit(\"x\", 2); return log; })()` should equal `[1, 10, 2]`.\n\nHere is the current code:\n\n```javascript\n// Small synchronous event emitter.\nfunction createEmitter() {\n  const map = new Map();\n\n  function regs(event) {\n    if (!map.has(event)) map.set(event, []);\n    return map.get(event);\n  }\n\n  function drop(event, reg) {\n    if (!reg.active) return false;\n    reg.active = false;\n    const list = map.get(event);\n    list.splice(list.indexOf(reg), 1);\n    return true;\n  }\n\n  function add(event, fn, once) {\n    if (typeof fn !== 'function') throw new TypeError('listener must be a function');\n    const reg = { fn, once, active: true };\n    regs(event).push(reg);\n    return () => drop(event, reg);\n  }\n\n  return {\n    on(event, fn) { return add(event, fn, false); },\n    once(event, fn) { return add(event, fn, true); },\n    off(event, fn) {\n      const list = map.get(event) || [];\n      const reg = list.find((r) => r.fn === fn);\n      return reg ? drop(event, reg) : false;\n    },\n    emit(event, ...args) {\n      const list = map.get(event) || [];\n      let called = 0;\n      let failed = false;\n      let firstError;\n      for (let i = 0; i < list.length; i++) {\n        const reg = list[i];\n        called += 1;\n        try {\n          reg.fn(...args);\n        } catch (e) {\n          if (!failed) { failed = true; firstError = e; }\n        }\n        if (reg.once) drop(event, reg);\n      }\n      if (failed) throw firstError;\n      return called;\n    },\n    listenerCount(event) { return (map.get(event) || []).length; },\n  };\n}\n```\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "english_prompt": "The function `function createEmitter()` below is meant to return a synchronous event emitter whose behaviour is well defined even when listeners subscribe, unsubscribe or emit while an emit is running, but it has bugs. Fix it. The returned object has the methods `on(event, fn)`, `once(event, fn)`, `off(event, fn)`, `emit(event, ...args)` and `listenerCount(event)`. Listeners run in registration order and events are independent of each other.\n\n`on(event, fn)` and `once(event, fn)` throw `TypeError` if `fn` is not a function. Otherwise they append a new registration (the same function may be registered many times) and return an unsubscribe function that removes exactly that registration and returns `true`, or `false` if it was already removed. `off(event, fn)` removes the most recently added still-active registration of `fn` for `event` and returns `true`, or returns `false` if there is none. `listenerCount(event)` returns the number of active registrations for `event`.\n\nWhen `emit(event, ...args)` starts it takes a snapshot of the event's registrations, so listeners added during this emit are not called by it. For each registration in the snapshot it skips the registration if it was removed before its turn, so a listener that removes a later listener during emit prevents that call. A `once` registration is removed before its listener is called, so a nested emit never calls it again and a `once` listener that emits the same event re-entrantly runs only once. Then it calls `fn(...args)`. If a listener throws, emit keeps calling the remaining listeners and then rethrows the first error once all are done. If it finishes without error it returns the number of listeners called; emitting an event with no listeners returns 0.\n\n`on` and `once` should be O(1), `off` and unsubscribe O(n) in the event's listener count, and emit O(n) plus the listeners' own work.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. For example, `(() => { const e = createEmitter(); const log = []; e.on(\"x\", (v) => log.push(v)); e.once(\"x\", (v) => log.push(v * 10)); e.emit(\"x\", 1); e.emit(\"x\", 2); return log; })()` should equal `[1, 10, 2]`.\n\nHere is the current code:\n\n```javascript\n// Small synchronous event emitter.\nfunction createEmitter() {\n  const map = new Map();\n\n  function regs(event) {\n    if (!map.has(event)) map.set(event, []);\n    return map.get(event);\n  }\n\n  function drop(event, reg) {\n    if (!reg.active) return false;\n    reg.active = false;\n    const list = map.get(event);\n    list.splice(list.indexOf(reg), 1);\n    return true;\n  }\n\n  function add(event, fn, once) {\n    if (typeof fn !== 'function') throw new TypeError('listener must be a function');\n    const reg = { fn, once, active: true };\n    regs(event).push(reg);\n    return () => drop(event, reg);\n  }\n\n  return {\n    on(event, fn) { return add(event, fn, false); },\n    once(event, fn) { return add(event, fn, true); },\n    off(event, fn) {\n      const list = map.get(event) || [];\n      const reg = list.find((r) => r.fn === fn);\n      return reg ? drop(event, reg) : false;\n    },\n    emit(event, ...args) {\n      const list = map.get(event) || [];\n      let called = 0;\n      let failed = false;\n      let firstError;\n      for (let i = 0; i < list.length; i++) {\n        const reg = list[i];\n        called += 1;\n        try {\n          reg.fn(...args);\n        } catch (e) {\n          if (!failed) { failed = true; firstError = e; }\n        }\n        if (reg.once) drop(event, reg);\n      }\n      if (failed) throw firstError;\n      return called;\n    },\n    listenerCount(event) { return (map.get(event) || []).length; },\n  };\n}\n```\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "reference_solution": "function createEmitter() {\n  const map = new Map();\n  const regs = (event) => { if (!map.has(event)) map.set(event, []); return map.get(event); };\n  const drop = (event, reg) => {\n    if (!reg.active) return false;\n    reg.active = false;\n    const list = map.get(event);\n    list.splice(list.indexOf(reg), 1);\n    return true;\n  };\n  const add = (event, fn, once) => {\n    if (typeof fn !== 'function') throw new TypeError('listener must be a function');\n    const reg = { fn, once, active: true };\n    regs(event).push(reg);\n    return () => drop(event, reg);\n  };\n  return {\n    on: (event, fn) => add(event, fn, false),\n    once: (event, fn) => add(event, fn, true),\n    off(event, fn) {\n      const list = map.get(event) || [];\n      for (let i = list.length - 1; i >= 0; i--) if (list[i].fn === fn) return drop(event, list[i]);\n      return false;\n    },\n    emit(event, ...args) {\n      const snap = (map.get(event) || []).slice();\n      let called = 0, failed = false, firstError;\n      for (const reg of snap) {\n        if (!reg.active) continue;\n        if (reg.once) drop(event, reg);\n        called++;\n        try { reg.fn(...args); } catch (e) { if (!failed) { failed = true; firstError = e; } }\n      }\n      if (failed) throw firstError;\n      return called;\n    },\n    listenerCount: (event) => (map.get(event) || []).length,\n  };\n}\n",
+  "test_code": "{\nconst assert = require('node:assert/strict');\n(async () => {\n  {\n    const e = createEmitter(); const log = [];\n    e.on('x', (v) => log.push(v)); e.once('x', (v) => log.push(v * 10));\n    assert.deepEqual([e.emit('x', 1), e.emit('x', 2), log], [2, 1, [1, 10, 2]]);\n  }\n  {\n    const e = createEmitter(); const log = [];\n    const b = () => log.push('b');\n    e.on('x', () => { log.push('a'); e.off('x', b); }); e.on('x', b); e.on('x', () => log.push('c'));\n    assert.deepEqual([e.emit('x'), log, e.listenerCount('x')], [2, ['a', 'c'], 2]);\n  }\n  {\n    const e = createEmitter(); const log = [];\n    e.on('x', () => { log.push('a'); e.on('x', () => log.push('late')); });\n    assert.deepEqual([e.emit('x'), log, e.listenerCount('x')], [1, ['a'], 2]);\n  }\n  {\n    const e = createEmitter(); let n = 0;\n    e.once('x', () => { n++; e.emit('x'); });\n    assert.deepEqual([e.emit('x'), n, e.listenerCount('x')], [1, 1, 0]);\n  }\n  {\n    const e = createEmitter(); const log = [];\n    const f = (t) => log.push(t);\n    e.once('x', f); e.on('x', f);\n    assert.equal(e.off('x', f), true);\n    e.emit('x', 'v'); e.emit('x', 'w');\n    assert.deepEqual(log, ['v']);\n  }\n  {\n    const e = createEmitter(); const log = [];\n    const f = () => log.push('f');\n    const u1 = e.on('x', f); e.on('x', f);\n    assert.deepEqual([u1(), u1(), e.listenerCount('x')], [true, false, 1]);\n    assert.equal(e.off('x', f), true);\n    assert.equal(e.off('x', f), false);\n  }\n  {\n    const e = createEmitter(); const log = [];\n    e.on('x', () => { throw new Error('one'); }); e.on('x', () => log.push('ran')); e.on('x', () => { throw new Error('two'); });\n    assert.throws(() => e.emit('x'), /one/);\n    assert.deepEqual(log, ['ran']);\n  }\n  {\n    const e = createEmitter(); const log = [];\n    e.once('x', () => log.push('o1')); e.once('x', () => log.push('o2')); e.on('x', () => log.push('p'));\n    assert.deepEqual([e.emit('x'), e.emit('x'), log], [3, 1, ['o1', 'o2', 'p', 'p']]);\n  }\n  {\n    const e = createEmitter();\n    assert.deepEqual([e.emit('none'), e.listenerCount('none'), e.off('none', () => 1)], [0, 0, false]);\n    assert.throws(() => e.on('x', 'nope'), TypeError);\n  }\n})().then(() => console.log('ALL_OK'), (e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });\n}\n"
+ },
+ {
+  "id": "js_refactor_01",
+  "lang": "javascript",
+  "category": "refactor",
+  "title": "Evolve slugify: camelCase words, separators, length budget, collisions",
+  "fn_name": "slugify",
+  "signature": "function slugify(title, opts = {})",
+  "starter_code": "// slugify v1: turn a human title into a URL slug.\n//   \"Hello, World!\" -> \"hello-world\"\n// Only ASCII letters and digits are kept. Every run of other\n// characters becomes a single '-', with none at either end.\n\nfunction isAsciiAlnum(ch) {\n  return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9');\n}\n\nfunction splitWords(title) {\n  const words = [];\n  let current = '';\n  for (const ch of title.toLowerCase()) {\n    if (isAsciiAlnum(ch)) {\n      current += ch;\n    } else if (current) {\n      words.push(current);\n      current = '';\n    }\n  }\n  if (current) {\n    words.push(current);\n  }\n  return words;\n}\n\nfunction slugify(title) {\n  const words = splitWords(String(title));\n  return words.join('-');\n}\n\n// Examples:\n//   slugify('  Release Notes: v2.0  ') === 'release-notes-v2-0'\n//   slugify('***') === ''\n//   slugify('Already-a-slug') === 'already-a-slug'\n//   slugify(42) === '42'\n",
+  "canonical": {
+   "goal": "Evolve slugify v1 into v2 with camelCase splitting, a configurable separator, a length budget and collision suffixes.",
+   "inputs": {
+    "title": "any value, converted with `String(title)`.",
+    "opts": "optional plain object with optional `sep`, `maxLen` and `taken`."
+   },
+   "outputs": "The slug string.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "words (kept from v1)",
+     "act": "only ASCII letters and digits are kept; every run of other characters separates words; words are lowercased in the result"
+    },
+    {
+     "id": "R2",
+     "cond": "splitting words (new)",
+     "act": "inside a run of letters and digits a new word also starts at an uppercase letter that follows a lowercase letter or a digit, or that follows an uppercase letter and is itself followed by a lowercase letter; letters and digits are otherwise not split (`abc123` stays one word)"
+    },
+    {
+     "id": "R3",
+     "cond": "`opts.sep`",
+     "act": "the separator placed between words; default `-`; it must be one of `-`, `_`, `.`, otherwise throw `RangeError`"
+    },
+    {
+     "id": "R4",
+     "cond": "`opts.maxLen`",
+     "act": "default `Infinity`; if given it must be an integer >= 1, otherwise throw `RangeError`; fitting words into a budget B means: if the first word is longer than B the result is its first B characters, else the longest prefix of whole words, joined by `sep`, whose length is <= B"
+    },
+    {
+     "id": "R5",
+     "cond": "there are no words",
+     "act": "use the single word `untitled` (it is fitted and checked like any other word)"
+    },
+    {
+     "id": "R6",
+     "cond": "the base slug",
+     "act": "fit the words into `maxLen`"
+    },
+    {
+     "id": "R7",
+     "cond": "`opts.taken` (default empty `Set`) contains the base slug",
+     "act": "for n = 2, 3, ... take suffix = `sep` + n, fit the words into `maxLen` minus the suffix length (throw `RangeError` if that budget is < 1) and append the suffix; return the first candidate not in `taken`"
+    }
+   ],
+   "invariants": [
+    "Calling `slugify(title)` with one argument on any title without uppercase letters returns the same as v1.",
+    "`taken` is never modified."
+   ],
+   "edge_cases": [
+    "`slugify(\"***\")` is `untitled` (v1 returned the empty string).",
+    "`slugify(\"HTTPServer\")` is `http-server`.",
+    "`slugify(\"ab cd\", {maxLen: 4, taken: new Set([\"ab\"])})` is `ab-2`.",
+    "`slugify(\"a\", {maxLen: 2, taken: new Set([\"a\"])})` throws `RangeError`."
+   ],
+   "complexity": "O(len(title) + k * len(slug)) where k is the number of suffixes tried.",
+   "forbidden": [
+    "Importing or requiring any module (zero dependencies)"
+   ],
+   "examples": [
+    {
+     "in": "slugify(\"parseJSONFile v2Beta\")",
+     "out": "\"parse-json-file-v2-beta\""
+    },
+    {
+     "in": "slugify(\"Hello brave new World\", {sep: \"_\", maxLen: 12})",
+     "out": "\"hello_brave\""
+    },
+    {
+     "in": "slugify(\"Hello World\", {taken: new Set([\"hello-world\", \"hello-world-2\"])})",
+     "out": "\"hello-world-3\""
+    }
+   ]
+  },
+  "english_prose": "The function `slugify(title)` below is v1 of a slug generator. Evolve it into `function slugify(title, opts = {})`. `title` is any value, converted with `String(title)`; `opts` is an optional plain object with optional `sep`, `maxLen` and `taken` fields. The result is the slug string. Called with one argument on any title without uppercase letters, v2 returns the same as v1, and `taken` is never modified.\n\nAs in v1, only ASCII letters and digits are kept, every run of other characters separates words, and words are lowercased in the result. New in v2, inside a run of letters and digits a new word also starts at an uppercase letter that follows a lowercase letter or a digit, or at an uppercase letter that follows an uppercase letter and is itself followed by a lowercase letter. So `slugify(\"HTTPServer\")` is `http-server`. Letters and digits are otherwise not split, so `abc123` stays one word. If there are no words, the single word `untitled` is used and is then fitted and checked like any other word, so `slugify(\"***\")` is `untitled` (v1 returned the empty string).\n\n`opts.sep` is the separator placed between words. It defaults to `-` and must be one of `-`, `_`, `.`, otherwise throw `RangeError`. `opts.maxLen` defaults to `Infinity`; if given it must be an integer >= 1, otherwise throw `RangeError`. Fitting words into a budget B works like this: if the first word is longer than B, the result is its first B characters; otherwise it is the longest prefix of whole words, joined by `sep`, whose length is <= B. The base slug is the words fitted into `maxLen`.\n\nIf `opts.taken`, a `Set` that defaults to empty, contains the base slug, then for n = 2, 3, ... take suffix = `sep` + n, fit the words into `maxLen` minus the suffix length, throwing `RangeError` if that budget is < 1, and append the suffix; return the first candidate not in `taken`. So `slugify(\"ab cd\", {maxLen: 4, taken: new Set([\"ab\"])})` is `ab-2`, and `slugify(\"a\", {maxLen: 2, taken: new Set([\"a\"])})` throws `RangeError`. Aim for O(len(title) + k * len(slug)) time, where k is the number of suffixes tried.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. For example, `slugify(\"parseJSONFile v2Beta\")` should equal `\"parse-json-file-v2-beta\"`, and `slugify(\"Hello brave new World\", {sep: \"_\", maxLen: 12})` should equal `\"hello_brave\"`, and `slugify(\"Hello World\", {taken: new Set([\"hello-world\", \"hello-world-2\"])})` should equal `\"hello-world-3\"`.\n\nHere is the current code:\n\n```javascript\n// slugify v1: turn a human title into a URL slug.\n//   \"Hello, World!\" -> \"hello-world\"\n// Only ASCII letters and digits are kept. Every run of other\n// characters becomes a single '-', with none at either end.\n\nfunction isAsciiAlnum(ch) {\n  return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9');\n}\n\nfunction splitWords(title) {\n  const words = [];\n  let current = '';\n  for (const ch of title.toLowerCase()) {\n    if (isAsciiAlnum(ch)) {\n      current += ch;\n    } else if (current) {\n      words.push(current);\n      current = '';\n    }\n  }\n  if (current) {\n    words.push(current);\n  }\n  return words;\n}\n\nfunction slugify(title) {\n  const words = splitWords(String(title));\n  return words.join('-');\n}\n\n// Examples:\n//   slugify('  Release Notes: v2.0  ') === 'release-notes-v2-0'\n//   slugify('***') === ''\n//   slugify('Already-a-slug') === 'already-a-slug'\n//   slugify(42) === '42'\n```\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "english_prompt": "The function `slugify(title)` below is v1 of a slug generator. Evolve it into `function slugify(title, opts = {})`. `title` is any value, converted with `String(title)`; `opts` is an optional plain object with optional `sep`, `maxLen` and `taken` fields. The result is the slug string. Called with one argument on any title without uppercase letters, v2 returns the same as v1, and `taken` is never modified.\n\nAs in v1, only ASCII letters and digits are kept, every run of other characters separates words, and words are lowercased in the result. New in v2, inside a run of letters and digits a new word also starts at an uppercase letter that follows a lowercase letter or a digit, or at an uppercase letter that follows an uppercase letter and is itself followed by a lowercase letter. So `slugify(\"HTTPServer\")` is `http-server`. Letters and digits are otherwise not split, so `abc123` stays one word. If there are no words, the single word `untitled` is used and is then fitted and checked like any other word, so `slugify(\"***\")` is `untitled` (v1 returned the empty string).\n\n`opts.sep` is the separator placed between words. It defaults to `-` and must be one of `-`, `_`, `.`, otherwise throw `RangeError`. `opts.maxLen` defaults to `Infinity`; if given it must be an integer >= 1, otherwise throw `RangeError`. Fitting words into a budget B works like this: if the first word is longer than B, the result is its first B characters; otherwise it is the longest prefix of whole words, joined by `sep`, whose length is <= B. The base slug is the words fitted into `maxLen`.\n\nIf `opts.taken`, a `Set` that defaults to empty, contains the base slug, then for n = 2, 3, ... take suffix = `sep` + n, fit the words into `maxLen` minus the suffix length, throwing `RangeError` if that budget is < 1, and append the suffix; return the first candidate not in `taken`. So `slugify(\"ab cd\", {maxLen: 4, taken: new Set([\"ab\"])})` is `ab-2`, and `slugify(\"a\", {maxLen: 2, taken: new Set([\"a\"])})` throws `RangeError`. Aim for O(len(title) + k * len(slug)) time, where k is the number of suffixes tried.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. For example, `slugify(\"parseJSONFile v2Beta\")` should equal `\"parse-json-file-v2-beta\"`, and `slugify(\"Hello brave new World\", {sep: \"_\", maxLen: 12})` should equal `\"hello_brave\"`, and `slugify(\"Hello World\", {taken: new Set([\"hello-world\", \"hello-world-2\"])})` should equal `\"hello-world-3\"`.\n\nHere is the current code:\n\n```javascript\n// slugify v1: turn a human title into a URL slug.\n//   \"Hello, World!\" -> \"hello-world\"\n// Only ASCII letters and digits are kept. Every run of other\n// characters becomes a single '-', with none at either end.\n\nfunction isAsciiAlnum(ch) {\n  return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9');\n}\n\nfunction splitWords(title) {\n  const words = [];\n  let current = '';\n  for (const ch of title.toLowerCase()) {\n    if (isAsciiAlnum(ch)) {\n      current += ch;\n    } else if (current) {\n      words.push(current);\n      current = '';\n    }\n  }\n  if (current) {\n    words.push(current);\n  }\n  return words;\n}\n\nfunction slugify(title) {\n  const words = splitWords(String(title));\n  return words.join('-');\n}\n\n// Examples:\n//   slugify('  Release Notes: v2.0  ') === 'release-notes-v2-0'\n//   slugify('***') === ''\n//   slugify('Already-a-slug') === 'already-a-slug'\n//   slugify(42) === '42'\n```\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "reference_solution": "const isUpper = (c) => c >= 'A' && c <= 'Z';\nconst isLower = (c) => c >= 'a' && c <= 'z';\nconst isDigit = (c) => c >= '0' && c <= '9';\n\nfunction splitWords(title) {\n  const words = [];\n  let cur = '';\n  for (let i = 0; i < title.length; i++) {\n    const c = title[i];\n    if (!(isUpper(c) || isLower(c) || isDigit(c))) {\n      if (cur) words.push(cur);\n      cur = '';\n      continue;\n    }\n    if (cur && isUpper(c)) {\n      const p = title[i - 1], n = title[i + 1];\n      if (isLower(p) || isDigit(p) || (isUpper(p) && n !== undefined && isLower(n))) {\n        words.push(cur);\n        cur = '';\n      }\n    }\n    cur += c;\n  }\n  if (cur) words.push(cur);\n  return words.map((w) => w.toLowerCase());\n}\n\nfunction fitWords(words, budget, sep) {\n  if (words[0].length > budget) return words[0].slice(0, budget);\n  let out = words[0];\n  for (let i = 1; i < words.length; i++) {\n    const next = out + sep + words[i];\n    if (next.length > budget) break;\n    out = next;\n  }\n  return out;\n}\n\nfunction slugify(title, opts = {}) {\n  const sep = opts.sep === undefined ? '-' : opts.sep;\n  if (!['-', '_', '.'].includes(sep)) throw new RangeError('sep must be one of - _ .');\n  const maxLen = opts.maxLen === undefined ? Infinity : opts.maxLen;\n  if (maxLen !== Infinity && !(Number.isInteger(maxLen) && maxLen >= 1)) throw new RangeError('maxLen must be an integer >= 1');\n  const taken = opts.taken || new Set();\n  let words = splitWords(String(title));\n  if (!words.length) words = ['untitled'];\n  const base = fitWords(words, maxLen, sep);\n  if (!taken.has(base)) return base;\n  for (let n = 2; ; n++) {\n    const suffix = sep + n;\n    const budget = maxLen - suffix.length;\n    if (budget < 1) throw new RangeError('slug cannot fit');\n    const cand = fitWords(words, budget, sep) + suffix;\n    if (!taken.has(cand)) return cand;\n  }\n}\n",
+  "test_code": "{\nconst assert = require('node:assert/strict');\n(async () => {\n  assert.deepEqual(['  Release Notes: v2.0  ', 'Already-a-slug', 42, 'abc123 x9'].map((t) => slugify(t)), ['release-notes-v2-0', 'already-a-slug', '42', 'abc123-x9']);\n  assert.deepEqual(['parseJSONFile v2Beta', 'HTTPServer', 'ABCd', 'iPhone', 'already_camelCase', 'ALLCAPS'].map((t) => slugify(t)), ['parse-json-file-v2-beta', 'http-server', 'ab-cd', 'i-phone', 'already-camel-case', 'allcaps']);\n  assert.deepEqual([slugify('***'), slugify(''), slugify('***', { maxLen: 3 })], ['untitled', 'untitled', 'unt']);\n  assert.deepEqual([slugify('a b', { sep: '_' }), slugify('a b', { sep: '.' })], ['a_b', 'a.b']);\n  for (const sep of ['', '--', '/', ' ']) assert.throws(() => slugify('a b', { sep }), RangeError);\n  assert.equal(slugify('Hello brave new World', { sep: '_', maxLen: 12 }), 'hello_brave');\n  assert.deepEqual([slugify('Supercalifragilistic word', { maxLen: 5 }), slugify('ab cd', { maxLen: 5 }), slugify('ab cd', { maxLen: 4 })], ['super', 'ab-cd', 'ab']);\n  for (const maxLen of [0, -1, 2.5, '5', NaN]) assert.throws(() => slugify('a', { maxLen }), RangeError);\n  const taken = new Set(['hello-world', 'hello-world-2']);\n  assert.deepEqual([slugify('Hello World', { taken }), [...taken]], ['hello-world-3', ['hello-world', 'hello-world-2']]);\n  assert.deepEqual([slugify('ab cd', { maxLen: 4, taken: new Set(['ab']) }), slugify('abcdef', { maxLen: 6, taken: new Set(['abcdef', 'abcd-2']) })], ['ab-2', 'abcd-3']);\n  assert.throws(() => slugify('a', { maxLen: 2, taken: new Set(['a']) }), RangeError);\n  assert.equal(slugify('***', { sep: '.', taken: new Set(['untitled']) }), 'untitled.2');\n})().then(() => console.log('ALL_OK'), (e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });\n}\n"
+ },
+ {
+  "id": "js_agent_01",
+  "lang": "javascript",
+  "category": "agent",
+  "title": "Resilient cursor pagination over a flaky API",
+  "fn_name": "fetchAllPages",
+  "signature": "async function fetchAllPages(client, query, opts = {})",
+  "starter_code": "// Paged listing API. Errors carry a `code`: 'RATE_LIMIT' (with\n// `retryAfter` milliseconds), 'TRANSIENT' or 'FATAL'.\nclass ApiError extends Error {\n  constructor(code, retryAfter = 0) {\n    super(code);\n    this.code = code;\n    this.retryAfter = retryAfter;\n  }\n}\n\n// In-memory client: page k is served for cursor null (k = 0) or 'c' + k.\n// failures maps a cursor key ('start' for null) to error codes thrown,\n// one per call, before that page is served.\nclass PageClient {\n  constructor(pages, failures = {}) {\n    this.pages = pages;\n    this.failures = failures;\n    this.calls = [];\n    this.slept = [];\n  }\n\n  async list(query, cursor) {\n    this.calls.push([query, cursor]);\n    const queue = this.failures[cursor === null ? 'start' : cursor];\n    if (queue && queue.length) {\n      const code = queue.shift();\n      throw new ApiError(code, code === 'RATE_LIMIT' ? 100 : 0);\n    }\n    const k = cursor === null ? 0 : Number(cursor.slice(1));\n    const next = k + 1 < this.pages.length ? 'c' + (k + 1) : null;\n    return { items: this.pages[k], next };\n  }\n\n  async sleep(ms) {\n    this.slept.push(ms);\n  }\n}\n\nasync function fetchAllPages(client, query, opts = {}) {\n  throw new Error('not implemented');\n}\n",
+  "canonical": {
+   "goal": "Collect every item from a cursor-paginated API, handling rate limits, transient failures, budgets and cursor loops.",
+   "inputs": {
+    "client": "object with `async list(query, cursor)` returning `{items, next}` (items have an `id`; `next` is a cursor string or `null`) or rejecting with an error whose `code` is `RATE_LIMIT` (with `retryAfter` ms), `TRANSIENT` or `FATAL`, and `async sleep(ms)`; see `PageClient` in the base code.",
+    "query": "value passed unchanged to every `list` call.",
+    "opts": "optional `{retries = 2, maxPages = Infinity, maxCalls = 50}`; `maxPages` >= 1."
+   },
+   "outputs": "A promise of a plain object `{items, pages, calls, status, cursor}`: deduplicated items in first-seen order (the original item objects), number of successful pages, number of `list` calls made, one of `complete`, `truncated`, `loop`, `failed`, `budget`, and the cursor described below.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "start",
+     "act": "the first request uses cursor `null`"
+    },
+    {
+     "id": "R2",
+     "cond": "before every `list` call",
+     "act": "if `calls` already equals `maxCalls`, stop with status `budget`; otherwise count the call and remember the cursor as requested"
+    },
+    {
+     "id": "R3",
+     "cond": "`list` succeeds",
+     "act": "count a page, reset the transient-failure counter, append items whose `id` was not seen before, and set `cursor` to `next`"
+    },
+    {
+     "id": "R4",
+     "cond": "after a success, `next` is `null`",
+     "act": "stop with status `complete` (checked first)"
+    },
+    {
+     "id": "R5",
+     "cond": "after a success, `pages` reached `maxPages`",
+     "act": "stop with status `truncated` (checked second)"
+    },
+    {
+     "id": "R6",
+     "cond": "after a success, `next` was already requested",
+     "act": "stop with status `loop` (checked third); otherwise request `next`"
+    },
+    {
+     "id": "R7",
+     "cond": "an error with code `RATE_LIMIT`",
+     "act": "await `client.sleep(err.retryAfter)` and retry the same cursor; it neither uses nor resets the transient allowance"
+    },
+    {
+     "id": "R8",
+     "cond": "an error with code `TRANSIENT`",
+     "act": "retry the same cursor if fewer than `retries` transient retries were used since the last success; otherwise stop with status `failed`"
+    },
+    {
+     "id": "R9",
+     "cond": "any other error",
+     "act": "stop with status `failed`"
+    },
+    {
+     "id": "R10",
+     "cond": "stopping",
+     "act": "`cursor` in the result is the cursor that would be requested next: `null` when complete, the failing or unrequested cursor for `failed` and `budget`, the next cursor for `truncated`, the repeated cursor for `loop`"
+    }
+   ],
+   "invariants": [
+    "Classify errors only by their `code` property.",
+    "Wait only through `client.sleep`; calls are strictly sequential."
+   ],
+   "edge_cases": [
+    "`maxCalls` = 0 returns status `budget` with no calls.",
+    "A page whose items were all seen before still counts as a page.",
+    "Rate-limit retries count toward `maxCalls`."
+   ],
+   "complexity": "O(total items + calls).",
+   "forbidden": [
+    "Importing or requiring any module (zero dependencies)",
+    "Calling `list` concurrently, or using setTimeout or real timers"
+   ],
+   "examples": [
+    {
+     "in": "await fetchAllPages(new PageClient([[{id: 1}, {id: 2}], [{id: 2}, {id: 3}]]), \"q\")",
+     "out": "{items: [{id: 1}, {id: 2}, {id: 3}], pages: 2, calls: 2, status: \"complete\", cursor: null}"
+    },
+    {
+     "in": "await fetchAllPages(new PageClient([[{id: 1}], [{id: 2}]], {c1: [\"TRANSIENT\", \"TRANSIENT\", \"TRANSIENT\"]}), \"q\")",
+     "out": "{items: [{id: 1}], pages: 1, calls: 4, status: \"failed\", cursor: \"c1\"}"
+    }
+   ]
+  },
+  "english_prose": "Implement `async function fetchAllPages(client, query, opts = {})`, which collects every item from a cursor-paginated API. The base code below defines the client interface through `ApiError` and an in-memory `PageClient`; keep those classes as they are. `client` has `async list(query, cursor)`, which returns `{items, next}` (each item has an `id`; `next` is a cursor string or `null`) or rejects with an error whose `code` is `RATE_LIMIT` (with `retryAfter` milliseconds), `TRANSIENT` or `FATAL`, and `async sleep(ms)`. Classify errors only by their `code` property. `query` is passed unchanged to every `list` call. `opts` is optional `{retries = 2, maxPages = Infinity, maxCalls = 50}` with `maxPages` >= 1.\n\nThe function returns a promise of a plain object `{items, pages, calls, status, cursor}`. `items` holds the deduplicated items in first-seen order (the original item objects), `pages` is the number of successful pages, `calls` is the number of `list` calls made, and `status` is one of `complete`, `truncated`, `loop`, `failed`, `budget`.\n\nThe first request uses cursor `null`. Before every `list` call, if `calls` already equals `maxCalls`, stop with status `budget` (so `maxCalls` = 0 returns status `budget` with no calls); otherwise count the call and remember the cursor as requested. Rate-limit retries count toward `maxCalls` like any other call. When `list` succeeds, count a page (a page whose items were all seen before still counts), reset the transient-failure counter, append the items whose `id` was not seen before, and set `cursor` to `next`. Then check, in this order: if `next` is `null` stop with status `complete`; if `pages` reached `maxPages` stop with status `truncated`; if `next` was already requested stop with status `loop`; otherwise request `next`. On an error with code `RATE_LIMIT`, await `client.sleep(err.retryAfter)` and retry the same cursor; this neither uses nor resets the transient allowance. On an error with code `TRANSIENT`, retry the same cursor if fewer than `retries` transient retries were used since the last success, and otherwise stop with status `failed`. Any other error stops with status `failed`.\n\nThe `cursor` in the result is the cursor that would be requested next: `null` when complete, the failing or unrequested cursor for `failed` and `budget`, the next cursor for `truncated`, and the repeated cursor for `loop`. Wait only through `client.sleep` and keep calls strictly sequential; calling `list` concurrently, or using setTimeout or real timers, is forbidden. Aim for O(total items + calls) time.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. Also, calling `list` concurrently, or using setTimeout or real timers is not allowed. For example, `await fetchAllPages(new PageClient([[{id: 1}, {id: 2}], [{id: 2}, {id: 3}]]), \"q\")` should resolve to `{items: [{id: 1}, {id: 2}, {id: 3}], pages: 2, calls: 2, status: \"complete\", cursor: null}`, and `await fetchAllPages(new PageClient([[{id: 1}], [{id: 2}]], {c1: [\"TRANSIENT\", \"TRANSIENT\", \"TRANSIENT\"]}), \"q\")` should resolve to `{items: [{id: 1}], pages: 1, calls: 4, status: \"failed\", cursor: \"c1\"}`.\n\nHere is the current code:\n\n```javascript\n// Paged listing API. Errors carry a `code`: 'RATE_LIMIT' (with\n// `retryAfter` milliseconds), 'TRANSIENT' or 'FATAL'.\nclass ApiError extends Error {\n  constructor(code, retryAfter = 0) {\n    super(code);\n    this.code = code;\n    this.retryAfter = retryAfter;\n  }\n}\n\n// In-memory client: page k is served for cursor null (k = 0) or 'c' + k.\n// failures maps a cursor key ('start' for null) to error codes thrown,\n// one per call, before that page is served.\nclass PageClient {\n  constructor(pages, failures = {}) {\n    this.pages = pages;\n    this.failures = failures;\n    this.calls = [];\n    this.slept = [];\n  }\n\n  async list(query, cursor) {\n    this.calls.push([query, cursor]);\n    const queue = this.failures[cursor === null ? 'start' : cursor];\n    if (queue && queue.length) {\n      const code = queue.shift();\n      throw new ApiError(code, code === 'RATE_LIMIT' ? 100 : 0);\n    }\n    const k = cursor === null ? 0 : Number(cursor.slice(1));\n    const next = k + 1 < this.pages.length ? 'c' + (k + 1) : null;\n    return { items: this.pages[k], next };\n  }\n\n  async sleep(ms) {\n    this.slept.push(ms);\n  }\n}\n\nasync function fetchAllPages(client, query, opts = {}) {\n  throw new Error('not implemented');\n}\n```\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "english_prompt": "Implement `async function fetchAllPages(client, query, opts = {})`, which collects every item from a cursor-paginated API. The base code below defines the client interface through `ApiError` and an in-memory `PageClient`; keep those classes as they are. `client` has `async list(query, cursor)`, which returns `{items, next}` (each item has an `id`; `next` is a cursor string or `null`) or rejects with an error whose `code` is `RATE_LIMIT` (with `retryAfter` milliseconds), `TRANSIENT` or `FATAL`, and `async sleep(ms)`. Classify errors only by their `code` property. `query` is passed unchanged to every `list` call. `opts` is optional `{retries = 2, maxPages = Infinity, maxCalls = 50}` with `maxPages` >= 1.\n\nThe function returns a promise of a plain object `{items, pages, calls, status, cursor}`. `items` holds the deduplicated items in first-seen order (the original item objects), `pages` is the number of successful pages, `calls` is the number of `list` calls made, and `status` is one of `complete`, `truncated`, `loop`, `failed`, `budget`.\n\nThe first request uses cursor `null`. Before every `list` call, if `calls` already equals `maxCalls`, stop with status `budget` (so `maxCalls` = 0 returns status `budget` with no calls); otherwise count the call and remember the cursor as requested. Rate-limit retries count toward `maxCalls` like any other call. When `list` succeeds, count a page (a page whose items were all seen before still counts), reset the transient-failure counter, append the items whose `id` was not seen before, and set `cursor` to `next`. Then check, in this order: if `next` is `null` stop with status `complete`; if `pages` reached `maxPages` stop with status `truncated`; if `next` was already requested stop with status `loop`; otherwise request `next`. On an error with code `RATE_LIMIT`, await `client.sleep(err.retryAfter)` and retry the same cursor; this neither uses nor resets the transient allowance. On an error with code `TRANSIENT`, retry the same cursor if fewer than `retries` transient retries were used since the last success, and otherwise stop with status `failed`. Any other error stops with status `failed`.\n\nThe `cursor` in the result is the cursor that would be requested next: `null` when complete, the failing or unrequested cursor for `failed` and `budget`, the next cursor for `truncated`, and the repeated cursor for `loop`. Wait only through `client.sleep` and keep calls strictly sequential; calling `list` concurrently, or using setTimeout or real timers, is forbidden. Aim for O(total items + calls) time.\n\nWrite plain ES2022 JavaScript that runs on Node.js 18 or later with no dependencies: do not import or require any module. Also, calling `list` concurrently, or using setTimeout or real timers is not allowed. For example, `await fetchAllPages(new PageClient([[{id: 1}, {id: 2}], [{id: 2}, {id: 3}]]), \"q\")` should resolve to `{items: [{id: 1}, {id: 2}, {id: 3}], pages: 2, calls: 2, status: \"complete\", cursor: null}`, and `await fetchAllPages(new PageClient([[{id: 1}], [{id: 2}]], {c1: [\"TRANSIENT\", \"TRANSIENT\", \"TRANSIENT\"]}), \"q\")` should resolve to `{items: [{id: 1}], pages: 1, calls: 4, status: \"failed\", cursor: \"c1\"}`.\n\nHere is the current code:\n\n```javascript\n// Paged listing API. Errors carry a `code`: 'RATE_LIMIT' (with\n// `retryAfter` milliseconds), 'TRANSIENT' or 'FATAL'.\nclass ApiError extends Error {\n  constructor(code, retryAfter = 0) {\n    super(code);\n    this.code = code;\n    this.retryAfter = retryAfter;\n  }\n}\n\n// In-memory client: page k is served for cursor null (k = 0) or 'c' + k.\n// failures maps a cursor key ('start' for null) to error codes thrown,\n// one per call, before that page is served.\nclass PageClient {\n  constructor(pages, failures = {}) {\n    this.pages = pages;\n    this.failures = failures;\n    this.calls = [];\n    this.slept = [];\n  }\n\n  async list(query, cursor) {\n    this.calls.push([query, cursor]);\n    const queue = this.failures[cursor === null ? 'start' : cursor];\n    if (queue && queue.length) {\n      const code = queue.shift();\n      throw new ApiError(code, code === 'RATE_LIMIT' ? 100 : 0);\n    }\n    const k = cursor === null ? 0 : Number(cursor.slice(1));\n    const next = k + 1 < this.pages.length ? 'c' + (k + 1) : null;\n    return { items: this.pages[k], next };\n  }\n\n  async sleep(ms) {\n    this.slept.push(ms);\n  }\n}\n\nasync function fetchAllPages(client, query, opts = {}) {\n  throw new Error('not implemented');\n}\n```\n\nReply with the complete JavaScript code only (top-level function declarations, no tests and no exports).",
+  "reference_solution": "// Paged listing API. Errors carry a `code`: 'RATE_LIMIT' (with\n// `retryAfter` milliseconds), 'TRANSIENT' or 'FATAL'.\nclass ApiError extends Error {\n  constructor(code, retryAfter = 0) {\n    super(code);\n    this.code = code;\n    this.retryAfter = retryAfter;\n  }\n}\n\n// In-memory client: page k is served for cursor null (k = 0) or 'c' + k.\n// failures maps a cursor key ('start' for null) to error codes thrown,\n// one per call, before that page is served.\nclass PageClient {\n  constructor(pages, failures = {}) {\n    this.pages = pages;\n    this.failures = failures;\n    this.calls = [];\n    this.slept = [];\n  }\n\n  async list(query, cursor) {\n    this.calls.push([query, cursor]);\n    const queue = this.failures[cursor === null ? 'start' : cursor];\n    if (queue && queue.length) {\n      const code = queue.shift();\n      throw new ApiError(code, code === 'RATE_LIMIT' ? 100 : 0);\n    }\n    const k = cursor === null ? 0 : Number(cursor.slice(1));\n    const next = k + 1 < this.pages.length ? 'c' + (k + 1) : null;\n    return { items: this.pages[k], next };\n  }\n\n  async sleep(ms) {\n    this.slept.push(ms);\n  }\n}\n\nasync function fetchAllPages(client, query, opts = {}) {\n  const retries = opts.retries === undefined ? 2 : opts.retries;\n  const maxPages = opts.maxPages === undefined ? Infinity : opts.maxPages;\n  const maxCalls = opts.maxCalls === undefined ? 50 : opts.maxCalls;\n  const items = [], seenIds = new Set(), requested = new Set();\n  let cursor = null, pages = 0, calls = 0, fails = 0;\n  const done = (status) => ({ items, pages, calls, status, cursor });\n  for (;;) {\n    if (calls >= maxCalls) return done('budget');\n    calls++;\n    requested.add(cursor);\n    let res;\n    try {\n      res = await client.list(query, cursor);\n    } catch (e) {\n      const code = e && e.code;\n      if (code === 'RATE_LIMIT') { await client.sleep(e.retryAfter); continue; }\n      if (code === 'TRANSIENT' && fails < retries) { fails++; continue; }\n      return done('failed');\n    }\n    fails = 0;\n    pages++;\n    for (const it of res.items) if (!seenIds.has(it.id)) { seenIds.add(it.id); items.push(it); }\n    cursor = res.next;\n    if (cursor === null) return done('complete');\n    if (pages >= maxPages) return done('truncated');\n    if (requested.has(cursor)) return done('loop');\n  }\n}\n",
+  "test_code": "{\nconst assert = require('node:assert/strict');\n(async () => {\n  class MockClient {\n    constructor(script) { this.script = script; this.calls = []; this.slept = []; this.active = 0; this.maxActive = 0; }\n    async list(query, cursor) {\n      this.calls.push([query, cursor]);\n      this.active++; this.maxActive = Math.max(this.maxActive, this.active);\n      await Promise.resolve();\n      this.active--;\n      const q = this.script[cursor === null ? 'start' : cursor];\n      const r = q.length > 1 ? q.shift() : q[0];\n      if (r.error) throw Object.assign(new Error(r.error), { code: r.error, retryAfter: r.retryAfter });\n      return { items: r.items, next: r.next };\n    }\n    async sleep(ms) { this.slept.push(ms); }\n  }\n  const ok = (ids, next) => ({ items: ids.map((id) => ({ id, v: 'v' + id })), next });\n  const err = (code, retryAfter) => ({ error: code, retryAfter });\n\n  let c = new MockClient({ start: [ok([1, 2], 'a')], a: [ok([2, 3], 'b')], b: [ok([4], null)] });\n  let r = await fetchAllPages(c, { tag: 'x' });\n  assert.deepStrictEqual([r.items.map((i) => i.id), r.pages, r.calls, r.status, r.cursor], [[1, 2, 3, 4], 3, 3, 'complete', null]);\n  assert.deepStrictEqual(c.calls.map((x) => x[1]), [null, 'a', 'b']);\n  assert.ok(c.calls.every((x) => x[0] === c.calls[0][0]) && c.maxActive === 1);\n\n  c = new MockClient({ start: [err('RATE_LIMIT', 250), err('RATE_LIMIT', 40), err('TRANSIENT'), err('TRANSIENT'), ok([1], null)] });\n  r = await fetchAllPages(c, 'q');\n  assert.deepStrictEqual([r.status, r.calls, r.pages, c.slept], ['complete', 5, 1, [250, 40]]);\n\n  c = new MockClient({ start: [ok([1], 'a')], a: [err('TRANSIENT'), err('TRANSIENT'), err('TRANSIENT'), ok([2], null)] });\n  r = await fetchAllPages(c, 'q');\n  assert.deepStrictEqual([r.items.map((i) => i.id), r.pages, r.calls, r.status, r.cursor], [[1], 1, 4, 'failed', 'a']);\n\n  c = new MockClient({ start: [err('TRANSIENT'), ok([1], 'a')], a: [err('TRANSIENT'), err('TRANSIENT'), ok([2], null)] });\n  r = await fetchAllPages(c, 'q');\n  assert.deepStrictEqual([r.status, r.calls, r.pages], ['complete', 5, 2]);\n\n  c = new MockClient({ start: [ok([1], 'a')], a: [err('FATAL')] });\n  r = await fetchAllPages(c, 'q', { retries: 5 });\n  assert.deepStrictEqual([r.status, r.calls, r.cursor], ['failed', 2, 'a']);\n\n  c = new MockClient({ start: [ok([1], 'a')], a: [ok([2], 'b')], b: [ok([3], 'a')] });\n  r = await fetchAllPages(c, 'q');\n  assert.deepStrictEqual([r.items.map((i) => i.id), r.pages, r.calls, r.status, r.cursor], [[1, 2, 3], 3, 3, 'loop', 'a']);\n\n  c = new MockClient({ start: [ok([1], 'a')], a: [ok([2], 'b')], b: [ok([3], null)] });\n  r = await fetchAllPages(c, 'q', { maxPages: 2 });\n  assert.deepStrictEqual([r.items.map((i) => i.id), r.status, r.cursor, r.calls], [[1, 2], 'truncated', 'b', 2]);\n  r = await fetchAllPages(new MockClient({ start: [ok([1], 'a')], a: [ok([2], null)] }), 'q', { maxPages: 2 });\n  assert.equal(r.status, 'complete');\n\n  c = new MockClient({ start: [err('RATE_LIMIT', 1)] });\n  r = await fetchAllPages(c, 'q', { maxCalls: 3 });\n  assert.deepStrictEqual([r.status, r.calls, r.cursor, c.slept.length, r.items], ['budget', 3, null, 3, []]);\n  r = await fetchAllPages(new MockClient({ start: [ok([1], null)] }), 'q', { maxCalls: 0 });\n  assert.deepStrictEqual([r.status, r.calls, r.pages], ['budget', 0, 0]);\n\n  c = new MockClient({ start: [err('RATE_LIMIT', 5), err('TRANSIENT'), err('RATE_LIMIT', 6), err('TRANSIENT'), err('TRANSIENT')] });\n  r = await fetchAllPages(c, 'q');\n  assert.deepStrictEqual([r.status, r.calls, c.slept], ['failed', 5, [5, 6]]);\n  const items = [{ id: 7 }];\n  r = await fetchAllPages(new MockClient({ start: [{ items, next: null }] }), 'q', { retries: 0 });\n  assert.ok(r.items[0] === items[0] && Object.getPrototypeOf(r) === Object.prototype);\n})().then(() => console.log('ALL_OK'), (e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });\n}\n"
+ }
+]

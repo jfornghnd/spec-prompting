@@ -1,0 +1,5658 @@
+{
+  "poly8": {
+    "Neon-Medium (Frontier)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 96,
+          "n": 96,
+          "rate": 100.0,
+          "avg_think": 4735.4,
+          "avg_out": 5869.7,
+          "avg_s": 41.1
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4405.5,
+          "avg_out": 5514.2,
+          "avg_s": 38.87
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4371.1,
+          "avg_out": 5448.2,
+          "avg_s": 38.9
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4616.4,
+          "avg_out": 5700.9,
+          "avg_s": 40.19
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4153.6,
+          "avg_out": 5250.9,
+          "avg_s": 36.96
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4615.4,
+          "avg_out": 5692.0,
+          "avg_s": 40.05
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": -2.08,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": -2.08,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -6.25,
+          0.0
+        ]
+      }
+    },
+    "Neon-Low (Frontier)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 95,
+          "n": 96,
+          "rate": 98.96,
+          "avg_think": 1899.9,
+          "avg_out": 2934.0,
+          "avg_s": 24.41
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 93,
+          "n": 96,
+          "rate": 96.88,
+          "avg_think": 1762.6,
+          "avg_out": 2803.7,
+          "avg_s": 22.06
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 1753.8,
+          "avg_out": 2795.8,
+          "avg_s": 21.71
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 93,
+          "n": 96,
+          "rate": 96.88,
+          "avg_think": 1916.4,
+          "avg_out": 2952.6,
+          "avg_s": 22.69
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 1652.8,
+          "avg_out": 2694.2,
+          "avg_s": 20.94
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 93,
+          "n": 96,
+          "rate": 96.88,
+          "avg_think": 1843.9,
+          "avg_out": 2897.0,
+          "avg_s": 22.55
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": -1.04,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": -1.04,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -6.25,
+          3.12
+        ]
+      }
+    },
+    "Helium-Medium (Frontier)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 2394.5,
+          "avg_out": 3483.8,
+          "avg_s": 15.72
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 2188.2,
+          "avg_out": 3216.6,
+          "avg_s": 14.8
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 2105.6,
+          "avg_out": 3146.6,
+          "avg_s": 14.58
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 2171.0,
+          "avg_out": 3226.9,
+          "avg_s": 13.8
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 2214.1,
+          "avg_out": 3269.0,
+          "avg_s": 14.0
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 2315.5,
+          "avg_out": 3348.1,
+          "avg_s": 14.38
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 3.12,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 3.12,
+        "p_two_sided": 0.245,
+        "ci95": [
+          0.0,
+          7.29
+        ]
+      }
+    },
+    "Helium-Low (Frontier)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 981.5,
+          "avg_out": 2037.3,
+          "avg_s": 10.66
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 889.6,
+          "avg_out": 1934.7,
+          "avg_s": 9.84
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 847.5,
+          "avg_out": 1875.7,
+          "avg_s": 9.62
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 846.3,
+          "avg_out": 1886.1,
+          "avg_s": 9.81
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 839.6,
+          "avg_out": 1873.1,
+          "avg_s": 10.75
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 88,
+          "n": 96,
+          "rate": 91.67,
+          "avg_think": 918.3,
+          "avg_out": 1949.7,
+          "avg_s": 9.71
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 2.08,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 2.08,
+        "p_two_sided": 0.495,
+        "ci95": [
+          0.0,
+          5.21
+        ]
+      }
+    },
+    "GPT-6.2-Sol-Medium (Frontier)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 484.7,
+          "avg_out": 1335.1,
+          "avg_s": 29.4
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 305.0,
+          "avg_out": 1125.8,
+          "avg_s": 25.32
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 311.9,
+          "avg_out": 1138.4,
+          "avg_s": 25.54
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 373.6,
+          "avg_out": 1207.0,
+          "avg_s": 27.03
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 369.8,
+          "avg_out": 1218.7,
+          "avg_s": 27.11
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 413.7,
+          "avg_out": 1244.3,
+          "avg_s": 27.59
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 0.0,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 0.0,
+        "p_two_sided": 1.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "GPT-6.2-Sol-Low (Frontier)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 804.0,
+          "avg_s": 19.24
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 795.5,
+          "avg_s": 18.9
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 809.7,
+          "avg_s": 18.94
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 0.0,
+          "avg_out": 790.5,
+          "avg_s": 18.88
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 812.3,
+          "avg_s": 19.18
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 816.7,
+          "avg_s": 19.67
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 0.0,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 0.0,
+        "p_two_sided": 1.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "GPT-6.1-Terra-Medium (Frontier)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 106.6,
+          "avg_out": 934.5,
+          "avg_s": 19.52
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 71.1,
+          "avg_out": 862.8,
+          "avg_s": 18.1
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 86,
+          "n": 96,
+          "rate": 89.58,
+          "avg_think": 70.9,
+          "avg_out": 849.7,
+          "avg_s": 17.97
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 88,
+          "n": 96,
+          "rate": 91.67,
+          "avg_think": 76.5,
+          "avg_out": 855.9,
+          "avg_s": 18.03
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 71.8,
+          "avg_out": 862.2,
+          "avg_s": 18.45
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 81.8,
+          "avg_out": 867.5,
+          "avg_s": 18.21
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 1.04,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 1.04,
+        "p_two_sided": 1.0,
+        "ci95": [
+          0.0,
+          3.12
+        ]
+      }
+    },
+    "GPT-6.1-Terra-Low (Frontier)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 87,
+          "n": 96,
+          "rate": 90.62,
+          "avg_think": 58.7,
+          "avg_out": 881.9,
+          "avg_s": 18.39
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 33.2,
+          "avg_out": 830.8,
+          "avg_s": 17.64
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 87,
+          "n": 96,
+          "rate": 90.62,
+          "avg_think": 18.7,
+          "avg_out": 806.5,
+          "avg_s": 17.33
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 87,
+          "n": 96,
+          "rate": 90.62,
+          "avg_think": 30.6,
+          "avg_out": 809.6,
+          "avg_s": 17.16
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 29.4,
+          "avg_out": 816.2,
+          "avg_s": 17.32
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 86,
+          "n": 96,
+          "rate": 89.58,
+          "avg_think": 42.3,
+          "avg_out": 838.3,
+          "avg_s": 17.71
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": 3.13,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 3.12,
+        "p_two_sided": 0.5068,
+        "ci95": [
+          0.0,
+          8.33
+        ]
+      }
+    },
+    "Muse-Glimmer-1.5-30B-Dense": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 112,
+          "n": 144,
+          "rate": 77.78,
+          "avg_think": 0.0,
+          "avg_out": 943.9,
+          "avg_s": 3.2
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 114,
+          "n": 144,
+          "rate": 79.17,
+          "avg_think": 0.0,
+          "avg_out": 976.3,
+          "avg_s": 3.5
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 110,
+          "n": 144,
+          "rate": 76.39,
+          "avg_think": 0.0,
+          "avg_out": 965.3,
+          "avg_s": 3.44
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 117,
+          "n": 144,
+          "rate": 81.25,
+          "avg_think": 0.0,
+          "avg_out": 975.7,
+          "avg_s": 3.55
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 104,
+          "n": 144,
+          "rate": 72.22,
+          "avg_think": 0.0,
+          "avg_out": 1000.1,
+          "avg_s": 3.73
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 109,
+          "n": 144,
+          "rate": 75.69,
+          "avg_think": 0.0,
+          "avg_out": 978.8,
+          "avg_s": 3.52
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 3.47,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 3.47,
+        "p_two_sided": 0.2693,
+        "ci95": [
+          -1.39,
+          8.33
+        ]
+      }
+    },
+    "Qwen3.8-27B-Base": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 76,
+          "n": 144,
+          "rate": 52.78,
+          "avg_think": 0.0,
+          "avg_out": 1168.6,
+          "avg_s": 13.38
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 76,
+          "n": 144,
+          "rate": 52.78,
+          "avg_think": 0.0,
+          "avg_out": 1133.5,
+          "avg_s": 13.04
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 77,
+          "n": 144,
+          "rate": 53.47,
+          "avg_think": 0.0,
+          "avg_out": 1148.5,
+          "avg_s": 13.23
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 66,
+          "n": 144,
+          "rate": 45.83,
+          "avg_think": 0.0,
+          "avg_out": 1171.3,
+          "avg_s": 13.49
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 78,
+          "n": 144,
+          "rate": 54.17,
+          "avg_think": 0.0,
+          "avg_out": 1158.0,
+          "avg_s": 13.35
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 85,
+          "n": 144,
+          "rate": 59.03,
+          "avg_think": 0.0,
+          "avg_out": 1159.8,
+          "avg_s": 13.37
+        }
+      },
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "delta_pp": 6.25,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 6.25,
+        "p_two_sided": 0.1973,
+        "ci95": [
+          -1.39,
+          14.58
+        ]
+      }
+    },
+    "Qwen3.8-27B-Coder": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 81,
+          "n": 144,
+          "rate": 56.25,
+          "avg_think": 0.0,
+          "avg_out": 1096.7,
+          "avg_s": 12.79
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 81,
+          "n": 144,
+          "rate": 56.25,
+          "avg_think": 0.0,
+          "avg_out": 1042.7,
+          "avg_s": 12.23
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 70,
+          "n": 144,
+          "rate": 48.61,
+          "avg_think": 0.0,
+          "avg_out": 1092.8,
+          "avg_s": 12.82
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 68,
+          "n": 144,
+          "rate": 47.22,
+          "avg_think": 0.0,
+          "avg_out": 974.6,
+          "avg_s": 11.47
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 71,
+          "n": 144,
+          "rate": 49.31,
+          "avg_think": 0.0,
+          "avg_out": 1028.1,
+          "avg_s": 12.09
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 72,
+          "n": 144,
+          "rate": 50.0,
+          "avg_think": 0.0,
+          "avg_out": 1052.5,
+          "avg_s": 12.36
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 0.0,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": -0.0,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -8.33,
+          8.33
+        ]
+      }
+    },
+    "Qwen4-35B-A3B": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 82,
+          "n": 144,
+          "rate": 56.94,
+          "avg_think": 0.0,
+          "avg_out": 1053.6,
+          "avg_s": 8.39
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 73,
+          "n": 144,
+          "rate": 50.69,
+          "avg_think": 0.0,
+          "avg_out": 1056.5,
+          "avg_s": 8.39
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 78,
+          "n": 144,
+          "rate": 54.17,
+          "avg_think": 0.0,
+          "avg_out": 1073.1,
+          "avg_s": 7.93
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 77,
+          "n": 144,
+          "rate": 53.47,
+          "avg_think": 0.0,
+          "avg_out": 1093.7,
+          "avg_s": 7.43
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 79,
+          "n": 144,
+          "rate": 54.86,
+          "avg_think": 0.0,
+          "avg_out": 1100.6,
+          "avg_s": 8.23
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 78,
+          "n": 144,
+          "rate": 54.17,
+          "avg_think": 0.0,
+          "avg_out": 1088.9,
+          "avg_s": 9.23
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": -2.08,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": -2.08,
+        "p_two_sided": 0.7522,
+        "ci95": [
+          -10.42,
+          6.25
+        ]
+      }
+    },
+    "Gemma4-26B-A4B": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 75,
+          "n": 144,
+          "rate": 52.08,
+          "avg_think": 0.0,
+          "avg_out": 1265.1,
+          "avg_s": 6.78
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 66,
+          "n": 144,
+          "rate": 45.83,
+          "avg_think": 0.0,
+          "avg_out": 1278.5,
+          "avg_s": 6.85
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 74,
+          "n": 144,
+          "rate": 51.39,
+          "avg_think": 0.0,
+          "avg_out": 1276.4,
+          "avg_s": 6.83
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 69,
+          "n": 144,
+          "rate": 47.92,
+          "avg_think": 0.0,
+          "avg_out": 1443.1,
+          "avg_s": 7.7
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 79,
+          "n": 144,
+          "rate": 54.86,
+          "avg_think": 0.0,
+          "avg_out": 1310.7,
+          "avg_s": 7.05
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 73,
+          "n": 144,
+          "rate": 50.69,
+          "avg_think": 0.0,
+          "avg_out": 1321.8,
+          "avg_s": 7.33
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": 2.78,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 2.78,
+        "p_two_sided": 0.7148,
+        "ci95": [
+          -8.33,
+          13.19
+        ]
+      }
+    },
+    "Swift-Inkling-2-Mini": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 70,
+          "n": 144,
+          "rate": 48.61,
+          "avg_think": 0.0,
+          "avg_out": 1116.8,
+          "avg_s": 7.16
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 70,
+          "n": 144,
+          "rate": 48.61,
+          "avg_think": 0.0,
+          "avg_out": 1053.9,
+          "avg_s": 6.82
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 60,
+          "n": 144,
+          "rate": 41.67,
+          "avg_think": 0.0,
+          "avg_out": 1054.5,
+          "avg_s": 6.83
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 66,
+          "n": 144,
+          "rate": 45.83,
+          "avg_think": 0.0,
+          "avg_out": 1062.8,
+          "avg_s": 6.88
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 79,
+          "n": 144,
+          "rate": 54.86,
+          "avg_think": 0.0,
+          "avg_out": 1050.2,
+          "avg_s": 6.84
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 79,
+          "n": 144,
+          "rate": 54.86,
+          "avg_think": 0.0,
+          "avg_out": 1068.6,
+          "avg_s": 6.93
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": 6.25,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 6.25,
+        "p_two_sided": 0.2178,
+        "ci95": [
+          -2.08,
+          15.28
+        ]
+      }
+    },
+    "Inkling-2-Mini": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 62,
+          "n": 144,
+          "rate": 43.06,
+          "avg_think": 0.0,
+          "avg_out": 1159.0,
+          "avg_s": 13.75
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 68,
+          "n": 144,
+          "rate": 47.22,
+          "avg_think": 0.0,
+          "avg_out": 1190.4,
+          "avg_s": 12.61
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 58,
+          "n": 144,
+          "rate": 40.28,
+          "avg_think": 0.0,
+          "avg_out": 1115.1,
+          "avg_s": 11.19
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 61,
+          "n": 144,
+          "rate": 42.36,
+          "avg_think": 0.0,
+          "avg_out": 1206.9,
+          "avg_s": 13.5
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 64,
+          "n": 144,
+          "rate": 44.44,
+          "avg_think": 0.0,
+          "avg_out": 1164.3,
+          "avg_s": 12.15
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 52,
+          "n": 144,
+          "rate": 36.11,
+          "avg_think": 0.0,
+          "avg_out": 1126.4,
+          "avg_s": 11.55
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 4.16,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 4.17,
+        "p_two_sided": 0.3988,
+        "ci95": [
+          -4.17,
+          11.81
+        ]
+      }
+    },
+    "Zero-Cool-Mini": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 55,
+          "n": 144,
+          "rate": 38.19,
+          "avg_think": 0.0,
+          "avg_out": 1122.5,
+          "avg_s": 7.34
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 69,
+          "n": 144,
+          "rate": 47.92,
+          "avg_think": 0.0,
+          "avg_out": 1133.4,
+          "avg_s": 7.46
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 47,
+          "n": 144,
+          "rate": 32.64,
+          "avg_think": 0.0,
+          "avg_out": 1120.6,
+          "avg_s": 7.38
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 61,
+          "n": 144,
+          "rate": 42.36,
+          "avg_think": 0.0,
+          "avg_out": 1119.3,
+          "avg_s": 7.38
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 49,
+          "n": 144,
+          "rate": 34.03,
+          "avg_think": 0.0,
+          "avg_out": 1138.7,
+          "avg_s": 7.52
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 54,
+          "n": 144,
+          "rate": 37.5,
+          "avg_think": 0.0,
+          "avg_out": 1127.1,
+          "avg_s": 7.43
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 9.73,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 9.72,
+        "p_two_sided": 0.0932,
+        "ci95": [
+          -0.69,
+          20.14
+        ]
+      }
+    },
+    "Ternary-Bonsai-2.5-27B": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 55,
+          "n": 144,
+          "rate": 38.19,
+          "avg_think": 0.0,
+          "avg_out": 1180.4,
+          "avg_s": 8.44
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 49,
+          "n": 144,
+          "rate": 34.03,
+          "avg_think": 0.0,
+          "avg_out": 1218.5,
+          "avg_s": 8.76
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 49,
+          "n": 144,
+          "rate": 34.03,
+          "avg_think": 0.0,
+          "avg_out": 1197.2,
+          "avg_s": 8.62
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 52,
+          "n": 144,
+          "rate": 36.11,
+          "avg_think": 0.0,
+          "avg_out": 1294.7,
+          "avg_s": 9.3
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 60,
+          "n": 144,
+          "rate": 41.67,
+          "avg_think": 0.0,
+          "avg_out": 1208.7,
+          "avg_s": 8.71
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 49,
+          "n": 144,
+          "rate": 34.03,
+          "avg_think": 0.0,
+          "avg_out": 1229.0,
+          "avg_s": 8.85
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": 3.48,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 3.47,
+        "p_two_sided": 0.554,
+        "ci95": [
+          -6.25,
+          12.5
+        ]
+      }
+    },
+    "GPT-OSS-20B-MoE": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 38,
+          "n": 144,
+          "rate": 26.39,
+          "avg_think": 0.0,
+          "avg_out": 946.2,
+          "avg_s": 2.2
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 27,
+          "n": 144,
+          "rate": 18.75,
+          "avg_think": 0.0,
+          "avg_out": 968.4,
+          "avg_s": 2.26
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 31,
+          "n": 144,
+          "rate": 21.53,
+          "avg_think": 0.0,
+          "avg_out": 988.0,
+          "avg_s": 2.31
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 33,
+          "n": 144,
+          "rate": 22.92,
+          "avg_think": 0.0,
+          "avg_out": 1060.7,
+          "avg_s": 2.48
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 22,
+          "n": 144,
+          "rate": 15.28,
+          "avg_think": 0.0,
+          "avg_out": 1100.1,
+          "avg_s": 2.57
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 27,
+          "n": 144,
+          "rate": 18.75,
+          "avg_think": 0.0,
+          "avg_out": 1051.7,
+          "avg_s": 2.46
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": -3.47,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": -3.47,
+        "p_two_sided": 0.59,
+        "ci95": [
+          -13.89,
+          5.56
+        ]
+      }
+    },
+    "Gemma4-12B-Dense": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 38,
+          "n": 144,
+          "rate": 26.39,
+          "avg_think": 0.0,
+          "avg_out": 1195.0,
+          "avg_s": 27.33
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 38,
+          "n": 144,
+          "rate": 26.39,
+          "avg_think": 0.0,
+          "avg_out": 1194.8,
+          "avg_s": 27.87
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 48,
+          "n": 144,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1236.8,
+          "avg_s": 29.12
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 46,
+          "n": 144,
+          "rate": 31.94,
+          "avg_think": 0.0,
+          "avg_out": 1378.7,
+          "avg_s": 34.59
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 39,
+          "n": 144,
+          "rate": 27.08,
+          "avg_think": 0.0,
+          "avg_out": 1273.3,
+          "avg_s": 40.47
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 40,
+          "n": 144,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1253.9,
+          "avg_s": 39.03
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 6.94,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 6.94,
+        "p_two_sided": 0.1331,
+        "ci95": [
+          -0.69,
+          14.58
+        ]
+      }
+    },
+    "Qwen2.5-Coder-14B": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 17,
+          "n": 144,
+          "rate": 11.81,
+          "avg_think": 0.0,
+          "avg_out": 732.6,
+          "avg_s": 5.0
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 144,
+          "rate": 8.33,
+          "avg_think": 0.0,
+          "avg_out": 714.3,
+          "avg_s": 4.92
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 13,
+          "n": 144,
+          "rate": 9.03,
+          "avg_think": 0.0,
+          "avg_out": 720.1,
+          "avg_s": 4.97
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 17,
+          "n": 144,
+          "rate": 11.81,
+          "avg_think": 0.0,
+          "avg_out": 744.6,
+          "avg_s": 5.13
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 14,
+          "n": 144,
+          "rate": 9.72,
+          "avg_think": 0.0,
+          "avg_out": 706.6,
+          "avg_s": 4.89
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 11,
+          "n": 144,
+          "rate": 7.64,
+          "avg_think": 0.0,
+          "avg_out": 708.3,
+          "avg_s": 4.9
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 0.0,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 0.0,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -6.94,
+          6.25
+        ]
+      }
+    },
+    "Qwen3-14B-Dense": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 14,
+          "n": 144,
+          "rate": 9.72,
+          "avg_think": 0.0,
+          "avg_out": 905.9,
+          "avg_s": 15.6
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 9,
+          "n": 144,
+          "rate": 6.25,
+          "avg_think": 0.0,
+          "avg_out": 881.2,
+          "avg_s": 7.33
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 9,
+          "n": 144,
+          "rate": 6.25,
+          "avg_think": 0.0,
+          "avg_out": 880.1,
+          "avg_s": 12.06
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 16,
+          "n": 144,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 898.6,
+          "avg_s": 12.15
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 9,
+          "n": 144,
+          "rate": 6.25,
+          "avg_think": 0.0,
+          "avg_out": 876.1,
+          "avg_s": 8.78
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 144,
+          "rate": 8.33,
+          "avg_think": 0.0,
+          "avg_out": 870.1,
+          "avg_s": 7.02
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 1.39,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 1.39,
+        "p_two_sided": 0.8591,
+        "ci95": [
+          -6.25,
+          9.03
+        ]
+      }
+    },
+    "Qwen3-8B-Dense": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 6,
+          "n": 144,
+          "rate": 4.17,
+          "avg_think": 0.0,
+          "avg_out": 836.1,
+          "avg_s": 15.18
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 144,
+          "rate": 8.33,
+          "avg_think": 0.0,
+          "avg_out": 869.5,
+          "avg_s": 16.78
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 4,
+          "n": 144,
+          "rate": 2.78,
+          "avg_think": 0.0,
+          "avg_out": 923.3,
+          "avg_s": 17.76
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 6,
+          "n": 144,
+          "rate": 4.17,
+          "avg_think": 0.0,
+          "avg_out": 974.2,
+          "avg_s": 18.69
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 8,
+          "n": 144,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 898.1,
+          "avg_s": 21.0
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 5,
+          "n": 144,
+          "rate": 3.47,
+          "avg_think": 0.0,
+          "avg_out": 894.7,
+          "avg_s": 21.16
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 4.16,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": 4.17,
+        "p_two_sided": 0.1536,
+        "ci95": [
+          0.0,
+          9.03
+        ]
+      }
+    },
+    "Gemma4-E4B-Dense": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 24,
+          "n": 144,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1596.2,
+          "avg_s": 29.28
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 17,
+          "n": 144,
+          "rate": 11.81,
+          "avg_think": 0.0,
+          "avg_out": 1615.0,
+          "avg_s": 21.42
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 24,
+          "n": 144,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1620.5,
+          "avg_s": 23.59
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 18,
+          "n": 144,
+          "rate": 12.5,
+          "avg_think": 0.0,
+          "avg_out": 1769.6,
+          "avg_s": 20.65
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 12,
+          "n": 144,
+          "rate": 8.33,
+          "avg_think": 0.0,
+          "avg_out": 1708.9,
+          "avg_s": 18.12
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 18,
+          "n": 144,
+          "rate": 12.5,
+          "avg_think": 0.0,
+          "avg_out": 1701.5,
+          "avg_s": 16.96
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 0.0,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": -0.0,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -6.25,
+          6.94
+        ]
+      }
+    },
+    "Qwen3-4B-Dense": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 4,
+          "n": 144,
+          "rate": 2.78,
+          "avg_think": 0.0,
+          "avg_out": 889.0,
+          "avg_s": 2.35
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 0,
+          "n": 144,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 866.2,
+          "avg_s": 2.31
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 0,
+          "n": 144,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 876.8,
+          "avg_s": 2.35
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 0,
+          "n": 144,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 901.1,
+          "avg_s": 2.42
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 0,
+          "n": 144,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 895.0,
+          "avg_s": 2.4
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 0,
+          "n": 144,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 903.8,
+          "avg_s": 2.42
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": -2.78,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": -2.78,
+        "p_two_sided": 0.4942,
+        "ci95": [
+          -7.64,
+          0.0
+        ]
+      }
+    },
+    "Nemotron-Cascade-3-30B-A3B": {
+      "n": 864,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 25,
+          "n": 144,
+          "rate": 17.36,
+          "avg_think": 0.0,
+          "avg_out": 974.1,
+          "avg_s": 4.28
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 16,
+          "n": 144,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1038.8,
+          "avg_s": 4.55
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 16,
+          "n": 144,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 982.3,
+          "avg_s": 4.7
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 19,
+          "n": 144,
+          "rate": 13.19,
+          "avg_think": 0.0,
+          "avg_out": 1062.4,
+          "avg_s": 6.53
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 16,
+          "n": 144,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1048.4,
+          "avg_s": 4.96
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 24,
+          "n": 144,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1061.0,
+          "avg_s": 4.8
+        }
+      },
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "delta_pp": -0.69,
+      "perm": {
+        "n_tasks": 48,
+        "delta_pp": -0.69,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -6.94,
+          5.56
+        ]
+      }
+    }
+  },
+  "poly8_by_lang_local": {
+    "bash": {
+      "n": 1836,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 42,
+          "n": 306,
+          "rate": 13.73,
+          "avg_think": 0.0,
+          "avg_out": 1078.7,
+          "avg_s": 11.04
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 42,
+          "n": 306,
+          "rate": 13.73,
+          "avg_think": 0.0,
+          "avg_out": 1068.6,
+          "avg_s": 9.22
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 40,
+          "n": 306,
+          "rate": 13.07,
+          "avg_think": 0.0,
+          "avg_out": 1079.7,
+          "avg_s": 9.54
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 39,
+          "n": 306,
+          "rate": 12.75,
+          "avg_think": 0.0,
+          "avg_out": 1222.6,
+          "avg_s": 11.5
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 50,
+          "n": 306,
+          "rate": 16.34,
+          "avg_think": 0.0,
+          "avg_out": 1116.2,
+          "avg_s": 10.15
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 42,
+          "n": 306,
+          "rate": 13.73,
+          "avg_think": 0.0,
+          "avg_out": 1121.6,
+          "avg_s": 10.23
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": 2.61
+    },
+    "cpp": {
+      "n": 1836,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 136,
+          "n": 306,
+          "rate": 44.44,
+          "avg_think": 0.0,
+          "avg_out": 996.4,
+          "avg_s": 11.78
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 145,
+          "n": 306,
+          "rate": 47.39,
+          "avg_think": 0.0,
+          "avg_out": 983.8,
+          "avg_s": 10.34
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 145,
+          "n": 306,
+          "rate": 47.39,
+          "avg_think": 0.0,
+          "avg_out": 988.5,
+          "avg_s": 10.35
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 141,
+          "n": 306,
+          "rate": 46.08,
+          "avg_think": 0.0,
+          "avg_out": 1049.2,
+          "avg_s": 10.81
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 131,
+          "n": 306,
+          "rate": 42.81,
+          "avg_think": 0.0,
+          "avg_out": 1008.7,
+          "avg_s": 11.16
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 137,
+          "n": 306,
+          "rate": 44.77,
+          "avg_think": 0.0,
+          "avg_out": 1013.1,
+          "avg_s": 10.09
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 2.95
+    },
+    "go": {
+      "n": 1836,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 92,
+          "n": 306,
+          "rate": 30.07,
+          "avg_think": 0.0,
+          "avg_out": 864.0,
+          "avg_s": 10.43
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 100,
+          "n": 306,
+          "rate": 32.68,
+          "avg_think": 0.0,
+          "avg_out": 901.4,
+          "avg_s": 8.71
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 102,
+          "n": 306,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 919.2,
+          "avg_s": 9.56
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 110,
+          "n": 306,
+          "rate": 35.95,
+          "avg_think": 0.0,
+          "avg_out": 940.1,
+          "avg_s": 10.5
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 106,
+          "n": 306,
+          "rate": 34.64,
+          "avg_think": 0.0,
+          "avg_out": 916.2,
+          "avg_s": 9.53
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 104,
+          "n": 306,
+          "rate": 33.99,
+          "avg_think": 0.0,
+          "avg_out": 905.9,
+          "avg_s": 9.77
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 5.88
+    },
+    "java": {
+      "n": 1836,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 80,
+          "n": 306,
+          "rate": 26.14,
+          "avg_think": 0.0,
+          "avg_out": 1247.6,
+          "avg_s": 13.46
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 76,
+          "n": 306,
+          "rate": 24.84,
+          "avg_think": 0.0,
+          "avg_out": 1284.1,
+          "avg_s": 12.12
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 68,
+          "n": 306,
+          "rate": 22.22,
+          "avg_think": 0.0,
+          "avg_out": 1239.0,
+          "avg_s": 12.07
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 67,
+          "n": 306,
+          "rate": 21.9,
+          "avg_think": 0.0,
+          "avg_out": 1293.7,
+          "avg_s": 12.01
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 67,
+          "n": 306,
+          "rate": 21.9,
+          "avg_think": 0.0,
+          "avg_out": 1291.5,
+          "avg_s": 13.6
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 75,
+          "n": 306,
+          "rate": 24.51,
+          "avg_think": 0.0,
+          "avg_out": 1271.5,
+          "avg_s": 12.05
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": -1.3
+    },
+    "postgres": {
+      "n": 1836,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 104,
+          "n": 306,
+          "rate": 33.99,
+          "avg_think": 0.0,
+          "avg_out": 513.7,
+          "avg_s": 4.77
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 94,
+          "n": 306,
+          "rate": 30.72,
+          "avg_think": 0.0,
+          "avg_out": 501.4,
+          "avg_s": 4.31
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 86,
+          "n": 306,
+          "rate": 28.1,
+          "avg_think": 0.0,
+          "avg_out": 516.7,
+          "avg_s": 5.3
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 99,
+          "n": 306,
+          "rate": 32.35,
+          "avg_think": 0.0,
+          "avg_out": 510.8,
+          "avg_s": 5.25
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 86,
+          "n": 306,
+          "rate": 28.1,
+          "avg_think": 0.0,
+          "avg_out": 506.6,
+          "avg_s": 5.01
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 95,
+          "n": 306,
+          "rate": 31.05,
+          "avg_think": 0.0,
+          "avg_out": 502.7,
+          "avg_s": 4.99
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": -1.64
+    },
+    "react": {
+      "n": 1836,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 150,
+          "n": 306,
+          "rate": 49.02,
+          "avg_think": 0.0,
+          "avg_out": 1266.3,
+          "avg_s": 12.31
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 146,
+          "n": 306,
+          "rate": 47.71,
+          "avg_think": 0.0,
+          "avg_out": 1245.5,
+          "avg_s": 11.8
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 135,
+          "n": 306,
+          "rate": 44.12,
+          "avg_think": 0.0,
+          "avg_out": 1252.9,
+          "avg_s": 13.03
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 144,
+          "n": 306,
+          "rate": 47.06,
+          "avg_think": 0.0,
+          "avg_out": 1300.1,
+          "avg_s": 12.57
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 155,
+          "n": 306,
+          "rate": 50.65,
+          "avg_think": 0.0,
+          "avg_out": 1295.1,
+          "avg_s": 13.44
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 142,
+          "n": 306,
+          "rate": 46.41,
+          "avg_think": 0.0,
+          "avg_out": 1285.3,
+          "avg_s": 13.29
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": 1.63
+    },
+    "threejs": {
+      "n": 1836,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 185,
+          "n": 306,
+          "rate": 60.46,
+          "avg_think": 0.0,
+          "avg_out": 1133.7,
+          "avg_s": 9.63
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 149,
+          "n": 306,
+          "rate": 48.69,
+          "avg_think": 0.0,
+          "avg_out": 1127.3,
+          "avg_s": 9.62
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 152,
+          "n": 306,
+          "rate": 49.67,
+          "avg_think": 0.0,
+          "avg_out": 1163.5,
+          "avg_s": 9.88
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 149,
+          "n": 306,
+          "rate": 48.69,
+          "avg_think": 0.0,
+          "avg_out": 1200.4,
+          "avg_s": 10.27
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 142,
+          "n": 306,
+          "rate": 46.41,
+          "avg_think": 0.0,
+          "avg_out": 1164.2,
+          "avg_s": 10.34
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 150,
+          "n": 306,
+          "rate": 49.02,
+          "avg_think": 0.0,
+          "avg_out": 1163.0,
+          "avg_s": 10.45
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": -10.79
+    },
+    "typescript": {
+      "n": 1836,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 45,
+          "n": 306,
+          "rate": 14.71,
+          "avg_think": 0.0,
+          "avg_out": 1455.6,
+          "avg_s": 12.42
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 45,
+          "n": 306,
+          "rate": 14.71,
+          "avg_think": 0.0,
+          "avg_out": 1467.6,
+          "avg_s": 12.52
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 40,
+          "n": 306,
+          "rate": 13.07,
+          "avg_think": 0.0,
+          "avg_out": 1438.8,
+          "avg_s": 12.69
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 43,
+          "n": 306,
+          "rate": 14.05,
+          "avg_think": 0.0,
+          "avg_out": 1486.5,
+          "avg_s": 13.36
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 46,
+          "n": 306,
+          "rate": 15.03,
+          "avg_think": 0.0,
+          "avg_out": 1485.5,
+          "avg_s": 12.83
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 43,
+          "n": 306,
+          "rate": 14.05,
+          "avg_think": 0.0,
+          "avg_out": 1488.8,
+          "avg_s": 13.5
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": 0.32
+    }
+  },
+  "tauri_v2": {
+    "Neon-Medium (Frontier)": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3308.1,
+          "avg_out": 5149.8,
+          "avg_s": 33.82
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3710.3,
+          "avg_out": 5508.4,
+          "avg_s": 35.99
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3588.4,
+          "avg_out": 5401.6,
+          "avg_s": 35.66
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3767.6,
+          "avg_out": 5551.4,
+          "avg_s": 36.86
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 3554.0,
+          "avg_out": 5375.5,
+          "avg_s": 34.97
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3748.2,
+          "avg_out": 5565.7,
+          "avg_s": 36.35
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 0.0
+    },
+    "Neon-Low (Frontier)": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1398.2,
+          "avg_out": 3171.4,
+          "avg_s": 22.63
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1486.3,
+          "avg_out": 3244.2,
+          "avg_s": 23.23
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1545.9,
+          "avg_out": 3292.2,
+          "avg_s": 23.96
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1636.3,
+          "avg_out": 3355.1,
+          "avg_s": 23.87
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 1562.2,
+          "avg_out": 3311.3,
+          "avg_s": 23.57
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1493.5,
+          "avg_out": 3254.8,
+          "avg_s": 22.97
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 0.0
+    },
+    "Helium-Medium (Frontier)": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1627.0,
+          "avg_out": 3366.1,
+          "avg_s": 13.59
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 2003.9,
+          "avg_out": 3780.2,
+          "avg_s": 14.97
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1877.4,
+          "avg_out": 3628.9,
+          "avg_s": 14.36
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 1767.3,
+          "avg_out": 3524.8,
+          "avg_s": 14.29
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1972.5,
+          "avg_out": 3756.7,
+          "avg_s": 14.45
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1863.2,
+          "avg_out": 3610.3,
+          "avg_s": 13.96
+        }
+      },
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "delta_pp": 0.0
+    },
+    "Helium-Low (Frontier)": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 936.2,
+          "avg_out": 2698.2,
+          "avg_s": 11.74
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 978.2,
+          "avg_out": 2695.1,
+          "avg_s": 11.79
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 908.8,
+          "avg_out": 2631.1,
+          "avg_s": 11.77
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 948.8,
+          "avg_out": 2631.4,
+          "avg_s": 11.38
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 973.9,
+          "avg_out": 2692.2,
+          "avg_s": 11.49
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 974.3,
+          "avg_out": 2689.0,
+          "avg_s": 11.45
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 0.0
+    },
+    "GPT-6.2-Sol-Medium (Frontier)": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 69.8,
+          "avg_out": 1469.0,
+          "avg_s": 32.01
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 114.2,
+          "avg_out": 1507.3,
+          "avg_s": 32.7
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 88.1,
+          "avg_out": 1475.2,
+          "avg_s": 31.98
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 162.6,
+          "avg_out": 1516.2,
+          "avg_s": 36.61
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 132.5,
+          "avg_out": 1504.8,
+          "avg_s": 34.42
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 123.5,
+          "avg_out": 1502.0,
+          "avg_s": 34.27
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 16.67
+    },
+    "GPT-6.2-Sol-Low (Frontier)": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1381.4,
+          "avg_s": 30.28
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1372.9,
+          "avg_s": 30.17
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1378.5,
+          "avg_s": 30.2
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1347.2,
+          "avg_s": 29.98
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1386.4,
+          "avg_s": 30.61
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1379.2,
+          "avg_s": 30.3
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 0.0
+    },
+    "GPT-6.1-Terra-Medium (Frontier)": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 26.4,
+          "avg_out": 1329.7,
+          "avg_s": 27.67
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 44.2,
+          "avg_out": 1357.2,
+          "avg_s": 26.94
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 32.5,
+          "avg_out": 1313.2,
+          "avg_s": 26.22
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 32.7,
+          "avg_out": 1297.8,
+          "avg_s": 27.61
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 36.8,
+          "avg_out": 1341.8,
+          "avg_s": 26.82
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 30.7,
+          "avg_out": 1324.8,
+          "avg_s": 26.4
+        }
+      },
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "delta_pp": 16.67
+    },
+    "GPT-6.1-Terra-Low (Frontier)": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 15.6,
+          "avg_out": 1312.8,
+          "avg_s": 26.42
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 10.1,
+          "avg_out": 1320.8,
+          "avg_s": 26.25
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 5.3,
+          "avg_out": 1305.4,
+          "avg_s": 25.9
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 6.4,
+          "avg_out": 1286.6,
+          "avg_s": 25.78
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 10.7,
+          "avg_out": 1306.5,
+          "avg_s": 26.1
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 14.1,
+          "avg_out": 1312.6,
+          "avg_s": 26.13
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 16.67
+    },
+    "Muse-Glimmer-1.5-30B-Dense": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 18,
+          "rate": 66.67,
+          "avg_think": 0.0,
+          "avg_out": 1401.8,
+          "avg_s": 4.5
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 13,
+          "n": 18,
+          "rate": 72.22,
+          "avg_think": 0.0,
+          "avg_out": 1391.2,
+          "avg_s": 4.41
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 13,
+          "n": 18,
+          "rate": 72.22,
+          "avg_think": 0.0,
+          "avg_out": 1323.0,
+          "avg_s": 4.26
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 14,
+          "n": 18,
+          "rate": 77.78,
+          "avg_think": 0.0,
+          "avg_out": 1379.5,
+          "avg_s": 4.42
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 14,
+          "n": 18,
+          "rate": 77.78,
+          "avg_think": 0.0,
+          "avg_out": 1412.1,
+          "avg_s": 4.48
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 11,
+          "n": 18,
+          "rate": 61.11,
+          "avg_think": 0.0,
+          "avg_out": 1377.9,
+          "avg_s": 4.37
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 11.11
+    },
+    "Qwen3.8-27B-Base": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 11,
+          "n": 18,
+          "rate": 61.11,
+          "avg_think": 0.0,
+          "avg_out": 1559.4,
+          "avg_s": 18.06
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1586.1,
+          "avg_s": 18.33
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1598.3,
+          "avg_s": 18.48
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 8,
+          "n": 18,
+          "rate": 44.44,
+          "avg_think": 0.0,
+          "avg_out": 1615.1,
+          "avg_s": 18.68
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1564.7,
+          "avg_s": 18.12
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1636.8,
+          "avg_s": 18.93
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": -16.67
+    },
+    "Qwen3.8-27B-Coder": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 11,
+          "n": 18,
+          "rate": 61.11,
+          "avg_think": 0.0,
+          "avg_out": 1548.1,
+          "avg_s": 18.25
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1549.1,
+          "avg_s": 18.23
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1526.8,
+          "avg_s": 17.99
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 6,
+          "n": 18,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1605.6,
+          "avg_s": 18.91
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 10,
+          "n": 18,
+          "rate": 55.56,
+          "avg_think": 0.0,
+          "avg_out": 1533.4,
+          "avg_s": 18.08
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1511.4,
+          "avg_s": 17.82
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": -5.55
+    },
+    "Qwen4-35B-A3B": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1552.7,
+          "avg_s": 12.7
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 6,
+          "n": 18,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1555.8,
+          "avg_s": 11.58
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1617.1,
+          "avg_s": 12.9
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1585.9,
+          "avg_s": 12.74
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 6,
+          "n": 18,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1679.7,
+          "avg_s": 15.22
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1619.1,
+          "avg_s": 14.69
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 0.0
+    },
+    "Gemma4-26B-A4B": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 9,
+          "n": 18,
+          "rate": 50.0,
+          "avg_think": 0.0,
+          "avg_out": 1623.9,
+          "avg_s": 9.31
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 6,
+          "n": 18,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1664.4,
+          "avg_s": 8.85
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 6,
+          "n": 18,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1681.9,
+          "avg_s": 8.95
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1751.2,
+          "avg_s": 9.3
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1711.1,
+          "avg_s": 9.12
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1692.3,
+          "avg_s": 9.01
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": -11.11
+    },
+    "Swift-Inkling-2-Mini": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1641.7,
+          "avg_s": 10.67
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 4,
+          "n": 18,
+          "rate": 22.22,
+          "avg_think": 0.0,
+          "avg_out": 1533.2,
+          "avg_s": 9.96
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1584.7,
+          "avg_s": 10.29
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 6,
+          "n": 18,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1620.5,
+          "avg_s": 10.54
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1658.8,
+          "avg_s": 10.79
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1624.2,
+          "avg_s": 10.55
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "delta_pp": 0.0
+    },
+    "Inkling-2-Mini": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 6,
+          "n": 18,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1539.6,
+          "avg_s": 16.2
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 8,
+          "n": 18,
+          "rate": 44.44,
+          "avg_think": 0.0,
+          "avg_out": 1700.6,
+          "avg_s": 19.14
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 4,
+          "n": 18,
+          "rate": 22.22,
+          "avg_think": 0.0,
+          "avg_out": 1588.8,
+          "avg_s": 20.76
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1690.7,
+          "avg_s": 19.18
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1747.3,
+          "avg_s": 20.64
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 4,
+          "n": 18,
+          "rate": 22.22,
+          "avg_think": 0.0,
+          "avg_out": 1232.0,
+          "avg_s": 15.47
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 11.11
+    },
+    "Zero-Cool-Mini": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1591.6,
+          "avg_s": 10.54
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1656.2,
+          "avg_s": 10.92
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1597.9,
+          "avg_s": 10.54
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1551.1,
+          "avg_s": 10.27
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1685.8,
+          "avg_s": 11.14
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1458.3,
+          "avg_s": 9.67
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 0.0
+    },
+    "Ternary-Bonsai-2.5-27B": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 7,
+          "n": 18,
+          "rate": 38.89,
+          "avg_think": 0.0,
+          "avg_out": 1557.4,
+          "avg_s": 11.32
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1578.9,
+          "avg_s": 11.44
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1625.3,
+          "avg_s": 11.78
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1619.7,
+          "avg_s": 11.76
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1643.6,
+          "avg_s": 11.93
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1635.8,
+          "avg_s": 11.86
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": -11.11
+    },
+    "GPT-OSS-20B-MoE": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 4,
+          "n": 18,
+          "rate": 22.22,
+          "avg_think": 0.0,
+          "avg_out": 1441.3,
+          "avg_s": 3.35
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 4,
+          "n": 18,
+          "rate": 22.22,
+          "avg_think": 0.0,
+          "avg_out": 1564.2,
+          "avg_s": 3.62
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1567.9,
+          "avg_s": 3.64
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 4,
+          "n": 18,
+          "rate": 22.22,
+          "avg_think": 0.0,
+          "avg_out": 1605.7,
+          "avg_s": 3.72
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1671.1,
+          "avg_s": 3.88
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1585.4,
+          "avg_s": 3.68
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 0.0
+    },
+    "Gemma4-12B-Dense": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1637.4,
+          "avg_s": 13.11
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1645.9,
+          "avg_s": 13.2
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1657.8,
+          "avg_s": 13.29
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1722.9,
+          "avg_s": 13.76
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1676.8,
+          "avg_s": 13.39
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1656.9,
+          "avg_s": 13.18
+        }
+      },
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "delta_pp": -5.56
+    },
+    "Qwen2.5-Coder-14B": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1338.1,
+          "avg_s": 9.44
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1157.4,
+          "avg_s": 8.11
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1328.7,
+          "avg_s": 9.32
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1389.8,
+          "avg_s": 9.76
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1303.5,
+          "avg_s": 9.17
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1325.4,
+          "avg_s": 9.31
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": 0.0
+    },
+    "Qwen3-14B-Dense": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 5,
+          "n": 18,
+          "rate": 27.78,
+          "avg_think": 0.0,
+          "avg_out": 1423.9,
+          "avg_s": 11.84
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1426.6,
+          "avg_s": 11.97
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1396.1,
+          "avg_s": 11.32
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1420.8,
+          "avg_s": 11.55
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 3,
+          "n": 18,
+          "rate": 16.67,
+          "avg_think": 0.0,
+          "avg_out": 1431.8,
+          "avg_s": 11.99
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1412.3,
+          "avg_s": 11.67
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "delta_pp": -11.11
+    },
+    "Qwen3-8B-Dense": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1417.9,
+          "avg_s": 9.48
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1415.7,
+          "avg_s": 11.4
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1476.9,
+          "avg_s": 7.61
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1402.8,
+          "avg_s": 7.21
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1514.2,
+          "avg_s": 7.87
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1451.9,
+          "avg_s": 7.47
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": 0.0
+    },
+    "Gemma4-E4B-Dense": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 6,
+          "n": 18,
+          "rate": 33.33,
+          "avg_think": 0.0,
+          "avg_out": 1798.6,
+          "avg_s": 9.0
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1913.7,
+          "avg_s": 9.75
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1929.0,
+          "avg_s": 9.8
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 2,
+          "n": 18,
+          "rate": 11.11,
+          "avg_think": 0.0,
+          "avg_out": 1946.9,
+          "avg_s": 9.81
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1983.6,
+          "avg_s": 9.92
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1980.8,
+          "avg_s": 9.92
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "delta_pp": -22.22
+    },
+    "Qwen3-4B-Dense": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1427.3,
+          "avg_s": 3.97
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1318.4,
+          "avg_s": 3.64
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1446.1,
+          "avg_s": 4.0
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1360.2,
+          "avg_s": 3.78
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1375.4,
+          "avg_s": 3.81
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1372.1,
+          "avg_s": 3.8
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 0.0
+    },
+    "Nemotron-Cascade-3-30B-A3B": {
+      "n": 108,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1488.1,
+          "avg_s": 8.34
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1350.2,
+          "avg_s": 8.65
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1514.4,
+          "avg_s": 8.94
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1543.8,
+          "avg_s": 13.43
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 1,
+          "n": 18,
+          "rate": 5.56,
+          "avg_think": 0.0,
+          "avg_out": 1574.8,
+          "avg_s": 13.47
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 0,
+          "n": 18,
+          "rate": 0.0,
+          "avg_think": 0.0,
+          "avg_out": 1635.9,
+          "avg_s": 12.16
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "delta_pp": 0.0
+    }
+  },
+  "frontier_pareto": {
+    "Helium-Low | 4-Suite Core (Py20+Rust6+SQL6+JS6)": {
+      "n": 588,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 1036.5,
+          "avg_out": 1679.6,
+          "avg_s": 11.72
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 979.8,
+          "avg_out": 1572.2,
+          "avg_s": 11.15
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 917.1,
+          "avg_out": 1519.6,
+          "avg_s": 9.29
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 969.8,
+          "avg_out": 1594.6,
+          "avg_s": 10.66
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 112,
+          "n": 114,
+          "rate": 98.25,
+          "avg_think": 930.4,
+          "avg_out": 1499.0,
+          "avg_s": 9.25
+        },
+        "F5_MINJSON_NATIVE": {
+          "passed": 18,
+          "n": 18,
+          "rate": 100.0,
+          "avg_think": 851.3,
+          "avg_out": 1746.8,
+          "avg_s": 10.67
+        }
+      },
+      "best_struct": "F5_MINJSON_NATIVE",
+      "think_delta_pct": -17.9
+    },
+    "Helium-Medium | 4-Suite Core (Py20+Rust6+SQL6+JS6)": {
+      "n": 588,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 2376.7,
+          "avg_out": 3034.1,
+          "avg_s": 15.05
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 2116.6,
+          "avg_out": 2697.4,
+          "avg_s": 13.91
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 2205.3,
+          "avg_out": 2810.6,
+          "avg_s": 13.49
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 2208.0,
+          "avg_out": 2861.4,
+          "avg_s": 13.83
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 2140.5,
+          "avg_out": 2725.5,
+          "avg_s": 13.28
+        },
+        "F5_MINJSON_NATIVE": {
+          "passed": 18,
+          "n": 18,
+          "rate": 100.0,
+          "avg_think": 2738.0,
+          "avg_out": 3665.0,
+          "avg_s": 16.32
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "think_delta_pct": -10.9
+    },
+    "Helium-Low | Held-Out Py12": {
+      "n": 120,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 833.0,
+          "avg_out": 1436.2,
+          "avg_s": 9.04
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 769.2,
+          "avg_out": 1284.6,
+          "avg_s": 8.13
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 784.9,
+          "avg_out": 1347.4,
+          "avg_s": 8.13
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 688.7,
+          "avg_out": 1314.1,
+          "avg_s": 8.03
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 662.2,
+          "avg_out": 1185.7,
+          "avg_s": 7.87
+        }
+      },
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "think_delta_pct": -20.5
+    },
+    "Helium-Medium | Held-Out Py12": {
+      "n": 120,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 1877.4,
+          "avg_out": 2510.6,
+          "avg_s": 12.26
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 1831.7,
+          "avg_out": 2397.3,
+          "avg_s": 11.86
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 1811.6,
+          "avg_out": 2361.6,
+          "avg_s": 11.74
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 1703.8,
+          "avg_out": 2330.4,
+          "avg_s": 11.71
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 22,
+          "n": 24,
+          "rate": 91.67,
+          "avg_think": 1734.7,
+          "avg_out": 2292.0,
+          "avg_s": 13.98
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "think_delta_pct": -9.2
+    },
+    "Helium-Low | Poly8 (8 Languages)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 981.5,
+          "avg_out": 2037.3,
+          "avg_s": 10.66
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 889.6,
+          "avg_out": 1934.7,
+          "avg_s": 9.84
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 847.5,
+          "avg_out": 1875.7,
+          "avg_s": 9.62
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 846.3,
+          "avg_out": 1886.1,
+          "avg_s": 9.81
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 839.6,
+          "avg_out": 1873.1,
+          "avg_s": 10.75
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 88,
+          "n": 96,
+          "rate": 91.67,
+          "avg_think": 918.3,
+          "avg_out": 1949.7,
+          "avg_s": 9.71
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "think_delta_pct": -13.8
+    },
+    "Helium-Medium | Poly8 (8 Languages)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 2394.5,
+          "avg_out": 3483.8,
+          "avg_s": 15.72
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 2188.2,
+          "avg_out": 3216.6,
+          "avg_s": 14.8
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 2105.6,
+          "avg_out": 3146.6,
+          "avg_s": 14.58
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 2171.0,
+          "avg_out": 3226.9,
+          "avg_s": 13.8
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 2214.1,
+          "avg_out": 3269.0,
+          "avg_s": 14.0
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 2315.5,
+          "avg_out": 3348.1,
+          "avg_s": 14.38
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "think_delta_pct": -9.3
+    },
+    "Helium-Low | Tauri v2": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 936.2,
+          "avg_out": 2698.2,
+          "avg_s": 11.74
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 978.2,
+          "avg_out": 2695.1,
+          "avg_s": 11.79
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 908.8,
+          "avg_out": 2631.1,
+          "avg_s": 11.77
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 948.8,
+          "avg_out": 2631.4,
+          "avg_s": 11.38
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 973.9,
+          "avg_out": 2692.2,
+          "avg_s": 11.49
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 974.3,
+          "avg_out": 2689.0,
+          "avg_s": 11.45
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "think_delta_pct": -2.9
+    },
+    "Helium-Medium | Tauri v2": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1627.0,
+          "avg_out": 3366.1,
+          "avg_s": 13.59
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 2003.9,
+          "avg_out": 3780.2,
+          "avg_s": 14.97
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1877.4,
+          "avg_out": 3628.9,
+          "avg_s": 14.36
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 1767.3,
+          "avg_out": 3524.8,
+          "avg_s": 14.29
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1972.5,
+          "avg_out": 3756.7,
+          "avg_s": 14.45
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1863.2,
+          "avg_out": 3610.3,
+          "avg_s": 13.96
+        }
+      },
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "think_delta_pct": 14.5
+    },
+    "Neon-Low | 4-Suite Core": {
+      "n": 588,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 1991.4,
+          "avg_out": 2619.4,
+          "avg_s": 22.33
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 1784.8,
+          "avg_out": 2360.2,
+          "avg_s": 19.97
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 1785.9,
+          "avg_out": 2366.6,
+          "avg_s": 20.57
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 1824.4,
+          "avg_out": 2457.7,
+          "avg_s": 20.28
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 113,
+          "n": 114,
+          "rate": 99.12,
+          "avg_think": 1731.2,
+          "avg_out": 2305.5,
+          "avg_s": 19.91
+        },
+        "F5_MINJSON_NATIVE": {
+          "passed": 18,
+          "n": 18,
+          "rate": 100.0,
+          "avg_think": 2212.4,
+          "avg_out": 3137.1,
+          "avg_s": 24.05
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "think_delta_pct": -10.4
+    },
+    "Neon-Medium | 4-Suite Core": {
+      "n": 588,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 5087.4,
+          "avg_out": 5746.9,
+          "avg_s": 41.15
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 4546.2,
+          "avg_out": 5144.5,
+          "avg_s": 37.21
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 4410.5,
+          "avg_out": 4999.4,
+          "avg_s": 36.48
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 4628.4,
+          "avg_out": 5264.7,
+          "avg_s": 37.8
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 114,
+          "n": 114,
+          "rate": 100.0,
+          "avg_think": 4274.4,
+          "avg_out": 4859.5,
+          "avg_s": 35.38
+        },
+        "F5_MINJSON_NATIVE": {
+          "passed": 18,
+          "n": 18,
+          "rate": 100.0,
+          "avg_think": 7456.6,
+          "avg_out": 8441.5,
+          "avg_s": 58.25
+        }
+      },
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "think_delta_pct": -16.0
+    },
+    "Neon-Low | Poly8 (8 Languages)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 95,
+          "n": 96,
+          "rate": 98.96,
+          "avg_think": 1899.9,
+          "avg_out": 2934.0,
+          "avg_s": 24.41
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 93,
+          "n": 96,
+          "rate": 96.88,
+          "avg_think": 1762.6,
+          "avg_out": 2803.7,
+          "avg_s": 22.06
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 1753.8,
+          "avg_out": 2795.8,
+          "avg_s": 21.71
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 93,
+          "n": 96,
+          "rate": 96.88,
+          "avg_think": 1916.4,
+          "avg_out": 2952.6,
+          "avg_s": 22.69
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 1652.8,
+          "avg_out": 2694.2,
+          "avg_s": 20.94
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 93,
+          "n": 96,
+          "rate": 96.88,
+          "avg_think": 1843.9,
+          "avg_out": 2897.0,
+          "avg_s": 22.55
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "think_delta_pct": -7.7
+    },
+    "Neon-Medium | Poly8 (8 Languages)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 96,
+          "n": 96,
+          "rate": 100.0,
+          "avg_think": 4735.4,
+          "avg_out": 5869.7,
+          "avg_s": 41.1
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4405.5,
+          "avg_out": 5514.2,
+          "avg_s": 38.87
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4371.1,
+          "avg_out": 5448.2,
+          "avg_s": 38.9
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4616.4,
+          "avg_out": 5700.9,
+          "avg_s": 40.19
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4153.6,
+          "avg_out": 5250.9,
+          "avg_s": 36.96
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 94,
+          "n": 96,
+          "rate": 97.92,
+          "avg_think": 4615.4,
+          "avg_out": 5692.0,
+          "avg_s": 40.05
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "think_delta_pct": -12.3
+    },
+    "Neon-Low | Tauri v2": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1398.2,
+          "avg_out": 3171.4,
+          "avg_s": 22.63
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1486.3,
+          "avg_out": 3244.2,
+          "avg_s": 23.23
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1545.9,
+          "avg_out": 3292.2,
+          "avg_s": 23.96
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1636.3,
+          "avg_out": 3355.1,
+          "avg_s": 23.87
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 1562.2,
+          "avg_out": 3311.3,
+          "avg_s": 23.57
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 1493.5,
+          "avg_out": 3254.8,
+          "avg_s": 22.97
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "think_delta_pct": 6.3
+    },
+    "Neon-Medium | Tauri v2": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3308.1,
+          "avg_out": 5149.8,
+          "avg_s": 33.82
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3710.3,
+          "avg_out": 5508.4,
+          "avg_s": 35.99
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3588.4,
+          "avg_out": 5401.6,
+          "avg_s": 35.66
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3767.6,
+          "avg_out": 5551.4,
+          "avg_s": 36.86
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 3554.0,
+          "avg_out": 5375.5,
+          "avg_s": 34.97
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 3748.2,
+          "avg_out": 5565.7,
+          "avg_s": 36.35
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "think_delta_pct": 8.5
+    },
+    "GPT-6.1-Terra-Low | 4-Suite Core": {
+      "n": 380,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 31.5,
+          "avg_out": 485.3,
+          "avg_s": 11.43
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 75,
+          "n": 76,
+          "rate": 98.68,
+          "avg_think": 29.6,
+          "avg_out": 460.8,
+          "avg_s": 10.97
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 75,
+          "n": 76,
+          "rate": 98.68,
+          "avg_think": 21.7,
+          "avg_out": 453.1,
+          "avg_s": 10.72
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 71,
+          "n": 76,
+          "rate": 93.42,
+          "avg_think": 30.4,
+          "avg_out": 447.4,
+          "avg_s": 10.68
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 63,
+          "n": 64,
+          "rate": 98.44,
+          "avg_think": 17.9,
+          "avg_out": 395.2,
+          "avg_s": 9.84
+        },
+        "F5_MINJSON_NATIVE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 65.9,
+          "avg_out": 802.6,
+          "avg_s": 17.18
+        }
+      },
+      "best_struct": "F5_MINJSON_NATIVE",
+      "think_delta_pct": 109.2
+    },
+    "GPT-6.1-Terra-Medium | 4-Suite Core": {
+      "n": 380,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 70.4,
+          "avg_out": 521.2,
+          "avg_s": 12.1
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 63.8,
+          "avg_out": 495.9,
+          "avg_s": 11.73
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 54.7,
+          "avg_out": 482.4,
+          "avg_s": 11.44
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 74,
+          "n": 76,
+          "rate": 97.37,
+          "avg_think": 56.4,
+          "avg_out": 474.6,
+          "avg_s": 11.25
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 64,
+          "n": 64,
+          "rate": 100.0,
+          "avg_think": 45.6,
+          "avg_out": 420.9,
+          "avg_s": 10.17
+        },
+        "F5_MINJSON_NATIVE": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 99.7,
+          "avg_out": 826.7,
+          "avg_s": 17.41
+        }
+      },
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "think_delta_pct": -35.2
+    },
+    "GPT-6.1-Terra-Low | Poly8 (8 Languages)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 87,
+          "n": 96,
+          "rate": 90.62,
+          "avg_think": 58.7,
+          "avg_out": 881.9,
+          "avg_s": 18.39
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 33.2,
+          "avg_out": 830.8,
+          "avg_s": 17.64
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 87,
+          "n": 96,
+          "rate": 90.62,
+          "avg_think": 18.7,
+          "avg_out": 806.5,
+          "avg_s": 17.33
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 87,
+          "n": 96,
+          "rate": 90.62,
+          "avg_think": 30.6,
+          "avg_out": 809.6,
+          "avg_s": 17.16
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 29.4,
+          "avg_out": 816.2,
+          "avg_s": 17.32
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 86,
+          "n": 96,
+          "rate": 89.58,
+          "avg_think": 42.3,
+          "avg_out": 838.3,
+          "avg_s": 17.71
+        }
+      },
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "think_delta_pct": -49.9
+    },
+    "GPT-6.1-Terra-Medium | Poly8 (8 Languages)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 106.6,
+          "avg_out": 934.5,
+          "avg_s": 19.52
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 71.1,
+          "avg_out": 862.8,
+          "avg_s": 18.1
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 86,
+          "n": 96,
+          "rate": 89.58,
+          "avg_think": 70.9,
+          "avg_out": 849.7,
+          "avg_s": 17.97
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 88,
+          "n": 96,
+          "rate": 91.67,
+          "avg_think": 76.5,
+          "avg_out": 855.9,
+          "avg_s": 18.03
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 71.8,
+          "avg_out": 862.2,
+          "avg_s": 18.45
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 81.8,
+          "avg_out": 867.5,
+          "avg_s": 18.21
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "think_delta_pct": -33.3
+    },
+    "GPT-6.1-Terra-Low | Tauri v2": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 15.6,
+          "avg_out": 1312.8,
+          "avg_s": 26.42
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 10.1,
+          "avg_out": 1320.8,
+          "avg_s": 26.25
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 5.3,
+          "avg_out": 1305.4,
+          "avg_s": 25.9
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 6.4,
+          "avg_out": 1286.6,
+          "avg_s": 25.78
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 10.7,
+          "avg_out": 1306.5,
+          "avg_s": 26.1
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 14.1,
+          "avg_out": 1312.6,
+          "avg_s": 26.13
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "think_delta_pct": -59.0
+    },
+    "GPT-6.1-Terra-Medium | Tauri v2": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 26.4,
+          "avg_out": 1329.7,
+          "avg_s": 27.67
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 44.2,
+          "avg_out": 1357.2,
+          "avg_s": 26.94
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 32.5,
+          "avg_out": 1313.2,
+          "avg_s": 26.22
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 32.7,
+          "avg_out": 1297.8,
+          "avg_s": 27.61
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 11,
+          "n": 12,
+          "rate": 91.67,
+          "avg_think": 36.8,
+          "avg_out": 1341.8,
+          "avg_s": 26.82
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 30.7,
+          "avg_out": 1324.8,
+          "avg_s": 26.4
+        }
+      },
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "think_delta_pct": 16.3
+    },
+    "GPT-6.2-Sol-Low | 4-Suite Core": {
+      "n": 380,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 412.6,
+          "avg_s": 17.63
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 75,
+          "n": 76,
+          "rate": 98.68,
+          "avg_think": 0.0,
+          "avg_out": 398.3,
+          "avg_s": 17.69
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 411.5,
+          "avg_s": 17.55
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 430.4,
+          "avg_s": 18.0
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 64,
+          "n": 64,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 356.6,
+          "avg_s": 16.88
+        },
+        "F5_MINJSON_NATIVE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 634.1,
+          "avg_s": 22.89
+        }
+      },
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "think_delta_pct": 0.0
+    },
+    "GPT-6.2-Sol-Medium | 4-Suite Core": {
+      "n": 380,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 226.5,
+          "avg_out": 677.2,
+          "avg_s": 18.63
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 167.5,
+          "avg_out": 583.7,
+          "avg_s": 16.16
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 171.4,
+          "avg_out": 608.6,
+          "avg_s": 17.52
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 76,
+          "n": 76,
+          "rate": 100.0,
+          "avg_think": 213.8,
+          "avg_out": 691.9,
+          "avg_s": 19.72
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 64,
+          "n": 64,
+          "rate": 100.0,
+          "avg_think": 64.8,
+          "avg_out": 421.2,
+          "avg_s": 13.6
+        },
+        "F5_MINJSON_NATIVE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 769.9,
+          "avg_out": 1658.0,
+          "avg_s": 36.88
+        }
+      },
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "think_delta_pct": -71.4
+    },
+    "GPT-6.2-Sol-Low | Poly8 (8 Languages)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 804.0,
+          "avg_s": 19.24
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 795.5,
+          "avg_s": 18.9
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 809.7,
+          "avg_s": 18.94
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 89,
+          "n": 96,
+          "rate": 92.71,
+          "avg_think": 0.0,
+          "avg_out": 790.5,
+          "avg_s": 18.88
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 812.3,
+          "avg_s": 19.18
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 90,
+          "n": 96,
+          "rate": 93.75,
+          "avg_think": 0.0,
+          "avg_out": 816.7,
+          "avg_s": 19.67
+        }
+      },
+      "best_struct": "F14_TRS_REWRITE",
+      "think_delta_pct": 0.0
+    },
+    "GPT-6.2-Sol-Medium | Poly8 (8 Languages)": {
+      "n": 576,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 484.7,
+          "avg_out": 1335.1,
+          "avg_s": 29.4
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 305.0,
+          "avg_out": 1125.8,
+          "avg_s": 25.32
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 311.9,
+          "avg_out": 1138.4,
+          "avg_s": 25.54
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 91,
+          "n": 96,
+          "rate": 94.79,
+          "avg_think": 373.6,
+          "avg_out": 1207.0,
+          "avg_s": 27.03
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 369.8,
+          "avg_out": 1218.7,
+          "avg_s": 27.11
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 92,
+          "n": 96,
+          "rate": 95.83,
+          "avg_think": 413.7,
+          "avg_out": 1244.3,
+          "avg_s": 27.59
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "think_delta_pct": -35.7
+    },
+    "GPT-6.2-Sol-Low | Tauri v2": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1381.4,
+          "avg_s": 30.28
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1372.9,
+          "avg_s": 30.17
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1378.5,
+          "avg_s": 30.2
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1347.2,
+          "avg_s": 29.98
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1386.4,
+          "avg_s": 30.61
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 0.0,
+          "avg_out": 1379.2,
+          "avg_s": 30.3
+        }
+      },
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "think_delta_pct": 0.0
+    },
+    "GPT-6.2-Sol-Medium | Tauri v2": {
+      "n": 72,
+      "formats": {
+        "F0_EN_PROSE": {
+          "passed": 10,
+          "n": 12,
+          "rate": 83.33,
+          "avg_think": 69.8,
+          "avg_out": 1469.0,
+          "avg_s": 32.01
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 114.2,
+          "avg_out": 1507.3,
+          "avg_s": 32.7
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 88.1,
+          "avg_out": 1475.2,
+          "avg_s": 31.98
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 162.6,
+          "avg_out": 1516.2,
+          "avg_s": 36.61
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 132.5,
+          "avg_out": 1504.8,
+          "avg_s": 34.42
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "passed": 12,
+          "n": 12,
+          "rate": 100.0,
+          "avg_think": 123.5,
+          "avg_out": 1502.0,
+          "avg_s": 34.27
+        }
+      },
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "think_delta_pct": 26.2
+    }
+  },
+  "laptop_reasoning": {
+    "low_rust6": {
+      "F0_EN_PROSE": {
+        "passed": 9,
+        "n": 12,
+        "rate": 75.0,
+        "avg_think": 528.1,
+        "avg_out": 484.8,
+        "avg_s": 2.91
+      },
+      "F14_TRS_REWRITE": {
+        "passed": 10,
+        "n": 12,
+        "rate": 83.33,
+        "avg_think": 560.1,
+        "avg_out": 506.9,
+        "avg_s": 3.11
+      },
+      "F26_TRS_SEMANTIC_ROUTER": {
+        "passed": 10,
+        "n": 12,
+        "rate": 83.33,
+        "avg_think": 460.8,
+        "avg_out": 448.2,
+        "avg_s": 2.66
+      },
+      "F28_LANG_NATIVE_SPEC": {
+        "passed": 10,
+        "n": 12,
+        "rate": 83.33,
+        "avg_think": 446.2,
+        "avg_out": 450.7,
+        "avg_s": 2.69
+      },
+      "F29_DIFF_PATCH_TRS": {
+        "passed": 11,
+        "n": 12,
+        "rate": 91.67,
+        "avg_think": 430.0,
+        "avg_out": 449.6,
+        "avg_s": 2.76
+      }
+    },
+    "low_py20": {
+      "F0_EN_PROSE": {
+        "passed": 40,
+        "n": 40,
+        "rate": 100.0,
+        "avg_think": 1642.8,
+        "avg_out": 992.4,
+        "avg_s": 7.91
+      },
+      "F14_TRS_REWRITE": {
+        "passed": 40,
+        "n": 40,
+        "rate": 100.0,
+        "avg_think": 1333.3,
+        "avg_out": 908.6,
+        "avg_s": 7.77
+      },
+      "F26_TRS_SEMANTIC_ROUTER": {
+        "passed": 40,
+        "n": 40,
+        "rate": 100.0,
+        "avg_think": 1212.8,
+        "avg_out": 884.1,
+        "avg_s": 10.44
+      },
+      "F28_LANG_NATIVE_SPEC": {
+        "passed": 39,
+        "n": 40,
+        "rate": 97.5,
+        "avg_think": 1362.9,
+        "avg_out": 925.7,
+        "avg_s": 7.81
+      },
+      "F29_DIFF_PATCH_TRS": {
+        "passed": 40,
+        "n": 40,
+        "rate": 100.0,
+        "avg_think": 1315.8,
+        "avg_out": 875.0,
+        "avg_s": 9.26
+      }
+    },
+    "medium_rust6": {
+      "F0_EN_PROSE": {
+        "passed": 11,
+        "n": 12,
+        "rate": 91.67,
+        "avg_think": 2790.5,
+        "avg_out": 1071.2,
+        "avg_s": 6.92
+      },
+      "F14_TRS_REWRITE": {
+        "passed": 11,
+        "n": 12,
+        "rate": 91.67,
+        "avg_think": 2129.5,
+        "avg_out": 901.2,
+        "avg_s": 6.19
+      },
+      "F26_TRS_SEMANTIC_ROUTER": {
+        "passed": 11,
+        "n": 12,
+        "rate": 91.67,
+        "avg_think": 2238.8,
+        "avg_out": 896.5,
+        "avg_s": 6.54
+      },
+      "F28_LANG_NATIVE_SPEC": {
+        "passed": 10,
+        "n": 12,
+        "rate": 83.33,
+        "avg_think": 2486.4,
+        "avg_out": 993.6,
+        "avg_s": 6.43
+      },
+      "F29_DIFF_PATCH_TRS": {
+        "passed": 10,
+        "n": 12,
+        "rate": 83.33,
+        "avg_think": 2206.9,
+        "avg_out": 942.9,
+        "avg_s": 5.47
+      }
+    },
+    "medium_py20": {
+      "F0_EN_PROSE": {
+        "passed": 40,
+        "n": 40,
+        "rate": 100.0,
+        "avg_think": 6278.1,
+        "avg_out": 2074.2,
+        "avg_s": 16.56
+      },
+      "F14_TRS_REWRITE": {
+        "passed": 39,
+        "n": 40,
+        "rate": 97.5,
+        "avg_think": 4576.0,
+        "avg_out": 1661.3,
+        "avg_s": 15.95
+      },
+      "F26_TRS_SEMANTIC_ROUTER": {
+        "passed": 39,
+        "n": 40,
+        "rate": 97.5,
+        "avg_think": 4411.9,
+        "avg_out": 1621.0,
+        "avg_s": 13.13
+      },
+      "F28_LANG_NATIVE_SPEC": {
+        "passed": 33,
+        "n": 33,
+        "rate": 100.0,
+        "avg_think": 4833.1,
+        "avg_out": 1742.3,
+        "avg_s": 40.39
+      },
+      "F29_DIFF_PATCH_TRS": {
+        "passed": 20,
+        "n": 20,
+        "rate": 100.0,
+        "avg_think": 4569.0,
+        "avg_out": 1637.2,
+        "avg_s": 11.93
+      }
+    }
+  },
+  "cl62_scaling": {
+    "Qwen3-4B-Dense (4B)": {
+      "n": 930,
+      "prose": 29.03,
+      "prose_rank": 15,
+      "n_formats": 15,
+      "best_struct": "F35_TABLE_TRUTH_MATRIX",
+      "best_rate": 51.61,
+      "delta_pp": 22.58,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 22.58,
+        "p_two_sided": 0.0007,
+        "ci95": [
+          11.29,
+          33.87
+        ]
+      }
+    },
+    "Gemma4-E4B-Dense (4.5B)": {
+      "n": 930,
+      "prose": 40.32,
+      "prose_rank": 15,
+      "n_formats": 15,
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "best_rate": 64.52,
+      "delta_pp": 24.2,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 24.19,
+        "p_two_sided": 0.0004,
+        "ci95": [
+          12.9,
+          37.1
+        ]
+      }
+    },
+    "Qwen3-8B-Dense (8B)": {
+      "n": 930,
+      "prose": 35.48,
+      "prose_rank": 15,
+      "n_formats": 15,
+      "best_struct": "F32_CONTRACT_IR_SSA",
+      "best_rate": 51.61,
+      "delta_pp": 16.13,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 16.13,
+        "p_two_sided": 0.0059,
+        "ci95": [
+          6.45,
+          27.42
+        ]
+      }
+    },
+    "Gemma4-12B-Dense (12B)": {
+      "n": 930,
+      "prose": 74.19,
+      "prose_rank": 6,
+      "n_formats": 15,
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "best_rate": 82.26,
+      "delta_pp": 8.07,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 8.06,
+        "p_two_sided": 0.2566,
+        "ci95": [
+          -3.23,
+          19.35
+        ]
+      }
+    },
+    "Qwen3-14B-Dense (14B)": {
+      "n": 930,
+      "prose": 53.23,
+      "prose_rank": 9,
+      "n_formats": 15,
+      "best_struct": "F3_HOARE_FORMAL",
+      "best_rate": 59.68,
+      "delta_pp": 6.45,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 6.45,
+        "p_two_sided": 0.4518,
+        "ci95": [
+          -6.45,
+          19.35
+        ]
+      }
+    },
+    "Gemma4-26B-A4B (26B MoE)": {
+      "n": 930,
+      "prose": 80.65,
+      "prose_rank": 2,
+      "n_formats": 15,
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "best_rate": 82.26,
+      "delta_pp": 1.61,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 1.61,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -6.45,
+          9.68
+        ]
+      }
+    },
+    "Qwen3.8-27B-Base (27B)": {
+      "n": 930,
+      "prose": 85.48,
+      "prose_rank": 1,
+      "n_formats": 15,
+      "best_struct": "F34_PROLOG_HORN_CLAUSES",
+      "best_rate": 85.48,
+      "delta_pp": 0.0,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 0.0,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -8.06,
+          8.06
+        ]
+      }
+    },
+    "Qwen3.8-27B-Coder (27B)": {
+      "n": 930,
+      "prose": 77.42,
+      "prose_rank": 10,
+      "n_formats": 15,
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "best_rate": 85.48,
+      "delta_pp": 8.06,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 8.06,
+        "p_two_sided": 0.235,
+        "ci95": [
+          -1.61,
+          17.74
+        ]
+      }
+    },
+    "Inkling-2-Mini (30B MoE)": {
+      "n": 930,
+      "prose": 82.26,
+      "prose_rank": 2,
+      "n_formats": 15,
+      "best_struct": "F5_MINJSON_NATIVE",
+      "best_rate": 83.87,
+      "delta_pp": 1.61,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 1.61,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -6.45,
+          9.68
+        ]
+      }
+    },
+    "Muse-Glimmer-1.5-30B (30B)": {
+      "n": 2790,
+      "prose": 92.47,
+      "prose_rank": 1,
+      "n_formats": 15,
+      "best_struct": "F30_ULTRA_COMPACT_DENSE",
+      "best_rate": 91.4,
+      "delta_pp": -1.07,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": -1.08,
+        "p_two_sided": 0.8117,
+        "ci95": [
+          -5.91,
+          2.69
+        ]
+      }
+    },
+    "Qwen4-35B-A3B (35B MoE)": {
+      "n": 1922,
+      "prose": 86.56,
+      "prose_rank": 2,
+      "n_formats": 15,
+      "best_struct": "F36_MATHEMATICAL_PIECEWISE",
+      "best_rate": 87.1,
+      "delta_pp": 0.54,
+      "perm": {
+        "n_tasks": 62,
+        "delta_pp": 0.54,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -7.53,
+          8.06
+        ]
+      }
+    }
+  },
+  "ablations": {
+    "Qwen3.8-27B-Base | Core Py20": {
+      "n": 360,
+      "prose": 68.33,
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "best_rate": 66.67,
+      "delta_pp": -1.66,
+      "perm": {
+        "n_tasks": 20,
+        "delta_pp": -1.67,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -10.0,
+          6.67
+        ]
+      }
+    },
+    "Qwen3.8-27B-Coder | Core Py20": {
+      "n": 360,
+      "prose": 60.0,
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "best_rate": 58.33,
+      "delta_pp": -1.67,
+      "perm": {
+        "n_tasks": 20,
+        "delta_pp": -1.67,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -11.67,
+          10.0
+        ]
+      }
+    },
+    "Ternary-Bonsai-2.5-27B (1.76b) | Core Py20": {
+      "n": 360,
+      "prose": 38.33,
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "best_rate": 53.33,
+      "delta_pp": 15.0,
+      "perm": {
+        "n_tasks": 20,
+        "delta_pp": 15.0,
+        "p_two_sided": 0.0534,
+        "ci95": [
+          3.33,
+          28.33
+        ]
+      }
+    },
+    "GPT-OSS-20B-MoE | Core Py20": {
+      "n": 360,
+      "prose": 26.67,
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "best_rate": 33.33,
+      "delta_pp": 6.66,
+      "perm": {
+        "n_tasks": 20,
+        "delta_pp": 6.67,
+        "p_two_sided": 0.3669,
+        "ci95": [
+          -3.33,
+          16.67
+        ]
+      }
+    },
+    "Nemotron-Cascade-3-30B (Mamba-2) | Core Py20": {
+      "n": 360,
+      "prose": 8.33,
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "best_rate": 16.67,
+      "delta_pp": 8.34,
+      "perm": {
+        "n_tasks": 20,
+        "delta_pp": 8.33,
+        "p_two_sided": 0.386,
+        "ci95": [
+          -5.0,
+          23.33
+        ]
+      }
+    },
+    "Qwen3.8-27B-Base | Rust6": {
+      "n": 108,
+      "prose": 72.22,
+      "best_struct": "F14_TRS_REWRITE",
+      "best_rate": 83.33,
+      "delta_pp": 11.11,
+      "perm": {
+        "n_tasks": 6,
+        "delta_pp": 11.11,
+        "p_two_sided": 0.6253,
+        "ci95": [
+          -11.11,
+          27.78
+        ]
+      }
+    },
+    "Qwen3.8-27B-Coder | Rust6": {
+      "n": 108,
+      "prose": 88.89,
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "best_rate": 88.89,
+      "delta_pp": 0.0,
+      "perm": {
+        "n_tasks": 6,
+        "delta_pp": 0.0,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -16.67,
+          16.67
+        ]
+      }
+    },
+    "Ternary-Bonsai-2.5-27B (1.76b) | Rust6": {
+      "n": 108,
+      "prose": 66.67,
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "best_rate": 83.33,
+      "delta_pp": 16.66,
+      "perm": {
+        "n_tasks": 6,
+        "delta_pp": 16.67,
+        "p_two_sided": 0.244,
+        "ci95": [
+          5.56,
+          27.78
+        ]
+      }
+    },
+    "GPT-OSS-20B-MoE | Rust6": {
+      "n": 108,
+      "prose": 61.11,
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "best_rate": 66.67,
+      "delta_pp": 5.56,
+      "perm": {
+        "n_tasks": 6,
+        "delta_pp": 5.56,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -11.11,
+          22.22
+        ]
+      }
+    },
+    "Nemotron-Cascade-3-30B (Mamba-2) | Rust6": {
+      "n": 108,
+      "prose": 61.11,
+      "best_struct": "F29_DIFF_PATCH_TRS",
+      "best_rate": 50.0,
+      "delta_pp": -11.11,
+      "perm": {
+        "n_tasks": 6,
+        "delta_pp": -11.11,
+        "p_two_sided": 1.0,
+        "ci95": [
+          -33.33,
+          0.0
+        ]
+      }
+    },
+    "Ternary-Bonsai-2.5-27B (1.76b) | CL-81": {
+      "n": 648,
+      "prose": 74.07,
+      "best_struct": "F3_HOARE_FORMAL",
+      "best_rate": 81.48,
+      "delta_pp": 7.41,
+      "perm": {
+        "n_tasks": 81,
+        "delta_pp": 7.41,
+        "p_two_sided": 0.1464,
+        "ci95": [
+          0.0,
+          16.05
+        ]
+      }
+    },
+    "GPT-OSS-20B-MoE | CL-81": {
+      "n": 648,
+      "prose": 69.14,
+      "best_struct": "F28_LANG_NATIVE_SPEC",
+      "best_rate": 77.78,
+      "delta_pp": 8.64,
+      "perm": {
+        "n_tasks": 81,
+        "delta_pp": 8.64,
+        "p_two_sided": 0.1156,
+        "ci95": [
+          0.0,
+          18.52
+        ]
+      }
+    },
+    "Nemotron-Cascade-3-30B (Mamba-2) | CL-81": {
+      "n": 648,
+      "prose": 60.49,
+      "best_struct": "F26_TRS_SEMANTIC_ROUTER",
+      "best_rate": 65.43,
+      "delta_pp": 4.94,
+      "perm": {
+        "n_tasks": 81,
+        "delta_pp": 4.94,
+        "p_two_sided": 0.5564,
+        "ci95": [
+          -7.41,
+          17.28
+        ]
+      }
+    }
+  },
+  "optical_vision": {
+    "Muse-Glimmer-1.5-30B-VL (low)": [
+      "15/20 (75%)",
+      "15/20 (75%)",
+      "17/20 (85%)",
+      "17/20 (85%)",
+      "5/6 (83%)",
+      "5/6 (83%)",
+      "5/6 (83%)",
+      "5/6 (83%)"
+    ],
+    "Qwen4-35B-A3B-VL (nothink)": [
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "4/6 (67%)",
+      "4/6 (67%)",
+      "1/6 (17%)",
+      "1/6 (17%)"
+    ],
+    "Gemma4-26B-A4B-VL (nothink)": [
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "0/6 (0%)",
+      "0/6 (0%)",
+      "0/6 (0%)",
+      "0/6 (0%)"
+    ],
+    "Inkling-2-Mini-VL (jinja)": [
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "0/20 (0%)",
+      "0/6 (0%)",
+      "0/6 (0%)",
+      "0/6 (0%)",
+      "0/6 (0%)"
+    ]
+  },
+  "pooled_permutation_tests": {
+    "Helium-Medium Poly8 (8 Langs) :: F28_Native": {
+      "n_tasks": 48,
+      "delta_pp": 3.12,
+      "p_two_sided": 0.245,
+      "ci95": [
+        0.0,
+        7.29
+      ]
+    },
+    "Helium-Low Poly8 (8 Langs) :: F28_Native": {
+      "n_tasks": 48,
+      "delta_pp": 2.08,
+      "p_two_sided": 0.495,
+      "ci95": [
+        0.0,
+        5.21
+      ]
+    },
+    "Helium-Low+Med Poly8 Pooled :: F28_Native": {
+      "n_tasks": 48,
+      "delta_pp": -0.26,
+      "p_two_sided": 0.8785,
+      "ci95": [
+        -1.82,
+        1.17
+      ]
+    },
+    "All Local Models Poly8 Pooled :: F28_Native": {
+      "n_tasks": 48,
+      "delta_pp": -1.72,
+      "p_two_sided": 0.2192,
+      "ci95": [
+        -4.33,
+        0.82
+      ]
+    },
+    "All Local Models Poly8 Pooled :: F34_Prolog": {
+      "n_tasks": 48,
+      "delta_pp": -2.08,
+      "p_two_sided": 0.107,
+      "ci95": [
+        -4.62,
+        0.12
+      ]
+    },
+    "All Local Models Poly8 Pooled :: F14_TRS": {
+      "n_tasks": 48,
+      "delta_pp": -1.51,
+      "p_two_sided": 0.245,
+      "ci95": [
+        -4.0,
+        0.74
+      ]
+    },
+    "Small Dense CL-62 Py (4B-8B) :: F36_Piecewise": {
+      "n_tasks": 62,
+      "delta_pp": 17.2,
+      "p_two_sided": 0.0002,
+      "ci95": [
+        9.14,
+        25.81
+      ]
+    },
+    "Small Dense CL-62 Py (4B-8B) :: F34_Prolog": {
+      "n_tasks": 62,
+      "delta_pp": 12.9,
+      "p_two_sided": 0.0051,
+      "ci95": [
+        4.84,
+        22.04
+      ]
+    },
+    "Ternary-Bonsai 1.76b (Py20+Rust6+CL81) :: F26_Router": {
+      "n_tasks": 107,
+      "delta_pp": 4.67,
+      "p_two_sided": 0.2371,
+      "ci95": [
+        -2.49,
+        11.84
+      ]
+    }
+  },
+  "thinking_token_tests": {
+    "Helium-Low Poly8 (8 Langs) :: F28_Native :: thinking_tokens": {
+      "n_tasks": 48,
+      "mean_a": 846.3,
+      "mean_b": 981.5,
+      "pct_change": -13.8,
+      "p_two_sided": 0.0014
+    },
+    "Helium-Low Poly8 (8 Langs) :: F26_Router :: thinking_tokens": {
+      "n_tasks": 48,
+      "mean_a": 847.5,
+      "mean_b": 981.5,
+      "pct_change": -13.6,
+      "p_two_sided": 0.0014
+    },
+    "Helium-Low Poly8 (8 Langs) :: F26_Router :: elapsed_s": {
+      "n_tasks": 48,
+      "mean_a": 9.6,
+      "mean_b": 10.7,
+      "pct_change": -9.7,
+      "p_two_sided": 0.0054
+    },
+    "Helium-Medium Poly8 (8 Langs) :: F28_Native :: thinking_tokens": {
+      "n_tasks": 48,
+      "mean_a": 2171.0,
+      "mean_b": 2394.5,
+      "pct_change": -9.3,
+      "p_two_sided": 0.0057
+    },
+    "Helium-Medium Poly8 (8 Langs) :: F28_Native :: elapsed_s": {
+      "n_tasks": 48,
+      "mean_a": 13.8,
+      "mean_b": 15.7,
+      "pct_change": -12.2,
+      "p_two_sided": 0.0001
+    },
+    "Helium-Medium Poly8 (8 Langs) :: F26_Router :: thinking_tokens": {
+      "n_tasks": 48,
+      "mean_a": 2105.6,
+      "mean_b": 2394.5,
+      "pct_change": -12.1,
+      "p_two_sided": 0.0001
+    },
+    "Helium-Low Held-Out Py12 :: F29_Diff :: thinking_tokens": {
+      "n_tasks": 12,
+      "mean_a": 662.2,
+      "mean_b": 833.0,
+      "pct_change": -20.5,
+      "p_two_sided": 0.019
+    },
+    "Helium-Low Held-Out Py12 :: F28_Native :: thinking_tokens": {
+      "n_tasks": 12,
+      "mean_a": 688.7,
+      "mean_b": 833.0,
+      "pct_change": -17.3,
+      "p_two_sided": 0.0275
+    },
+    "Helium-Low 4-Suite Core :: F26_Router :: thinking_tokens": {
+      "n_tasks": 38,
+      "mean_a": 917.1,
+      "mean_b": 1036.5,
+      "pct_change": -11.5,
+      "p_two_sided": 0.0027
+    },
+    "Helium-Medium 4-Suite Core :: F14_TRS :: thinking_tokens": {
+      "n_tasks": 38,
+      "mean_a": 2116.6,
+      "mean_b": 2376.7,
+      "pct_change": -10.9,
+      "p_two_sided": 0.0057
+    },
+    "Muse-Glimmer Laptop (low Py20) :: F26_Router :: reasoning_chars": {
+      "n_tasks": 20,
+      "mean_a": 1212.8,
+      "mean_b": 1642.8,
+      "pct_change": -26.2,
+      "p_two_sided": 0.0006
+    },
+    "Muse-Glimmer Laptop (med Py20) :: F26_Router :: reasoning_chars": {
+      "n_tasks": 20,
+      "mean_a": 4411.9,
+      "mean_b": 6278.1,
+      "pct_change": -29.7,
+      "p_two_sided": 0.0001
+    },
+    "GPT-6.2-Sol-Medium Poly8 (8 Langs) :: F26_Router :: thinking_tokens": {
+      "n_tasks": 48,
+      "mean_a": 311.9,
+      "mean_b": 484.7,
+      "pct_change": -35.6,
+      "p_two_sided": 0.0001
+    },
+    "GPT-6.2-Sol-Medium Poly8 (8 Langs) :: F26_Router :: elapsed_s": {
+      "n_tasks": 48,
+      "mean_a": 25.5,
+      "mean_b": 29.4,
+      "pct_change": -13.1,
+      "p_two_sided": 0.0003
+    },
+    "GPT-6.1-Terra-Medium Poly8 (8 Langs) :: F14_TRS :: thinking_tokens": {
+      "n_tasks": 48,
+      "mean_a": 71.1,
+      "mean_b": 106.6,
+      "pct_change": -33.3,
+      "p_two_sided": 0.0002
+    },
+    "GPT-6.1-Terra-Low Poly8 (8 Langs) :: F34_Prolog :: thinking_tokens": {
+      "n_tasks": 48,
+      "mean_a": 29.4,
+      "mean_b": 58.7,
+      "pct_change": -49.8,
+      "p_two_sided": 0.0018
+    }
+  }
+}

@@ -1,0 +1,508 @@
+[
+ {
+  "id": "go_algo_01",
+  "lang": "go",
+  "category": "algo",
+  "title": "Bounded concurrent worker pool with context cancellation and ordered results",
+  "fn_name": "RunPool",
+  "signature": "func RunPool[T any, R any](ctx context.Context, workers int, items []T, fn func(context.Context, T) (R, error)) ([]R, error)",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Process a slice of items concurrently using at most workers goroutines, returning results in input order with fail-fast context cancellation and zero goroutine leaks.",
+   "inputs": {
+    "ctx": "context.Context controlling cancellation and deadlines.",
+    "workers": "int maximum number of concurrent worker goroutines.",
+    "items": "[]T input items to process.",
+    "fn": "func(context.Context, T) (R, error) worker callback applied to each item."
+   },
+   "outputs": "([]R, error): results aligned with items indices on success, or (nil, err) on failure or cancellation.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "workers <= 0",
+     "act": "return nil and a non-nil error immediately without invoking fn"
+    },
+    {
+     "id": "R2",
+     "cond": "ctx.Err() != nil on entry",
+     "act": "return nil and ctx.Err() immediately without invoking fn (even if items is empty)"
+    },
+    {
+     "id": "R3",
+     "cond": "len(items) == 0 and ctx.Err() == nil",
+     "act": "return an empty non-nil []R{} and nil error without spawning workers"
+    },
+    {
+     "id": "R4",
+     "cond": "spawning workers and preserving order",
+     "act": "spawn at most min(workers, len(items)) goroutines with a derived cancelable runCtx; store each result at out[i] matching items[i]"
+    },
+    {
+     "id": "R5",
+     "cond": "any fn call returns a non-nil error or ctx is canceled",
+     "act": "cancel runCtx immediately so sibling workers observe cancellation and stop dispatching unstarted items; record the first fn error"
+    },
+    {
+     "id": "R6",
+     "cond": "shutdown and return value",
+     "act": "wait for all spawned goroutines to exit before returning; if any fn returned an error, return nil and that error; else if ctx.Err() != nil, return nil and ctx.Err(); otherwise return out and nil"
+    }
+   ],
+   "invariants": [
+    "Concurrent executions of fn never exceed workers.",
+    "No goroutine remains running after RunPool returns.",
+    "Zero data races under go test -race."
+   ],
+   "edge_cases": [
+    "workers > len(items) spawns at most len(items) workers.",
+    "Empty items with active ctx returns non-nil []R{} and nil error.",
+    "Pre-canceled ctx never invokes fn."
+   ],
+   "complexity": "O(len(items)) coordination overhead and O(len(items)) result space.",
+   "forbidden": [
+    "Third-party packages (Go standard library only)",
+    "Unbounded goroutine spawning (one goroutine per item when len(items) > workers)",
+    "Returning before all worker goroutines exit (goroutine leaks) or unsynchronized shared writes"
+   ],
+   "anti_patterns": [
+    "Third-party packages (Go standard library only)",
+    "Unbounded goroutine spawning (one goroutine per item when len(items) > workers)",
+    "Returning before all worker goroutines exit (goroutine leaks) or unsynchronized shared writes"
+   ],
+   "examples": [
+    {
+     "in": "RunPool(ctx, 3, []int{2, 1, 3}, func(ctx, x) { return x*10, nil })",
+     "out": "[]int{20, 10, 30}, nil"
+    },
+    {
+     "in": "RunPool(ctx, 0, []int{1}, fn)",
+     "out": "nil, error(\"workers must be > 0\")"
+    }
+   ]
+  },
+  "english_prose": "Please write `package task` implementing `func RunPool[T any, R any](ctx context.Context, workers int, items []T, fn func(context.Context, T) (R, error)) ([]R, error)`, which processes `items` concurrently using at most `workers` goroutines, returning results in input order with fail-fast context cancellation and zero goroutine leaks.\n\nIf `workers <= 0`, return `nil` and a non-nil error immediately without invoking `fn`. If `ctx.Err() != nil` on entry, return `nil` and `ctx.Err()` immediately without invoking `fn`, even if `items` is empty. If `len(items) == 0` and `ctx.Err() == nil`, return an empty non-nil `[]R{}` and `nil` error without spawning workers.\n\nOtherwise spawn at most `min(workers, len(items))` worker goroutines (so `workers > len(items)` spawns at most `len(items)` workers) with a derived cancelable context `runCtx`, and store each result at `out[i]` matching `items[i]`. On the first non-nil error returned by `fn`, or if `ctx` is canceled, cancel `runCtx` immediately so sibling workers observe cancellation and stop dispatching unstarted items. Record the first error returned by `fn`.\n\nWait for all spawned goroutines to exit before returning so no goroutines leak. If any `fn` call returned an error, return `nil` and that error; else if `ctx.Err() != nil`, return `nil` and `ctx.Err()`; otherwise return `out` and `nil`. Concurrent executions of `fn` must never exceed `workers`, and all accesses must be race-free under `go test -race`. Coordination overhead is O(len(items)) time and space. Use the Go standard library only: no third-party packages, no unbounded goroutine spawning, and no returning before workers finish.\n\nFor example, `RunPool(ctx, 3, []int{2, 1, 3}, func(ctx, x) { return x*10, nil })` returns `[]int{20, 10, 30}, nil`, and `RunPool(ctx, 0, []int{1}, fn)` returns `nil, error(\"workers must be > 0\")`.\n\nReply with the complete Go code only (`package task`, no tests).",
+  "reference_solution": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"sync\"\n)\n\nfunc RunPool[T any, R any](ctx context.Context, workers int, items []T, fn func(context.Context, T) (R, error)) ([]R, error) {\n\tif workers <= 0 {\n\t\treturn nil, errors.New(\"workers must be > 0\")\n\t}\n\tif err := ctx.Err(); err != nil {\n\t\treturn nil, err\n\t}\n\tif len(items) == 0 {\n\t\treturn []R{}, nil\n\t}\n\n\tnumWorkers := workers\n\tif numWorkers > len(items) {\n\t\tnumWorkers = len(items)\n\t}\n\n\trunCtx, cancel := context.WithCancel(ctx)\n\tdefer cancel()\n\n\tout := make([]R, len(items))\n\tjobs := make(chan int)\n\n\tvar errMu sync.Mutex\n\tvar firstErr error\n\trecordErr := func(err error) {\n\t\tif err == nil {\n\t\t\treturn\n\t\t}\n\t\terrMu.Lock()\n\t\tif firstErr == nil {\n\t\t\tfirstErr = err\n\t\t}\n\t\terrMu.Unlock()\n\t\tcancel()\n\t}\n\n\tvar wg sync.WaitGroup\n\tfor w := 0; w < numWorkers; w++ {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tfor idx := range jobs {\n\t\t\t\tif runCtx.Err() != nil {\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t\tres, err := fn(runCtx, items[idx])\n\t\t\t\tif err != nil {\n\t\t\t\t\trecordErr(err)\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t\tout[idx] = res\n\t\t\t}\n\t\t}()\n\t}\n\n\tfor i := range items {\n\t\tif runCtx.Err() != nil {\n\t\t\tbreak\n\t\t}\n\t\tselect {\n\t\tcase <-runCtx.Done():\n\t\t\tgoto doneFeeding\n\t\tcase jobs <- i:\n\t\t}\n\t}\ndoneFeeding:\n\tclose(jobs)\n\twg.Wait()\n\n\terrMu.Lock()\n\terr := firstErr\n\terrMu.Unlock()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif ctxErr := ctx.Err(); ctxErr != nil {\n\t\treturn nil, ctxErr\n\t}\n\treturn out, nil\n}\n",
+  "test_code": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"runtime\"\n\t\"sync/atomic\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestRunPoolInvalidWorkers(t *testing.T) {\n\tcalled := int32(0)\n\tres, err := RunPool(context.Background(), 0, []int{1, 2}, func(ctx context.Context, x int) (int, error) {\n\t\tatomic.AddInt32(&called, 1)\n\t\treturn x, nil\n\t})\n\tif err == nil || res != nil || atomic.LoadInt32(&called) != 0 {\n\t\tt.Fatalf(\"expected error without invoking fn, got res=%v err=%v called=%d\", res, err, called)\n\t}\n\tif _, err := RunPool(context.Background(), -3, []int{1}, func(ctx context.Context, x int) (int, error) { return x, nil }); err == nil {\n\t\tt.Fatalf(\"expected error for negative workers\")\n\t}\n}\n\nfunc TestRunPoolEmptyAndPreCanceled(t *testing.T) {\n\tres, err := RunPool(context.Background(), 4, []int{}, func(ctx context.Context, x int) (int, error) {\n\t\treturn x * 2, nil\n\t})\n\tif err != nil || res == nil || len(res) != 0 {\n\t\tt.Fatalf(\"expected non-nil empty slice, got res=%#v err=%v\", res, err)\n\t}\n\n\tctx, cancel := context.WithCancel(context.Background())\n\tcancel()\n\tcalled := int32(0)\n\t_, err = RunPool(ctx, 2, []int{1, 2, 3}, func(ctx context.Context, x int) (int, error) {\n\t\tatomic.AddInt32(&called, 1)\n\t\treturn x, nil\n\t})\n\tif !errors.Is(err, context.Canceled) || atomic.LoadInt32(&called) != 0 {\n\t\tt.Fatalf(\"expected context.Canceled without calls, got err=%v called=%d\", err, called)\n\t}\n\t_, err = RunPool(ctx, 2, []int{}, func(ctx context.Context, x int) (int, error) { return x, nil })\n\tif !errors.Is(err, context.Canceled) {\n\t\tt.Fatalf(\"expected context.Canceled for empty items with canceled ctx, got %v\", err)\n\t}\n}\n\nfunc TestRunPoolOrderingAndConcurrencyBound(t *testing.T) {\n\tconst maxWorkers = 3\n\titems := []int{5, 4, 3, 2, 1, 6, 7, 8, 9, 10}\n\tvar cur int32\n\tvar peak int32\n\n\tres, err := RunPool(context.Background(), maxWorkers, items, func(ctx context.Context, x int) (int, error) {\n\t\tn := atomic.AddInt32(&cur, 1)\n\t\tfor {\n\t\t\tp := atomic.LoadInt32(&peak)\n\t\t\tif n <= p || atomic.CompareAndSwapInt32(&peak, p, n) {\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t\ttime.Sleep(time.Duration(11-x) * time.Millisecond)\n\t\tatomic.AddInt32(&cur, -1)\n\t\treturn x * 10, nil\n\t})\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tif p := atomic.LoadInt32(&peak); p > maxWorkers {\n\t\tt.Fatalf(\"concurrency exceeded bound: peak=%d max=%d\", p, maxWorkers)\n\t}\n\tif len(res) != len(items) {\n\t\tt.Fatalf(\"length mismatch: %d vs %d\", len(res), len(items))\n\t}\n\tfor i, v := range items {\n\t\tif res[i] != v*10 {\n\t\t\tt.Fatalf(\"index %d: got %d want %d\", i, res[i], v*10)\n\t\t}\n\t}\n}\n\nfunc TestRunPoolFailFastCancelsSiblingsAndNoLeak(t *testing.T) {\n\tbefore := runtime.NumGoroutine()\n\tboom := errors.New(\"boom\")\n\tsiblingCanceled := int32(0)\n\tvar entered int32\n\tallEntered := make(chan struct{})\n\n\titems := []int{0, 1, 2, 3, 4, 5, 6, 7}\n\tres, err := RunPool(context.Background(), 4, items, func(ctx context.Context, x int) (int, error) {\n\t\tif atomic.AddInt32(&entered, 1) == 4 {\n\t\t\tclose(allEntered)\n\t\t}\n\t\tif x == 1 {\n\t\t\tselect {\n\t\t\tcase <-allEntered:\n\t\t\tcase <-time.After(time.Second):\n\t\t\t}\n\t\t\treturn 0, boom\n\t\t}\n\t\t<-ctx.Done()\n\t\tatomic.AddInt32(&siblingCanceled, 1)\n\t\treturn 0, ctx.Err()\n\t})\n\tif res != nil || !errors.Is(err, boom) {\n\t\tt.Fatalf(\"expected boom error, got res=%v err=%v\", res, err)\n\t}\n\tif atomic.LoadInt32(&siblingCanceled) == 0 {\n\t\tt.Fatalf(\"expected sibling workers to observe cancellation\")\n\t}\n\truntime.Gosched()\n\ttime.Sleep(10 * time.Millisecond)\n\tif after := runtime.NumGoroutine(); after > before+2 {\n\t\tt.Fatalf(\"possible goroutine leak: before=%d after=%d\", before, after)\n\t}\n}\n\nfunc TestRunPoolExternalCancel(t *testing.T) {\n\tctx, cancel := context.WithTimeout(context.Background(), 25*time.Millisecond)\n\tdefer cancel()\n\titems := []int{1, 2, 3, 4}\n\t_, err := RunPool(ctx, 2, items, func(ctx context.Context, x int) (int, error) {\n\t\t<-ctx.Done()\n\t\treturn 0, ctx.Err()\n\t})\n\tif !errors.Is(err, context.DeadlineExceeded) {\n\t\tt.Fatalf(\"expected DeadlineExceeded, got %v\", err)\n\t}\n}\n\nfunc TestRunPoolWorkersExceedItems(t *testing.T) {\n\tres, err := RunPool(context.Background(), 50, []string{\"a\", \"b\"}, func(ctx context.Context, s string) (int, error) {\n\t\treturn len(s), nil\n\t})\n\tif err != nil || len(res) != 2 || res[0] != 1 || res[1] != 1 {\n\t\tt.Fatalf(\"unexpected result: res=%v err=%v\", res, err)\n\t}\n}\n"
+ },
+ {
+  "id": "go_algo_02",
+  "lang": "go",
+  "category": "algo",
+  "title": "Singleflight deduplicating cache with context-aware waiters and invalidation",
+  "fn_name": "NewFlightCache",
+  "signature": "func NewFlightCache[V any]() *FlightCache[V]",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Implement a generic thread-safe FlightCache[V] that caches successful results, deduplicates concurrent loads per key, propagates errors without caching them, and handles individual waiter cancellation and in-flight invalidation.",
+   "inputs": {
+    "ctx": "context.Context of an individual Do caller.",
+    "key": "string cache key.",
+    "fn": "func(context.Context) (V, error) loader function executed at most once per concurrent flight."
+   },
+   "outputs": "Type FlightCache[V any] with constructor func NewFlightCache[V any]() *FlightCache[V] and methods Do(ctx context.Context, key string, fn func(context.Context) (V, error)) (V, bool, error), Invalidate(key string), and Len() int.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "ctx.Err() != nil on entry to Do",
+     "act": "return (zero, false, ctx.Err()) immediately even if key is already cached"
+    },
+    {
+     "id": "R2",
+     "cond": "key is already in the cache",
+     "act": "return (cachedVal, true, nil) immediately without invoking fn"
+    },
+    {
+     "id": "R3",
+     "cond": "key is not cached and no flight is active for key",
+     "act": "start a single background flight running fn(flightCtx) with a fresh cancelable context independent of any single caller's ctx"
+    },
+    {
+     "id": "R4",
+     "cond": "concurrent Do calls arrive while a flight for key is active",
+     "act": "join the existing flight without calling fn again; when the flight finishes, every non-canceled waiter receives (val, shared, err) where shared is true iff at least 2 callers ever joined the flight (and zero value on err != nil)"
+    },
+    {
+     "id": "R5",
+     "cond": "flight finishes with err == nil vs err != nil",
+     "act": "if err == nil and the flight was not invalidated, store val in the cache; if err != nil, never cache the error and remove the in-flight entry so subsequent calls retry fn"
+    },
+    {
+     "id": "R6",
+     "cond": "a waiter's ctx is canceled while waiting",
+     "act": "that waiter returns (zero, false, ctx.Err()) immediately; if other waiters remain, the flight keeps running; if the last active waiter cancels, mark the flight invalid, detach it from inflight, and cancel flightCtx"
+    },
+    {
+     "id": "R7",
+     "cond": "Invalidate(key) and Len()",
+     "act": "Invalidate(key) removes key from the cache and detaches any active flight for key (marking it invalid so its eventual result will not be cached, while letting its existing waiters still receive its result and allowing new Do calls to start a fresh flight); Len() returns the number of cached entries"
+    }
+   ],
+   "invariants": [
+    "At most one active flight is registered per key at any time.",
+    "Errors are never cached and invalidated/canceled flights never overwrite newer cache entries.",
+    "Lock is never held while invoking fn.",
+    "Zero data races under go test -race."
+   ],
+   "edge_cases": [
+    "A pre-canceled ctx returns ctx.Err() even when key is cached.",
+    "If waiter 1 cancels while waiter 2 stays active, waiter 2 still receives the result with shared == true.",
+    "If Invalidate(key) runs during flight 1 and flight 2 completes with a new value, flight 1 completing later must not overwrite flight 2's cached value."
+   ],
+   "complexity": "O(1) average lock work per Do, Invalidate, and Len call.",
+   "forbidden": [
+    "Third-party packages (including golang.org/x/sync/singleflight; Go standard library only)",
+    "Holding the mutex while calling fn",
+    "Canceling the shared flight when only one of several waiters cancels"
+   ],
+   "anti_patterns": [
+    "Third-party packages (including golang.org/x/sync/singleflight; Go standard library only)",
+    "Holding the mutex while calling fn",
+    "Canceling the shared flight when only one of several waiters cancels"
+   ],
+   "examples": [
+    {
+     "in": "c := NewFlightCache[int](); c.Do(ctx, \"k\", fn42); c.Do(ctx, \"k\", fn99)",
+     "out": "(42, false, nil), then (42, true, nil) with fn99 never called"
+    },
+    {
+     "in": "6 concurrent c.Do(ctx, \"same\", fnOk)",
+     "out": "fnOk called once; all 6 callers receive (\"ok\", true, nil)"
+    }
+   ]
+  },
+  "english_prose": "Please write `package task` implementing a generic thread-safe `FlightCache[V any]` with constructor `func NewFlightCache[V any]() *FlightCache[V]` and methods `Do(ctx context.Context, key string, fn func(context.Context) (V, error)) (V, bool, error)`, `Invalidate(key string)`, and `Len() int`. It caches successful results, deduplicates concurrent loads per key, propagates errors without caching them, and handles individual waiter cancellation and in-flight invalidation.\n\nIf `ctx.Err() != nil` on entry to `Do`, immediately return `(zero, false, ctx.Err())` even if `key` is already cached. If `key` is already cached, immediately return `(cachedVal, true, nil)` without invoking `fn`. Otherwise, if no flight is currently active for `key`, start a single background flight running `fn(flightCtx)` with a fresh cancelable context independent of any single caller's `ctx`. Never hold the cache mutex while invoking `fn`.\n\nConcurrent `Do` calls arriving while a flight for `key` is active join the existing flight without calling `fn` again. When the flight finishes, every non-canceled waiter receives `(val, shared, err)` where `shared` is `true` iff at least 2 callers ever joined the flight (and the zero value of `V` is returned when `err != nil`). If `err == nil` and the flight was not invalidated, store `val` in the cache. If `err != nil`, never cache the error and remove the in-flight entry so subsequent calls retry `fn`.\n\nIf a waiter's `ctx` is canceled while waiting, that waiter immediately returns `(zero, false, ctx.Err())`. If other waiters remain, the flight must continue running (and remaining waiters observe `shared == true`). If the last active waiter cancels, mark the flight invalid so it cannot populate the cache, detach it from the in-flight map, and cancel `flightCtx`.\n\n`Invalidate(key)` deletes `key` from the cache and detaches any active flight for `key`, marking it invalid so its eventual result will not be cached or overwrite a newer flight's cached value, while letting its existing waiters still receive its result and allowing new `Do` calls to start a fresh flight. `Len()` returns the number of cached entries. Maintain O(1) average lock work and zero data races under `go test -race`, using the Go standard library only (no third-party packages such as `golang.org/x/sync/singleflight`).\n\nFor example, `c := NewFlightCache[int](); c.Do(ctx, \"k\", fn42); c.Do(ctx, \"k\", fn99)` produces `(42, false, nil), then (42, true, nil) with fn99 never called`, and `6 concurrent c.Do(ctx, \"same\", fnOk)` produces `fnOk called once; all 6 callers receive (\"ok\", true, nil)`.\n\nReply with the complete Go code only (`package task`, no tests).",
+  "reference_solution": "package task\n\nimport (\n\t\"context\"\n\t\"sync\"\n)\n\ntype flight[V any] struct {\n\tdone    chan struct{}\n\tcancel  context.CancelFunc\n\tval     V\n\terr     error\n\twaiters int\n\ttotal   int\n\tinvalid bool\n}\n\ntype FlightCache[V any] struct {\n\tmu       sync.Mutex\n\tcache    map[string]V\n\tinflight map[string]*flight[V]\n}\n\nfunc NewFlightCache[V any]() *FlightCache[V] {\n\treturn &FlightCache[V]{\n\t\tcache:    make(map[string]V),\n\t\tinflight: make(map[string]*flight[V]),\n\t}\n}\n\nfunc (c *FlightCache[V]) Len() int {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\treturn len(c.cache)\n}\n\nfunc (c *FlightCache[V]) Invalidate(key string) {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tdelete(c.cache, key)\n\tif f, ok := c.inflight[key]; ok {\n\t\tf.invalid = true\n\t\tdelete(c.inflight, key)\n\t}\n}\n\nfunc (c *FlightCache[V]) Do(ctx context.Context, key string, fn func(context.Context) (V, error)) (V, bool, error) {\n\tvar zero V\n\tif err := ctx.Err(); err != nil {\n\t\treturn zero, false, err\n\t}\n\n\tc.mu.Lock()\n\tif val, ok := c.cache[key]; ok {\n\t\tc.mu.Unlock()\n\t\treturn val, true, nil\n\t}\n\n\tf, ok := c.inflight[key]\n\tif ok {\n\t\tf.waiters++\n\t\tf.total++\n\t\tc.mu.Unlock()\n\t} else {\n\t\tflightCtx, cancel := context.WithCancel(context.Background())\n\t\tf = &flight[V]{\n\t\t\tdone:    make(chan struct{}),\n\t\t\tcancel:  cancel,\n\t\t\twaiters: 1,\n\t\t\ttotal:   1,\n\t\t}\n\t\tc.inflight[key] = f\n\t\tc.mu.Unlock()\n\n\t\tgo func(fl *flight[V], fctx context.Context) {\n\t\t\tdefer fl.cancel()\n\t\t\tval, err := fn(fctx)\n\t\t\tc.mu.Lock()\n\t\t\tfl.val = val\n\t\t\tfl.err = err\n\t\t\tif c.inflight[key] == fl {\n\t\t\t\tdelete(c.inflight, key)\n\t\t\t}\n\t\t\tif err == nil && !fl.invalid {\n\t\t\t\tc.cache[key] = val\n\t\t\t}\n\t\t\tclose(fl.done)\n\t\t\tc.mu.Unlock()\n\t\t}(f, flightCtx)\n\t}\n\n\tselect {\n\tcase <-f.done:\n\t\tc.mu.Lock()\n\t\tval := f.val\n\t\terr := f.err\n\t\tshared := f.total > 1\n\t\tc.mu.Unlock()\n\t\tif err != nil {\n\t\t\treturn zero, shared, err\n\t\t}\n\t\treturn val, shared, nil\n\tcase <-ctx.Done():\n\t\tc.mu.Lock()\n\t\tf.waiters--\n\t\tif f.waiters == 0 {\n\t\t\tif c.inflight[key] == f {\n\t\t\t\tdelete(c.inflight, key)\n\t\t\t}\n\t\t\tf.invalid = true\n\t\t\tf.cancel()\n\t\t}\n\t\tc.mu.Unlock()\n\t\treturn zero, false, ctx.Err()\n\t}\n}\n",
+  "test_code": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"sync\"\n\t\"sync/atomic\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestFlightCacheBasicAndCachedHit(t *testing.T) {\n\tc := NewFlightCache[int]()\n\tvar calls int32\n\tv, shared, err := c.Do(context.Background(), \"k1\", func(ctx context.Context) (int, error) {\n\t\tatomic.AddInt32(&calls, 1)\n\t\treturn 42, nil\n\t})\n\tif err != nil || v != 42 || shared {\n\t\tt.Fatalf(\"first call: got (%d, %v, %v)\", v, shared, err)\n\t}\n\tif c.Len() != 1 {\n\t\tt.Fatalf(\"expected Len()==1, got %d\", c.Len())\n\t}\n\tv2, shared2, err2 := c.Do(context.Background(), \"k1\", func(ctx context.Context) (int, error) {\n\t\tatomic.AddInt32(&calls, 1)\n\t\treturn 99, nil\n\t})\n\tif err2 != nil || v2 != 42 || !shared2 || atomic.LoadInt32(&calls) != 1 {\n\t\tt.Fatalf(\"cached hit failed: got (%d, %v, %v), calls=%d\", v2, shared2, err2, calls)\n\t}\n}\n\nfunc TestFlightCacheDeduplicatesConcurrentCallers(t *testing.T) {\n\tc := NewFlightCache[string]()\n\tgate := make(chan struct{})\n\tstarted := make(chan struct{}, 1)\n\tvar calls int32\n\n\tconst n = 6\n\tvar wg sync.WaitGroup\n\tvals := make([]string, n)\n\tshareds := make([]bool, n)\n\terrs := make([]error, n)\n\n\tfor i := 0; i < n; i++ {\n\t\twg.Add(1)\n\t\tgo func(idx int) {\n\t\t\tdefer wg.Done()\n\t\t\tvals[idx], shareds[idx], errs[idx] = c.Do(context.Background(), \"same\", func(ctx context.Context) (string, error) {\n\t\t\t\tatomic.AddInt32(&calls, 1)\n\t\t\t\tselect {\n\t\t\t\tcase started <- struct{}{}:\n\t\t\t\tdefault:\n\t\t\t\t}\n\t\t\t\t<-gate\n\t\t\t\treturn \"ok\", nil\n\t\t\t})\n\t\t}(i)\n\t}\n\t<-started\n\ttime.Sleep(15 * time.Millisecond)\n\tclose(gate)\n\twg.Wait()\n\n\tif atomic.LoadInt32(&calls) != 1 {\n\t\tt.Fatalf(\"expected 1 fn call, got %d\", calls)\n\t}\n\tfor i := 0; i < n; i++ {\n\t\tif errs[i] != nil || vals[i] != \"ok\" || !shareds[i] {\n\t\t\tt.Fatalf(\"caller %d: got (%q, %v, %v)\", i, vals[i], shareds[i], errs[i])\n\t\t}\n\t}\n}\n\nfunc TestFlightCacheErrorNotCached(t *testing.T) {\n\tc := NewFlightCache[int]()\n\terrBoom := errors.New(\"db down\")\n\tvar calls int32\n\t_, _, err := c.Do(context.Background(), \"k\", func(ctx context.Context) (int, error) {\n\t\tatomic.AddInt32(&calls, 1)\n\t\treturn 0, errBoom\n\t})\n\tif !errors.Is(err, errBoom) || c.Len() != 0 {\n\t\tt.Fatalf(\"expected errBoom and Len 0, got err=%v len=%d\", err, c.Len())\n\t}\n\tv, shared, err := c.Do(context.Background(), \"k\", func(ctx context.Context) (int, error) {\n\t\tatomic.AddInt32(&calls, 1)\n\t\treturn 7, nil\n\t})\n\tif err != nil || v != 7 || shared || atomic.LoadInt32(&calls) != 2 {\n\t\tt.Fatalf(\"retry after error failed: (%d, %v, %v) calls=%d\", v, shared, err, calls)\n\t}\n}\n\nfunc TestFlightCachePartialCancelKeepsFlightAlive(t *testing.T) {\n\tc := NewFlightCache[int]()\n\tstarted := make(chan struct{})\n\tgate := make(chan struct{})\n\tflightCanceled := int32(0)\n\n\tctx1, cancel1 := context.WithCancel(context.Background())\n\tvar wg sync.WaitGroup\n\tvar err1 error\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\t_, _, err1 = c.Do(ctx1, \"k\", func(ctx context.Context) (int, error) {\n\t\t\tclose(started)\n\t\t\tselect {\n\t\t\tcase <-gate:\n\t\t\t\treturn 123, nil\n\t\t\tcase <-ctx.Done():\n\t\t\t\tatomic.StoreInt32(&flightCanceled, 1)\n\t\t\t\treturn 0, ctx.Err()\n\t\t\t}\n\t\t})\n\t}()\n\t<-started\n\n\tvar val2 int\n\tvar shared2 bool\n\tvar err2 error\n\tg2Ready := make(chan struct{})\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\tclose(g2Ready)\n\t\tval2, shared2, err2 = c.Do(context.Background(), \"k\", func(ctx context.Context) (int, error) {\n\t\t\treturn 999, nil\n\t\t})\n\t}()\n\t<-g2Ready\n\ttime.Sleep(35 * time.Millisecond)\n\tcancel1()\n\ttime.Sleep(15 * time.Millisecond)\n\tclose(gate)\n\twg.Wait()\n\n\tif !errors.Is(err1, context.Canceled) {\n\t\tt.Fatalf(\"expected waiter1 canceled, got %v\", err1)\n\t}\n\tif err2 != nil || val2 != 123 || !shared2 || atomic.LoadInt32(&flightCanceled) != 0 {\n\t\tt.Fatalf(\"waiter2 should succeed without canceling flight: (%d,%v,%v) canceled=%d\", val2, shared2, err2, flightCanceled)\n\t}\n}\n\nfunc TestFlightCacheLastWaiterCancelCancelsFlight(t *testing.T) {\n\tc := NewFlightCache[int]()\n\tstarted := make(chan struct{})\n\tfnCanceled := make(chan struct{})\n\n\tctx, cancel := context.WithCancel(context.Background())\n\tdone := make(chan error, 1)\n\tgo func() {\n\t\t_, _, err := c.Do(ctx, \"k\", func(fctx context.Context) (int, error) {\n\t\t\tclose(started)\n\t\t\t<-fctx.Done()\n\t\t\tclose(fnCanceled)\n\t\t\treturn 0, fctx.Err()\n\t\t})\n\t\tdone <- err\n\t}()\n\t<-started\n\tcancel()\n\tif err := <-done; !errors.Is(err, context.Canceled) {\n\t\tt.Fatalf(\"expected Canceled, got %v\", err)\n\t}\n\tselect {\n\tcase <-fnCanceled:\n\tcase <-time.After(time.Second):\n\t\tt.Fatalf(\"flight context was not canceled when last waiter left\")\n\t}\n\tif c.Len() != 0 {\n\t\tt.Fatalf(\"canceled flight should not populate cache\")\n\t}\n}\n\nfunc TestFlightCacheInvalidateInflight(t *testing.T) {\n\tc := NewFlightCache[string]()\n\tstarted1 := make(chan struct{})\n\tgate1 := make(chan struct{})\n\n\tvar wg sync.WaitGroup\n\tvar v1 string\n\tvar err1 error\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\tv1, _, err1 = c.Do(context.Background(), \"k\", func(ctx context.Context) (string, error) {\n\t\t\tclose(started1)\n\t\t\t<-gate1\n\t\t\treturn \"stale\", nil\n\t\t})\n\t}()\n\t<-started1\n\tc.Invalidate(\"k\")\n\n\tv2, shared2, err2 := c.Do(context.Background(), \"k\", func(ctx context.Context) (string, error) {\n\t\treturn \"fresh\", nil\n\t})\n\tif err2 != nil || v2 != \"fresh\" || shared2 {\n\t\tt.Fatalf(\"second flight after invalidate failed: (%q, %v, %v)\", v2, shared2, err2)\n\t}\n\n\tclose(gate1)\n\twg.Wait()\n\tif err1 != nil || v1 != \"stale\" {\n\t\tt.Fatalf(\"first flight should still return its result to its waiter: (%q, %v)\", v1, err1)\n\t}\n\tv3, shared3, err3 := c.Do(context.Background(), \"k\", func(ctx context.Context) (string, error) {\n\t\treturn \"unexpected\", nil\n\t})\n\tif err3 != nil || v3 != \"fresh\" || !shared3 {\n\t\tt.Fatalf(\"stale flight overwrote cache: got (%q, %v, %v)\", v3, shared3, err3)\n\t}\n}\n\nfunc TestFlightCachePreCanceledCtx(t *testing.T) {\n\tc := NewFlightCache[int]()\n\t_, _, _ = c.Do(context.Background(), \"k\", func(ctx context.Context) (int, error) { return 1, nil })\n\tctx, cancel := context.WithCancel(context.Background())\n\tcancel()\n\t_, _, err := c.Do(ctx, \"k\", func(ctx context.Context) (int, error) { return 2, nil })\n\tif !errors.Is(err, context.Canceled) {\n\t\tt.Fatalf(\"expected Canceled even on cached key, got %v\", err)\n\t}\n}\n"
+ },
+ {
+  "id": "go_bugfix_01",
+  "lang": "go",
+  "category": "bugfix",
+  "title": "Fix channel deadlock and goroutine leak in concurrent FirstMatching fan-out",
+  "fn_name": "FirstMatching",
+  "signature": "func FirstMatching(ctx context.Context, inputs []string, workers int, match func(context.Context, string) (string, bool, error)) (string, bool, error)",
+  "starter_code": "package task\n\nimport (\n\t\"context\"\n\t\"sync\"\n)\n\ntype matchOutcome struct {\n\tval string\n\tok  bool\n\terr error\n}\n\n// FirstMatching evaluates match concurrently across inputs with up to workers\n// goroutines and returns the first match or error.\nfunc FirstMatching(ctx context.Context, inputs []string, workers int, match func(context.Context, string) (string, bool, error)) (string, bool, error) {\n\tif len(inputs) == 0 {\n\t\treturn \"\", false, nil\n\t}\n\n\tjobs := make(chan string)\n\tresults := make(chan matchOutcome)\n\n\tgo func() {\n\t\tfor _, item := range inputs {\n\t\t\tjobs <- item\n\t\t}\n\t\tclose(jobs)\n\t}()\n\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < workers; i++ {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tfor item := range jobs {\n\t\t\t\tv, ok, err := match(ctx, item)\n\t\t\t\tresults <- matchOutcome{val: v, ok: ok, err: err}\n\t\t\t}\n\t\t}()\n\t}\n\n\tgo func() {\n\t\twg.Wait()\n\t\tclose(results)\n\t}()\n\n\tfor res := range results {\n\t\tif res.err != nil {\n\t\t\treturn \"\", false, res.err\n\t\t}\n\t\tif res.ok {\n\t\t\treturn res.val, true, nil\n\t\t}\n\t}\n\treturn \"\", false, nil\n}\n",
+  "canonical": {
+   "goal": "Fix deadlocks, goroutine leaks, missing cancellation, and invalid worker-count handling in FirstMatching.",
+   "inputs": {
+    "ctx": "context.Context for cancellation.",
+    "inputs": "[]string candidate items to test with match.",
+    "workers": "int maximum concurrent workers.",
+    "match": "func(context.Context, string) (string, bool, error) predicate/extractor."
+   },
+   "outputs": "(string, bool, error): (value, true, nil) on first match, (\"\", false, err) on first error or ctx cancellation, or (\"\", false, nil) if none match.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "workers <= 0",
+     "act": "return \"\", false, and a non-nil error immediately"
+    },
+    {
+     "id": "R2",
+     "cond": "ctx.Err() != nil on entry",
+     "act": "return \"\", false, ctx.Err() immediately without invoking match"
+    },
+    {
+     "id": "R3",
+     "cond": "len(inputs) == 0",
+     "act": "return \"\", false, nil immediately without spawning goroutines"
+    },
+    {
+     "id": "R4",
+     "cond": "concurrent execution and early stop",
+     "act": "run at most min(workers, len(inputs)) workers with a derived cancelable runCtx; as soon as any worker gets ok == true or err != nil, record the first outcome and cancel runCtx immediately"
+    },
+    {
+     "id": "R5",
+     "cond": "draining and goroutine cleanup",
+     "act": "never block indefinitely on channel sends when canceled; wait for all spawned goroutines to exit before returning"
+    },
+    {
+     "id": "R6",
+     "cond": "final return when no match or matcher error occurred",
+     "act": "if ctx.Err() != nil, return \"\", false, ctx.Err(); otherwise return \"\", false, nil"
+    }
+   ],
+   "invariants": [
+    "Zero goroutine leaks after FirstMatching returns on early match, error, or cancellation.",
+    "Zero channel deadlocks even with many inputs and small worker counts.",
+    "Zero data races under go test -race."
+   ],
+   "edge_cases": [
+    "workers <= 0 returns an error instead of deadlocking.",
+    "Pre-canceled ctx returns ctx.Err() without calling match.",
+    "External ctx timeout returns ctx.Err() even if match returns (\"\", false, nil) after observing ctx.Done()."
+   ],
+   "complexity": "O(len(inputs)) coordination time.",
+   "forbidden": [
+    "Third-party packages (Go standard library only)",
+    "Unbuffered channel sends that ignore runCtx.Done()",
+    "Returning before WaitGroup finishes"
+   ],
+   "anti_patterns": [
+    "Third-party packages (Go standard library only)",
+    "Unbuffered channel sends that ignore runCtx.Done()",
+    "Returning before WaitGroup finishes"
+   ],
+   "examples": [
+    {
+     "in": "FirstMatching(ctx, []string{\"miss\", \"target\", \"miss\"}, 4, matchTarget)",
+     "out": "\"FOUND\", true, nil (with sibling workers canceled and zero leaks)"
+    },
+    {
+     "in": "FirstMatching(ctx, []string{\"a\"}, 0, match)",
+     "out": "\"\", false, error(\"workers must be > 0\")"
+    }
+   ]
+  },
+  "english_prose": "`func FirstMatching(ctx context.Context, inputs []string, workers int, match func(context.Context, string) (string, bool, error)) (string, bool, error)` below evaluates `match` concurrently across `inputs` to return the first match or error, but it deadlocks on `workers <= 0`, leaks producer and worker goroutines on early match or error because of unguarded unbuffered channel sends, fails to cancel sibling workers, and returns before waiting for goroutines to exit. Please return a corrected, complete `package task` implementation.\n\nIf `workers <= 0`, return `\"\", false` and a non-nil error immediately instead of deadlocking. If `ctx.Err() != nil` on entry, return `\"\", false, ctx.Err()` immediately without invoking `match`. If `len(inputs) == 0`, return `\"\", false, nil` immediately without spawning goroutines.\n\nOtherwise run at most `min(workers, len(inputs))` workers using a derived cancelable context `runCtx`. As soon as any worker receives `ok == true` or `err != nil`, record the first outcome and cancel `runCtx` immediately so remaining workers stop. Never block indefinitely on channel sends when `runCtx` is canceled, and always wait for all spawned goroutines to exit before returning so there are zero goroutine leaks.\n\nReturn `(val, true, nil)` for a recorded match, `(\"\", false, err)` for a recorded error, or if neither occurred, return `(\"\", false, ctx.Err())` when `ctx.Err() != nil` (even if `match` returned `\"\", false, nil` upon cancellation) and `(\"\", false, nil)` otherwise. Must have O(len(inputs)) coordination time, zero deadlocks, zero leaks, and zero data races under `go test -race`, using the Go standard library only.\n\nFor example, `FirstMatching(ctx, []string{\"miss\", \"target\", \"miss\"}, 4, matchTarget)` returns `\"FOUND\", true, nil (with sibling workers canceled and zero leaks)`, and `FirstMatching(ctx, []string{\"a\"}, 0, match)` returns `\"\", false, error(\"workers must be > 0\")`.\n\nHere is the current code:\n\n```go\npackage task\n\nimport (\n\t\"context\"\n\t\"sync\"\n)\n\ntype matchOutcome struct {\n\tval string\n\tok  bool\n\terr error\n}\n\n// FirstMatching evaluates match concurrently across inputs with up to workers\n// goroutines and returns the first match or error.\nfunc FirstMatching(ctx context.Context, inputs []string, workers int, match func(context.Context, string) (string, bool, error)) (string, bool, error) {\n\tif len(inputs) == 0 {\n\t\treturn \"\", false, nil\n\t}\n\n\tjobs := make(chan string)\n\tresults := make(chan matchOutcome)\n\n\tgo func() {\n\t\tfor _, item := range inputs {\n\t\t\tjobs <- item\n\t\t}\n\t\tclose(jobs)\n\t}()\n\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < workers; i++ {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tfor item := range jobs {\n\t\t\t\tv, ok, err := match(ctx, item)\n\t\t\t\tresults <- matchOutcome{val: v, ok: ok, err: err}\n\t\t\t}\n\t\t}()\n\t}\n\n\tgo func() {\n\t\twg.Wait()\n\t\tclose(results)\n\t}()\n\n\tfor res := range results {\n\t\tif res.err != nil {\n\t\t\treturn \"\", false, res.err\n\t\t}\n\t\tif res.ok {\n\t\t\treturn res.val, true, nil\n\t\t}\n\t}\n\treturn \"\", false, nil\n}\n```\n\nReply with the complete Go code only (`package task`, no tests).",
+  "reference_solution": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"sync\"\n)\n\nfunc FirstMatching(ctx context.Context, inputs []string, workers int, match func(context.Context, string) (string, bool, error)) (string, bool, error) {\n\tif workers <= 0 {\n\t\treturn \"\", false, errors.New(\"workers must be > 0\")\n\t}\n\tif err := ctx.Err(); err != nil {\n\t\treturn \"\", false, err\n\t}\n\tif len(inputs) == 0 {\n\t\treturn \"\", false, nil\n\t}\n\n\tnumWorkers := workers\n\tif numWorkers > len(inputs) {\n\t\tnumWorkers = len(inputs)\n\t}\n\n\trunCtx, cancel := context.WithCancel(ctx)\n\tdefer cancel()\n\n\tjobs := make(chan string)\n\n\tvar mu sync.Mutex\n\tvar foundVal string\n\tvar found bool\n\tvar firstErr error\n\tvar decided bool\n\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < numWorkers; i++ {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tfor s := range jobs {\n\t\t\t\tif runCtx.Err() != nil {\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t\tval, ok, err := match(runCtx, s)\n\t\t\t\tif err != nil {\n\t\t\t\t\tmu.Lock()\n\t\t\t\t\tif !decided {\n\t\t\t\t\t\tdecided = true\n\t\t\t\t\t\tfirstErr = err\n\t\t\t\t\t}\n\t\t\t\t\tmu.Unlock()\n\t\t\t\t\tcancel()\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t\tif ok {\n\t\t\t\t\tmu.Lock()\n\t\t\t\t\tif !decided {\n\t\t\t\t\t\tdecided = true\n\t\t\t\t\t\tfound = true\n\t\t\t\t\t\tfoundVal = val\n\t\t\t\t\t}\n\t\t\t\t\tmu.Unlock()\n\t\t\t\t\tcancel()\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t}\n\t\t}()\n\t}\n\n\tfor _, s := range inputs {\n\t\tif runCtx.Err() != nil {\n\t\t\tbreak\n\t\t}\n\t\tselect {\n\t\tcase <-runCtx.Done():\n\t\t\tgoto stop\n\t\tcase jobs <- s:\n\t\t}\n\t}\nstop:\n\tclose(jobs)\n\twg.Wait()\n\n\tmu.Lock()\n\tdec := decided\n\tfv := foundVal\n\tfk := found\n\tfe := firstErr\n\tmu.Unlock()\n\n\tif dec {\n\t\tif fe != nil {\n\t\t\treturn \"\", false, fe\n\t\t}\n\t\treturn fv, fk, nil\n\t}\n\tif err := ctx.Err(); err != nil {\n\t\treturn \"\", false, err\n\t}\n\treturn \"\", false, nil\n}\n",
+  "test_code": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"runtime\"\n\t\"sync/atomic\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestFirstMatchingInvalidWorkers(t *testing.T) {\n\t_, ok, err := FirstMatching(context.Background(), []string{\"a\"}, 0, func(ctx context.Context, s string) (string, bool, error) {\n\t\treturn s, true, nil\n\t})\n\tif err == nil || ok {\n\t\tt.Fatalf(\"expected error for workers=0, got ok=%v err=%v\", ok, err)\n\t}\n}\n\nfunc TestFirstMatchingEmptyAndNoMatch(t *testing.T) {\n\tv, ok, err := FirstMatching(context.Background(), nil, 3, func(ctx context.Context, s string) (string, bool, error) {\n\t\treturn s, true, nil\n\t})\n\tif err != nil || ok || v != \"\" {\n\t\tt.Fatalf(\"empty input: got (%q, %v, %v)\", v, ok, err)\n\t}\n\n\tv, ok, err = FirstMatching(context.Background(), []string{\"a\", \"b\", \"c\"}, 2, func(ctx context.Context, s string) (string, bool, error) {\n\t\treturn \"\", false, nil\n\t})\n\tif err != nil || ok || v != \"\" {\n\t\tt.Fatalf(\"no match: got (%q, %v, %v)\", v, ok, err)\n\t}\n}\n\nfunc TestFirstMatchingEarlyMatchCancelsAndDoesNotLeak(t *testing.T) {\n\tbefore := runtime.NumGoroutine()\n\tinputs := make([]string, 50)\n\tfor i := range inputs {\n\t\tinputs[i] = \"miss\"\n\t}\n\tinputs[1] = \"target\"\n\n\tvar canceled int32\n\tvar entered int32\n\tallEntered := make(chan struct{})\n\tval, ok, err := FirstMatching(context.Background(), inputs, 4, func(ctx context.Context, s string) (string, bool, error) {\n\t\tif atomic.AddInt32(&entered, 1) == 4 {\n\t\t\tclose(allEntered)\n\t\t}\n\t\tif s == \"target\" {\n\t\t\tselect {\n\t\t\tcase <-allEntered:\n\t\t\tcase <-time.After(time.Second):\n\t\t\t}\n\t\t\treturn \"FOUND\", true, nil\n\t\t}\n\t\t<-ctx.Done()\n\t\tatomic.AddInt32(&canceled, 1)\n\t\treturn \"\", false, nil\n\t})\n\tif err != nil || !ok || val != \"FOUND\" {\n\t\tt.Fatalf(\"expected FOUND, got (%q, %v, %v)\", val, ok, err)\n\t}\n\tif atomic.LoadInt32(&canceled) == 0 {\n\t\tt.Fatalf(\"expected other workers to be canceled on match\")\n\t}\n\truntime.Gosched()\n\ttime.Sleep(15 * time.Millisecond)\n\tif after := runtime.NumGoroutine(); after > before+2 {\n\t\tt.Fatalf(\"goroutine leak detected: before=%d after=%d\", before, after)\n\t}\n}\n\nfunc TestFirstMatchingErrorPropagationAndNoLeak(t *testing.T) {\n\tbefore := runtime.NumGoroutine()\n\terrFail := errors.New(\"matcher failed\")\n\tinputs := []string{\"slow1\", \"err\", \"slow2\", \"slow3\", \"slow4\"}\n\n\t_, ok, err := FirstMatching(context.Background(), inputs, 3, func(ctx context.Context, s string) (string, bool, error) {\n\t\tif s == \"err\" {\n\t\t\treturn \"\", false, errFail\n\t\t}\n\t\t<-ctx.Done()\n\t\treturn \"\", false, nil\n\t})\n\tif ok || !errors.Is(err, errFail) {\n\t\tt.Fatalf(\"expected errFail, got ok=%v err=%v\", ok, err)\n\t}\n\truntime.Gosched()\n\ttime.Sleep(15 * time.Millisecond)\n\tif after := runtime.NumGoroutine(); after > before+2 {\n\t\tt.Fatalf(\"goroutine leak after error: before=%d after=%d\", before, after)\n\t}\n}\n\nfunc TestFirstMatchingContextCancellation(t *testing.T) {\n\tctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)\n\tdefer cancel()\n\t_, ok, err := FirstMatching(ctx, []string{\"a\", \"b\", \"c\"}, 2, func(ctx context.Context, s string) (string, bool, error) {\n\t\t<-ctx.Done()\n\t\treturn \"\", false, nil\n\t})\n\tif ok || !errors.Is(err, context.DeadlineExceeded) {\n\t\tt.Fatalf(\"expected DeadlineExceeded, got ok=%v err=%v\", ok, err)\n\t}\n\n\tpreCtx, preCancel := context.WithCancel(context.Background())\n\tpreCancel()\n\tcalled := int32(0)\n\t_, ok, err = FirstMatching(preCtx, []string{\"a\"}, 2, func(ctx context.Context, s string) (string, bool, error) {\n\t\tatomic.AddInt32(&called, 1)\n\t\treturn s, true, nil\n\t})\n\tif ok || !errors.Is(err, context.Canceled) || atomic.LoadInt32(&called) != 0 {\n\t\tt.Fatalf(\"pre-canceled ctx should not invoke match: ok=%v err=%v called=%d\", ok, err, called)\n\t}\n}\n"
+ },
+ {
+  "id": "go_bugfix_02",
+  "lang": "go",
+  "category": "bugfix",
+  "title": "Fix concurrent map race, slice aliasing, and query boundary bugs in EventStore",
+  "fn_name": "NewEventStore",
+  "signature": "func NewEventStore() *EventStore",
+  "starter_code": "package task\n\ntype Event struct {\n\tTopic   string\n\tPayload []byte\n\tSeq     int64\n}\n\ntype EventStore struct {\n\tnextSeq int64\n\ttopics  map[string][]Event\n}\n\nfunc NewEventStore() *EventStore {\n\treturn &EventStore{\n\t\ttopics: make(map[string][]Event),\n\t}\n}\n\nfunc (s *EventStore) Publish(topic string, payload []byte) int64 {\n\ts.nextSeq++\n\tev := Event{\n\t\tTopic:   topic,\n\t\tPayload: payload,\n\t\tSeq:     s.nextSeq,\n\t}\n\ts.topics[topic] = append(s.topics[topic], ev)\n\treturn ev.Seq\n}\n\nfunc (s *EventStore) Query(topic string, fromSeq int64, limit int) []Event {\n\tevents := s.topics[topic]\n\tstart := 0\n\tfor start < len(events) && events[start].Seq <= fromSeq {\n\t\tstart++\n\t}\n\tend := len(events)\n\tif limit > 0 && start+limit < end {\n\t\tend = start + limit\n\t}\n\treturn events[start:end]\n}\n\nfunc (s *EventStore) Topics() []string {\n\tout := make([]string, 0, len(s.topics))\n\tfor k := range s.topics {\n\t\tout = append(out, k)\n\t}\n\treturn out\n}\n",
+  "canonical": {
+   "goal": "Fix concurrent map races, payload and slice aliasing corruption, off-by-one fromSeq filtering, and unsorted topic listing in EventStore.",
+   "inputs": {
+    "topic": "string topic name.",
+    "payload": "[]byte event payload (may be nil, empty, or non-empty).",
+    "fromSeq": "int64 inclusive lower bound on Event.Seq.",
+    "limit": "int maximum number of events to return (<= 0 means all matching)."
+   },
+   "outputs": "Thread-safe EventStore with NewEventStore(), Publish(topic string, payload []byte) int64, Query(topic string, fromSeq int64, limit int) []Event, and Topics() []string.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "Publish(topic, payload)",
+     "act": "synchronize writes, assign a globally monotonically increasing Seq starting at 1, store a defensive copy of payload (preserving nil as nil and non-nil empty []byte{} as non-nil empty), and return Seq"
+    },
+    {
+     "id": "R2",
+     "cond": "Query(topic, fromSeq, limit)",
+     "act": "return events for topic with ev.Seq >= fromSeq (inclusive!) in ascending Seq order; if limit > 0 return at most limit events, if limit <= 0 return all matching events; return an empty slice if none match"
+    },
+    {
+     "id": "R3",
+     "cond": "defensive isolation on Query",
+     "act": "return a fresh []Event slice where every Event.Payload is an independent defensive copy (preserving nil vs non-nil empty) so mutating the returned slice or payloads cannot mutate stored state"
+    },
+    {
+     "id": "R4",
+     "cond": "Topics()",
+     "act": "return all distinct topics that have at least one published event, sorted in ascending lexicographical order"
+    }
+   ],
+   "invariants": [
+    "All methods are safe for concurrent use under go test -race.",
+    "Mutating caller's input payload or Query's returned slice/payloads never alters stored events.",
+    "Events within every topic have strictly increasing Seq values."
+   ],
+   "edge_cases": [
+    "fromSeq equal to an event's exact Seq includes that event.",
+    "limit <= 0 returns all matching events.",
+    "Unknown topic or fromSeq past all events returns an empty slice.",
+    "nil payload remains nil and []byte{} remains non-nil empty after round-trip."
+   ],
+   "complexity": "O(len(payload)) per Publish; O(log N + returned bytes) per Query; O(T log T) per Topics.",
+   "forbidden": [
+    "Third-party packages (Go standard library only)",
+    "Unsynchronized map or counter access",
+    "Returning internal slice views or storing caller payload slices without copying"
+   ],
+   "anti_patterns": [
+    "Third-party packages (Go standard library only)",
+    "Unsynchronized map or counter access",
+    "Returning internal slice views or storing caller payload slices without copying"
+   ],
+   "examples": [
+    {
+     "in": "s := NewEventStore(); s.Publish(\"orders\", []byte(\"a\")); s.Query(\"orders\", 1, 0)",
+     "out": "[]Event{{Topic: \"orders\", Payload: []byte(\"a\"), Seq: 1}}"
+    },
+    {
+     "in": "s.Publish(\"zeta\", nil); s.Publish(\"alpha\", nil); s.Topics()",
+     "out": "[]string{\"alpha\", \"zeta\"}"
+    }
+   ]
+  },
+  "english_prose": "`EventStore` below stores published events by topic, but it has concurrent map and counter races, slice and payload aliasing bugs that let callers corrupt stored data, an off-by-one `fromSeq` bug, and unsorted `Topics()` output. Please return a corrected, complete `package task` implementation preserving `type Event`, `type EventStore`, `func NewEventStore() *EventStore`, `Publish(topic string, payload []byte) int64`, `Query(topic string, fromSeq int64, limit int) []Event`, and `Topics() []string`.\n\nProtect all shared state with synchronization so all methods are safe for concurrent use under `go test -race`. In `Publish(topic, payload)`, assign a globally monotonically increasing `Seq` starting at 1, store a defensive copy of `payload` (preserving `nil` as `nil` and non-nil empty `[]byte{}` as non-nil empty), and return `Seq`. Mutating the caller's `payload` slice after `Publish` must not alter stored events.\n\nIn `Query(topic, fromSeq, limit)`, return events for `topic` with `ev.Seq >= fromSeq` (inclusive) in ascending `Seq` order. If `limit > 0`, return at most `limit` events; if `limit <= 0`, return all matching events. If the topic is unknown or no events match, return an empty slice. Return a fresh `[]Event` slice where every `Event.Payload` is an independent defensive copy (preserving `nil` vs non-nil empty), so mutating or appending to the returned slice or payloads cannot mutate stored state.\n\nIn `Topics()`, return all distinct topics that have at least one published event, sorted in ascending lexicographical order. Target O(len(payload)) per `Publish`, O(log N + returned bytes) per `Query`, and O(T log T) per `Topics`, using the Go standard library only.\n\nFor example, `s := NewEventStore(); s.Publish(\"orders\", []byte(\"a\")); s.Query(\"orders\", 1, 0)` returns `[]Event{{Topic: \"orders\", Payload: []byte(\"a\"), Seq: 1}}`, and `s.Publish(\"zeta\", nil); s.Publish(\"alpha\", nil); s.Topics()` returns `[]string{\"alpha\", \"zeta\"}`.\n\nHere is the current code:\n\n```go\npackage task\n\ntype Event struct {\n\tTopic   string\n\tPayload []byte\n\tSeq     int64\n}\n\ntype EventStore struct {\n\tnextSeq int64\n\ttopics  map[string][]Event\n}\n\nfunc NewEventStore() *EventStore {\n\treturn &EventStore{\n\t\ttopics: make(map[string][]Event),\n\t}\n}\n\nfunc (s *EventStore) Publish(topic string, payload []byte) int64 {\n\ts.nextSeq++\n\tev := Event{\n\t\tTopic:   topic,\n\t\tPayload: payload,\n\t\tSeq:     s.nextSeq,\n\t}\n\ts.topics[topic] = append(s.topics[topic], ev)\n\treturn ev.Seq\n}\n\nfunc (s *EventStore) Query(topic string, fromSeq int64, limit int) []Event {\n\tevents := s.topics[topic]\n\tstart := 0\n\tfor start < len(events) && events[start].Seq <= fromSeq {\n\t\tstart++\n\t}\n\tend := len(events)\n\tif limit > 0 && start+limit < end {\n\t\tend = start + limit\n\t}\n\treturn events[start:end]\n}\n\nfunc (s *EventStore) Topics() []string {\n\tout := make([]string, 0, len(s.topics))\n\tfor k := range s.topics {\n\t\tout = append(out, k)\n\t}\n\treturn out\n}\n```\n\nReply with the complete Go code only (`package task`, no tests).",
+  "reference_solution": "package task\n\nimport (\n\t\"sort\"\n\t\"sync\"\n)\n\ntype Event struct {\n\tTopic   string\n\tPayload []byte\n\tSeq     int64\n}\n\ntype EventStore struct {\n\tmu      sync.RWMutex\n\tnextSeq int64\n\ttopics  map[string][]Event\n}\n\nfunc NewEventStore() *EventStore {\n\treturn &EventStore{\n\t\ttopics: make(map[string][]Event),\n\t}\n}\n\nfunc cloneBytes(b []byte) []byte {\n\tif b == nil {\n\t\treturn nil\n\t}\n\tcp := make([]byte, len(b))\n\tcopy(cp, b)\n\treturn cp\n}\n\nfunc (s *EventStore) Publish(topic string, payload []byte) int64 {\n\tcp := cloneBytes(payload)\n\ts.mu.Lock()\n\ts.nextSeq++\n\tseq := s.nextSeq\n\ts.topics[topic] = append(s.topics[topic], Event{\n\t\tTopic:   topic,\n\t\tPayload: cp,\n\t\tSeq:     seq,\n\t})\n\ts.mu.Unlock()\n\treturn seq\n}\n\nfunc (s *EventStore) Query(topic string, fromSeq int64, limit int) []Event {\n\ts.mu.RLock()\n\tevents := s.topics[topic]\n\tif len(events) == 0 {\n\t\ts.mu.RUnlock()\n\t\treturn []Event{}\n\t}\n\tstart := sort.Search(len(events), func(i int) bool {\n\t\treturn events[i].Seq >= fromSeq\n\t})\n\tif start >= len(events) {\n\t\ts.mu.RUnlock()\n\t\treturn []Event{}\n\t}\n\tend := len(events)\n\tif limit > 0 && start+limit < end {\n\t\tend = start + limit\n\t}\n\tout := make([]Event, end-start)\n\tfor i := start; i < end; i++ {\n\t\tev := events[i]\n\t\tout[i-start] = Event{\n\t\t\tTopic:   ev.Topic,\n\t\t\tPayload: cloneBytes(ev.Payload),\n\t\t\tSeq:     ev.Seq,\n\t\t}\n\t}\n\ts.mu.RUnlock()\n\treturn out\n}\n\nfunc (s *EventStore) Topics() []string {\n\ts.mu.RLock()\n\tout := make([]string, 0, len(s.topics))\n\tfor k := range s.topics {\n\t\tout = append(out, k)\n\t}\n\ts.mu.RUnlock()\n\tsort.Strings(out)\n\treturn out\n}\n",
+  "test_code": "package task\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"reflect\"\n\t\"sync\"\n\t\"testing\"\n)\n\nfunc TestEventStorePublishQueryAndInclusiveFromSeq(t *testing.T) {\n\ts := NewEventStore()\n\tseq1 := s.Publish(\"orders\", []byte(\"a\"))\n\tseq2 := s.Publish(\"payments\", []byte(\"b\"))\n\tseq3 := s.Publish(\"orders\", []byte(\"c\"))\n\tif seq1 != 1 || seq2 != 2 || seq3 != 3 {\n\t\tt.Fatalf(\"unexpected seqs: %d %d %d\", seq1, seq2, seq3)\n\t}\n\tall := s.Query(\"orders\", 1, 0)\n\tif len(all) != 2 || all[0].Seq != 1 || all[1].Seq != 3 {\n\t\tt.Fatalf(\"expected seqs [1, 3], got %+v\", all)\n\t}\n\tlimited := s.Query(\"orders\", 1, 1)\n\tif len(limited) != 1 || limited[0].Seq != 1 {\n\t\tt.Fatalf(\"expected limit 1 -> [1], got %+v\", limited)\n\t}\n\tfromThree := s.Query(\"orders\", 3, -1)\n\tif len(fromThree) != 1 || fromThree[0].Seq != 3 {\n\t\tt.Fatalf(\"expected inclusive fromSeq=3, got %+v\", fromThree)\n\t}\n\tmissing := s.Query(\"unknown\", 1, 10)\n\tif len(missing) != 0 {\n\t\tt.Fatalf(\"expected empty query for unknown topic, got %+v\", missing)\n\t}\n}\n\nfunc TestEventStoreDefensiveCopyIsolation(t *testing.T) {\n\ts := NewEventStore()\n\tbuf := []byte(\"hello\")\n\ts.Publish(\"logs\", buf)\n\tbuf[0] = 'X'\n\n\tgot := s.Query(\"logs\", 1, 0)\n\tif !bytes.Equal(got[0].Payload, []byte(\"hello\")) {\n\t\tt.Fatalf(\"caller mutation after Publish corrupted store: %q\", got[0].Payload)\n\t}\n\tgot[0].Payload[0] = 'Z'\n\tgot = append(got, Event{Topic: \"logs\", Payload: []byte(\"injected\"), Seq: 999})\n\t_ = got\n\n\tgot2 := s.Query(\"logs\", 1, 0)\n\tif len(got2) != 1 || !bytes.Equal(got2[0].Payload, []byte(\"hello\")) {\n\t\tt.Fatalf(\"caller mutation of Query output corrupted store: %+v\", got2)\n\t}\n\n\ts.Publish(\"empty\", nil)\n\ts.Publish(\"empty\", []byte{})\n\tevs := s.Query(\"empty\", 1, 0)\n\tif evs[0].Payload != nil {\n\t\tt.Fatalf(\"nil payload should stay nil, got %#v\", evs[0].Payload)\n\t}\n\tif evs[1].Payload == nil || len(evs[1].Payload) != 0 {\n\t\tt.Fatalf(\"empty non-nil payload should stay non-nil empty, got %#v\", evs[1].Payload)\n\t}\n}\n\nfunc TestEventStoreTopicsSorted(t *testing.T) {\n\ts := NewEventStore()\n\tfor _, name := range []string{\"zeta\", \"alpha\", \"mu\", \"beta\", \"alpha\"} {\n\t\ts.Publish(name, []byte(name))\n\t}\n\twant := []string{\"alpha\", \"beta\", \"mu\", \"zeta\"}\n\tif got := s.Topics(); !reflect.DeepEqual(got, want) {\n\t\tt.Fatalf(\"Topics() = %v, want %v\", got, want)\n\t}\n}\n\nfunc TestEventStoreConcurrentRaceFree(t *testing.T) {\n\ts := NewEventStore()\n\tconst writers = 6\n\tconst perWriter = 40\n\tvar wg sync.WaitGroup\n\n\tfor w := 0; w < writers; w++ {\n\t\twg.Add(1)\n\t\tgo func(id int) {\n\t\t\tdefer wg.Done()\n\t\t\ttopic := fmt.Sprintf(\"t-%d\", id%3)\n\t\t\tfor i := 0; i < perWriter; i++ {\n\t\t\t\tp := []byte(fmt.Sprintf(\"%d-%d\", id, i))\n\t\t\t\ts.Publish(topic, p)\n\t\t\t\tp[0] = '!'\n\t\t\t\t_ = s.Query(topic, 1, 5)\n\t\t\t\t_ = s.Topics()\n\t\t\t}\n\t\t}(w)\n\t}\n\twg.Wait()\n\n\ttotal := 0\n\tfor _, tp := range s.Topics() {\n\t\tevs := s.Query(tp, 1, 0)\n\t\tfor i := 1; i < len(evs); i++ {\n\t\t\tif evs[i].Seq <= evs[i-1].Seq {\n\t\t\t\tt.Fatalf(\"non-increasing seq in topic %s\", tp)\n\t\t\t}\n\t\t}\n\t\ttotal += len(evs)\n\t}\n\tif total != writers*perWriter {\n\t\tt.Fatalf(\"expected %d total events, got %d\", writers*perWriter, total)\n\t}\n}\n"
+ },
+ {
+  "id": "go_refactor_01",
+  "lang": "go",
+  "category": "refactor",
+  "title": "Refactor fixed-sleep Retry into context-aware exponential backoff with jitter and PermanentError",
+  "fn_name": "Retry",
+  "signature": "func Retry(ctx context.Context, cfg RetryConfig, fn func(context.Context, int) error) error",
+  "starter_code": "package task\n\nimport (\n\t\"errors\"\n\t\"time\"\n)\n\n// Version 1 retry helper: fixed sleep, no context awareness, no jitter,\n// and no way to abort early on permanent errors.\nfunc Retry(maxAttempts int, delay time.Duration, fn func() error) error {\n\tif maxAttempts <= 0 {\n\t\treturn errors.New(\"maxAttempts must be > 0\")\n\t}\n\tvar err error\n\tfor i := 0; i < maxAttempts; i++ {\n\t\terr = fn()\n\t\tif err == nil {\n\t\t\treturn nil\n\t\t}\n\t\ttime.Sleep(delay)\n\t}\n\treturn err\n}\n\nfunc RetryThree(fn func() error) error {\n\treturn Retry(3, 100*time.Millisecond, fn)\n}\n",
+  "canonical": {
+   "goal": "Refactor the naive fixed-sleep Retry helper into a context-aware exponential backoff Retry with overflow-safe capping, optional jitter and timer injection, and PermanentError unwrapping.",
+   "inputs": {
+    "ctx": "context.Context checked before each attempt and during backoff waits.",
+    "cfg": "RetryConfig{MaxAttempts int, BaseDelay time.Duration, MaxDelay time.Duration, Jitter func(max time.Duration) time.Duration, After func(d time.Duration) <-chan time.Time}.",
+    "fn": "func(context.Context, int) error receiving ctx and 1-based attempt number."
+   },
+   "outputs": "Types PermanentError (with Error() string and Unwrap() error), helper Permanent(err error) error, RetryConfig, and Retry(ctx, cfg, fn) error.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "Permanent(err) and *PermanentError",
+     "act": "Permanent(nil) returns nil; otherwise returns &PermanentError{Err: err}; (*PermanentError).Error() returns e.Err.Error() (or \"\" if nil), and Unwrap() returns e.Err"
+    },
+    {
+     "id": "R2",
+     "cond": "config validation",
+     "act": "if cfg.MaxAttempts <= 0, cfg.BaseDelay < 0, or cfg.MaxDelay < 0, return a non-nil error immediately without calling fn"
+    },
+    {
+     "id": "R3",
+     "cond": "attempt execution (attempt = 1 .. cfg.MaxAttempts)",
+     "act": "before each attempt, if ctx.Err() != nil return ctx.Err(); invoke err := fn(ctx, attempt); if err == nil return nil; if errors.As(err, &pe) matches *PermanentError, stop immediately without sleeping and return pe.Err"
+    },
+    {
+     "id": "R4",
+     "cond": "attempt == cfg.MaxAttempts failed",
+     "act": "return err immediately without waiting or calling After"
+    },
+    {
+     "id": "R5",
+     "cond": "computing backoff delay after failed attempt (1-based)",
+     "act": "if BaseDelay == 0 delay is 0; otherwise compute BaseDelay * 2^(attempt-1) without int64 overflow (saturating at math.MaxInt64); if MaxDelay > 0, clamp delay to MaxDelay"
+    },
+    {
+     "id": "R6",
+     "cond": "applying Jitter and waiting",
+     "act": "if cfg.Jitter != nil and delay > 0, set delay = cfg.Jitter(delay) clamped to [0, preJitterDelay]; if delay > 0, wait on cfg.After(delay) (when non-nil) or time.NewTimer(delay) (stopped cleanly on cancel to avoid timer leaks) racing against ctx.Done(), returning ctx.Err() if canceled"
+    }
+   ],
+   "invariants": [
+    "No sleep or After call occurs after the final attempt or after a PermanentError.",
+    "Exponential delay computation never overflows int64 into negative durations.",
+    "Default timer path uses time.NewTimer with proper Stop() on cancellation (no timer leak)."
+   ],
+   "edge_cases": [
+    "Wrapped PermanentError (e.g. fmt.Errorf(\"msg: %w\", Permanent(e))) still aborts and returns unwrapped e.",
+    "Jitter returning a negative duration clamps to 0 (skipping wait); returning > max clamps to max.",
+    "MaxAttempts = 70 with BaseDelay = time.Second and MaxDelay = 0 saturates at time.Duration(math.MaxInt64)."
+   ],
+   "complexity": "O(MaxAttempts) loop overhead.",
+   "forbidden": [
+    "Third-party packages (Go standard library only)",
+    "time.Sleep inside Retry (ignores context cancellation)",
+    "Unstopped time.After in the default wait path (leaks timers on cancellation)"
+   ],
+   "anti_patterns": [
+    "Third-party packages (Go standard library only)",
+    "time.Sleep inside Retry (ignores context cancellation)",
+    "Unstopped time.After in the default wait path (leaks timers on cancellation)"
+   ],
+   "examples": [
+    {
+     "in": "Retry(ctx, RetryConfig{MaxAttempts: 5, BaseDelay: 10*time.Millisecond, MaxDelay: 35*time.Millisecond}, alwaysFail)",
+     "out": "sleeps [10ms, 20ms, 35ms, 35ms] and returns last error"
+    },
+    {
+     "in": "Retry(ctx, cfg, func(ctx, n) { return fmt.Errorf(\"w: %w\", Permanent(errBad)) })",
+     "out": "1 attempt, 0 sleeps, returns errBad"
+    }
+   ]
+  },
+  "english_prose": "Below is version 1 of our `Retry` helper, which uses `time.Sleep`, ignores context cancellation, has a fixed delay, and cannot abort early on permanent errors. Please refactor it into version 2 in `package task` with `type PermanentError struct { Err error }` (implementing `Error() string` and `Unwrap() error`), `func Permanent(err error) error`, `type RetryConfig struct { MaxAttempts int; BaseDelay time.Duration; MaxDelay time.Duration; Jitter func(max time.Duration) time.Duration; After func(d time.Duration) <-chan time.Time }`, and `func Retry(ctx context.Context, cfg RetryConfig, fn func(context.Context, int) error) error`; wherever this differs from version 1, follow this specification.\n\n`Permanent(nil)` must return `nil`; otherwise it returns `&PermanentError{Err: err}`. `(*PermanentError).Error()` returns `e.Err.Error()` (or `\"\"` if nil), and `Unwrap()` returns `e.Err`. Validate `cfg` up front: if `cfg.MaxAttempts <= 0`, `cfg.BaseDelay < 0`, or `cfg.MaxDelay < 0`, return a non-nil error without calling `fn`.\n\nRun attempts numbered `1 .. cfg.MaxAttempts`. Before each attempt, if `ctx.Err() != nil`, return `ctx.Err()`. Invoke `err := fn(ctx, attempt)`. If `err == nil`, return `nil`. If `errors.As(err, &pe)` matches `*PermanentError` (including wrapped errors such as `fmt.Errorf(\"w: %w\", Permanent(errBad))`), stop immediately without sleeping and return the unwrapped `pe.Err`. If `attempt == cfg.MaxAttempts`, return `err` immediately without waiting or calling `After`.\n\nOtherwise compute the backoff delay after failed 1-based `attempt`: if `BaseDelay == 0`, delay is 0; else compute `BaseDelay * 2^(attempt-1)` without int64 overflow, saturating at `time.Duration(math.MaxInt64)` (for instance 70 attempts with `BaseDelay = time.Second` and `MaxDelay = 0` saturates cleanly). If `MaxDelay > 0`, clamp delay to `MaxDelay`. If `cfg.Jitter != nil` and `delay > 0`, call `cfg.Jitter(delay)` and clamp the result to `[0, preJitterDelay]` (negative clamps to 0 and skips waiting; values above max clamp to max).\n\nIf `delay > 0`, wait racing against `ctx.Done()`: use `cfg.After(delay)` when non-nil, or `time.NewTimer(delay)` (stopped cleanly on cancellation to avoid timer leaks; never use `time.Sleep` or unstopped `time.After`). If `ctx.Done()` fires during the wait, return `ctx.Err()`. Runs in O(MaxAttempts) overhead using the Go standard library only.\n\nFor example, `Retry(ctx, RetryConfig{MaxAttempts: 5, BaseDelay: 10*time.Millisecond, MaxDelay: 35*time.Millisecond}, alwaysFail)` yields `sleeps [10ms, 20ms, 35ms, 35ms] and returns last error`, and `Retry(ctx, cfg, func(ctx, n) { return fmt.Errorf(\"w: %w\", Permanent(errBad)) })` yields `1 attempt, 0 sleeps, returns errBad`.\n\nHere is the current code:\n\n```go\npackage task\n\nimport (\n\t\"errors\"\n\t\"time\"\n)\n\n// Version 1 retry helper: fixed sleep, no context awareness, no jitter,\n// and no way to abort early on permanent errors.\nfunc Retry(maxAttempts int, delay time.Duration, fn func() error) error {\n\tif maxAttempts <= 0 {\n\t\treturn errors.New(\"maxAttempts must be > 0\")\n\t}\n\tvar err error\n\tfor i := 0; i < maxAttempts; i++ {\n\t\terr = fn()\n\t\tif err == nil {\n\t\t\treturn nil\n\t\t}\n\t\ttime.Sleep(delay)\n\t}\n\treturn err\n}\n\nfunc RetryThree(fn func() error) error {\n\treturn Retry(3, 100*time.Millisecond, fn)\n}\n```\n\nReply with the complete Go code only (`package task`, no tests).",
+  "reference_solution": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"math\"\n\t\"time\"\n)\n\ntype PermanentError struct {\n\tErr error\n}\n\nfunc (e *PermanentError) Error() string {\n\tif e == nil || e.Err == nil {\n\t\treturn \"\"\n\t}\n\treturn e.Err.Error()\n}\n\nfunc (e *PermanentError) Unwrap() error {\n\tif e == nil {\n\t\treturn nil\n\t}\n\treturn e.Err\n}\n\nfunc Permanent(err error) error {\n\tif err == nil {\n\t\treturn nil\n\t}\n\treturn &PermanentError{Err: err}\n}\n\ntype RetryConfig struct {\n\tMaxAttempts int\n\tBaseDelay   time.Duration\n\tMaxDelay    time.Duration\n\tJitter      func(max time.Duration) time.Duration\n\tAfter       func(d time.Duration) <-chan time.Time\n}\n\nfunc backoffDelay(base, maxDelay time.Duration, attempt int) time.Duration {\n\tif base <= 0 {\n\t\treturn 0\n\t}\n\td := base\n\tfor i := 1; i < attempt; i++ {\n\t\tif d > time.Duration(math.MaxInt64/2) {\n\t\t\td = time.Duration(math.MaxInt64)\n\t\t\tbreak\n\t\t}\n\t\td *= 2\n\t\tif maxDelay > 0 && d >= maxDelay {\n\t\t\treturn maxDelay\n\t\t}\n\t}\n\tif maxDelay > 0 && d > maxDelay {\n\t\treturn maxDelay\n\t}\n\treturn d\n}\n\nfunc Retry(ctx context.Context, cfg RetryConfig, fn func(context.Context, int) error) error {\n\tif cfg.MaxAttempts <= 0 {\n\t\treturn errors.New(\"max attempts must be > 0\")\n\t}\n\tif cfg.BaseDelay < 0 || cfg.MaxDelay < 0 {\n\t\treturn errors.New(\"delays must be >= 0\")\n\t}\n\n\tvar lastErr error\n\tfor attempt := 1; attempt <= cfg.MaxAttempts; attempt++ {\n\t\tif err := ctx.Err(); err != nil {\n\t\t\treturn err\n\t\t}\n\t\terr := fn(ctx, attempt)\n\t\tif err == nil {\n\t\t\treturn nil\n\t\t}\n\t\tvar pe *PermanentError\n\t\tif errors.As(err, &pe) {\n\t\t\treturn pe.Err\n\t\t}\n\t\tlastErr = err\n\t\tif attempt == cfg.MaxAttempts {\n\t\t\tbreak\n\t\t}\n\n\t\tdelay := backoffDelay(cfg.BaseDelay, cfg.MaxDelay, attempt)\n\t\tif cfg.Jitter != nil && delay > 0 {\n\t\t\tjittered := cfg.Jitter(delay)\n\t\t\tif jittered < 0 {\n\t\t\t\tjittered = 0\n\t\t\t} else if jittered > delay {\n\t\t\t\tjittered = delay\n\t\t\t}\n\t\t\tdelay = jittered\n\t\t}\n\t\tif delay <= 0 {\n\t\t\tcontinue\n\t\t}\n\n\t\tif cfg.After != nil {\n\t\t\tselect {\n\t\t\tcase <-cfg.After(delay):\n\t\t\tcase <-ctx.Done():\n\t\t\t\treturn ctx.Err()\n\t\t\t}\n\t\t} else {\n\t\t\ttimer := time.NewTimer(delay)\n\t\t\tselect {\n\t\t\tcase <-timer.C:\n\t\t\tcase <-ctx.Done():\n\t\t\t\tif !timer.Stop() {\n\t\t\t\t\tselect {\n\t\t\t\t\tcase <-timer.C:\n\t\t\t\t\tdefault:\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn ctx.Err()\n\t\t\t}\n\t\t}\n\t}\n\treturn lastErr\n}\n",
+  "test_code": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"fmt\"\n\t\"math\"\n\t\"reflect\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc instantAfter(recorded *[]time.Duration) func(time.Duration) <-chan time.Time {\n\treturn func(d time.Duration) <-chan time.Time {\n\t\t*recorded = append(*recorded, d)\n\t\tch := make(chan time.Time, 1)\n\t\tch <- time.Time{}\n\t\treturn ch\n\t}\n}\n\nfunc TestRetryConfigValidation(t *testing.T) {\n\tcalled := 0\n\tfn := func(ctx context.Context, attempt int) error { called++; return nil }\n\tif err := Retry(context.Background(), RetryConfig{MaxAttempts: 0}, fn); err == nil {\n\t\tt.Fatalf(\"expected error for MaxAttempts=0\")\n\t}\n\tif err := Retry(context.Background(), RetryConfig{MaxAttempts: 2, BaseDelay: -time.Millisecond}, fn); err == nil {\n\t\tt.Fatalf(\"expected error for negative BaseDelay\")\n\t}\n\tif err := Retry(context.Background(), RetryConfig{MaxAttempts: 2, MaxDelay: -time.Millisecond}, fn); err == nil {\n\t\tt.Fatalf(\"expected error for negative MaxDelay\")\n\t}\n\tif called != 0 {\n\t\tt.Fatalf(\"fn should not have been called on invalid config\")\n\t}\n}\n\nfunc TestRetryExponentialBackoffAndNoSleepAfterLast(t *testing.T) {\n\tvar delays []time.Duration\n\tvar attempts []int\n\terrTmp := errors.New(\"temporary\")\n\tcfg := RetryConfig{\n\t\tMaxAttempts: 5,\n\t\tBaseDelay:   10 * time.Millisecond,\n\t\tMaxDelay:    35 * time.Millisecond,\n\t\tAfter:       instantAfter(&delays),\n\t}\n\terr := Retry(context.Background(), cfg, func(ctx context.Context, attempt int) error {\n\t\tattempts = append(attempts, attempt)\n\t\treturn errTmp\n\t})\n\tif !errors.Is(err, errTmp) {\n\t\tt.Fatalf(\"expected errTmp, got %v\", err)\n\t}\n\tif !reflect.DeepEqual(attempts, []int{1, 2, 3, 4, 5}) {\n\t\tt.Fatalf(\"attempts = %v\", attempts)\n\t}\n\twantDelays := []time.Duration{\n\t\t10 * time.Millisecond,\n\t\t20 * time.Millisecond,\n\t\t35 * time.Millisecond,\n\t\t35 * time.Millisecond,\n\t}\n\tif !reflect.DeepEqual(delays, wantDelays) {\n\t\tt.Fatalf(\"delays = %v, want %v\", delays, wantDelays)\n\t}\n}\n\nfunc TestRetryPermanentErrorUnwrapsAndStops(t *testing.T) {\n\tif Permanent(nil) != nil {\n\t\tt.Fatalf(\"Permanent(nil) must return nil\")\n\t}\n\terrBad := errors.New(\"invalid payload\")\n\tcalls := 0\n\tvar delays []time.Duration\n\terr := Retry(context.Background(), RetryConfig{\n\t\tMaxAttempts: 5,\n\t\tBaseDelay:   10 * time.Millisecond,\n\t\tAfter:       instantAfter(&delays),\n\t}, func(ctx context.Context, attempt int) error {\n\t\tcalls++\n\t\treturn fmt.Errorf(\"request failed: %w\", Permanent(errBad))\n\t})\n\tif calls != 1 || len(delays) != 0 {\n\t\tt.Fatalf(\"expected immediate abort without sleep, calls=%d delays=%v\", calls, delays)\n\t}\n\tif err != errBad {\n\t\tt.Fatalf(\"expected unwrapped errBad, got %v\", err)\n\t}\n}\n\nfunc TestRetryJitterClamping(t *testing.T) {\n\tvar delays []time.Duration\n\tstep := 0\n\tcfg := RetryConfig{\n\t\tMaxAttempts: 4,\n\t\tBaseDelay:   10 * time.Millisecond,\n\t\tJitter: func(max time.Duration) time.Duration {\n\t\t\tstep++\n\t\t\tswitch step {\n\t\t\tcase 1:\n\t\t\t\treturn -5 * time.Millisecond // clamped to 0 (no sleep)\n\t\t\tcase 2:\n\t\t\t\treturn max + 999*time.Millisecond // clamped to max (20ms)\n\t\t\tdefault:\n\t\t\t\treturn max / 2 // 20ms\n\t\t\t}\n\t\t},\n\t\tAfter: instantAfter(&delays),\n\t}\n\t_ = Retry(context.Background(), cfg, func(ctx context.Context, attempt int) error {\n\t\treturn errors.New(\"retry\")\n\t})\n\twant := []time.Duration{20 * time.Millisecond, 20 * time.Millisecond}\n\tif !reflect.DeepEqual(delays, want) {\n\t\tt.Fatalf(\"jittered delays = %v, want %v\", delays, want)\n\t}\n}\n\nfunc TestRetryOverflowSafeBackoff(t *testing.T) {\n\tvar delays []time.Duration\n\tcfg := RetryConfig{\n\t\tMaxAttempts: 70,\n\t\tBaseDelay:   time.Second,\n\t\tMaxDelay:    0,\n\t\tAfter:       instantAfter(&delays),\n\t}\n\t_ = Retry(context.Background(), cfg, func(ctx context.Context, attempt int) error {\n\t\treturn errors.New(\"again\")\n\t})\n\tif len(delays) != 69 {\n\t\tt.Fatalf(\"expected 69 delays, got %d\", len(delays))\n\t}\n\tif delays[len(delays)-1] != time.Duration(math.MaxInt64) {\n\t\tt.Fatalf(\"expected saturation at MaxInt64, got %v\", delays[len(delays)-1])\n\t}\n}\n\nfunc TestRetryContextCancelDuringBackoff(t *testing.T) {\n\tctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)\n\tdefer cancel()\n\tcalls := 0\n\terr := Retry(ctx, RetryConfig{\n\t\tMaxAttempts: 5,\n\t\tBaseDelay:   5 * time.Second,\n\t}, func(ctx context.Context, attempt int) error {\n\t\tcalls++\n\t\treturn errors.New(\"transient\")\n\t})\n\tif calls != 1 || !errors.Is(err, context.DeadlineExceeded) {\n\t\tt.Fatalf(\"expected 1 call and DeadlineExceeded, got calls=%d err=%v\", calls, err)\n\t}\n}\n\nfunc TestRetrySucceedsOnThirdAttempt(t *testing.T) {\n\tvar delays []time.Duration\n\terr := Retry(context.Background(), RetryConfig{\n\t\tMaxAttempts: 5,\n\t\tBaseDelay:   5 * time.Millisecond,\n\t\tAfter:       instantAfter(&delays),\n\t}, func(ctx context.Context, attempt int) error {\n\t\tif attempt < 3 {\n\t\t\treturn errors.New(\"not yet\")\n\t\t}\n\t\treturn nil\n\t})\n\tif err != nil || len(delays) != 2 {\n\t\tt.Fatalf(\"expected nil after 2 delays, got err=%v delays=%v\", err, delays)\n\t}\n}\n"
+ },
+ {
+  "id": "go_agent_01",
+  "lang": "go",
+  "category": "agent",
+  "title": "Thread-safe three-state circuit breaker with sliding failure window and probe gating",
+  "fn_name": "NewCircuitBreaker",
+  "signature": "func NewCircuitBreaker(cfg BreakerConfig) (*CircuitBreaker, error)",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Implement a thread-safe three-state CircuitBreaker (Closed, Open, HalfOpen) with a sliding failure window, concurrent HalfOpen probe limiting, panic safety, and generation-guarded state transitions.",
+   "inputs": {
+    "cfg": "BreakerConfig{FailureThreshold int, Window time.Duration, OpenTimeout time.Duration, SuccessThreshold int, MaxHalfOpen int, Now func() time.Time}.",
+    "ctx": "context.Context forwarded to fn.",
+    "fn": "func(context.Context) error guarded operation."
+   },
+   "outputs": "State enum (StateClosed, StateOpen, StateHalfOpen), sentinel errors ErrCircuitOpen and ErrTooManyProbes, BreakerConfig, CircuitBreaker with NewCircuitBreaker(cfg), State() State, Execute(ctx, fn) error, and Reset().",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "NewCircuitBreaker(cfg)",
+     "act": "validate FailureThreshold >= 1, Window > 0, OpenTimeout > 0, SuccessThreshold >= 1, and MaxHalfOpen >= 1 (return error if any invalid); default Now to time.Now when nil; start in StateClosed"
+    },
+    {
+     "id": "R2",
+     "cond": "Open to HalfOpen transition",
+     "act": "whenever State() or Execute() runs while state == StateOpen and now.Sub(openedAt) >= OpenTimeout, transition to StateHalfOpen, increment generation, and reset halfOpenSuccesses and inFlightProbes to 0"
+    },
+    {
+     "id": "R3",
+     "cond": "Execute(ctx, fn) admission",
+     "act": "if state == StateOpen (after checking timeout), return ErrCircuitOpen without calling fn; if state == StateHalfOpen and inFlightProbes >= MaxHalfOpen, return ErrTooManyProbes without calling fn; otherwise admit the call (incrementing inFlightProbes if HalfOpen), capture call generation, release the mutex, and call fn(ctx) without holding the lock"
+    },
+    {
+     "id": "R4",
+     "cond": "fn(ctx) panics",
+     "act": "treat the panic as a failed call (decrementing inFlightProbes if HalfOpen and updating breaker state for call generation), then allow the panic to propagate"
+    },
+    {
+     "id": "R5",
+     "cond": "recording outcome at endTime := now()",
+     "act": "ignore the outcome if breaker.generation != callGen (stale call from an earlier epoch); in StateClosed, on error prune timestamps with endTime.Sub(ts) >= Window, append endTime, and if len(failures) >= FailureThreshold transition to StateOpen with openedAt = endTime and increment generation; in StateHalfOpen, decrement inFlightProbes, and on error transition back to StateOpen (openedAt = endTime, increment generation), or on nil increment halfOpenSuccesses and if >= SuccessThreshold transition to StateClosed (clearing failures, incrementing generation)"
+    },
+    {
+     "id": "R6",
+     "cond": "Reset()",
+     "act": "force state to StateClosed, increment generation, clear failure timestamps, and reset halfOpenSuccesses and inFlightProbes to 0"
+    }
+   ],
+   "invariants": [
+    "The breaker mutex is never held while fn(ctx) executes.",
+    "Stale in-flight calls from prior generations cannot corrupt the current epoch.",
+    "Panics inside fn never leak inFlightProbes slots.",
+    "Zero data races under go test -race."
+   ],
+   "edge_cases": [
+    "Failures at t=0 and t=Window are NOT in the same sliding window (endTime.Sub(ts) >= Window expires old timestamps).",
+    "A single failure in HalfOpen immediately reopens the breaker even after partial successes.",
+    "Concurrent calls in HalfOpen up to MaxHalfOpen run in parallel while excess calls receive ErrTooManyProbes.",
+    "Reset() while a call is in-flight prevents that call's later failure from tripping the breaker."
+   ],
+   "complexity": "O(FailureThreshold) per Closed failure; O(1) for all other transitions.",
+   "forbidden": [
+    "Third-party packages (Go standard library only)",
+    "Holding the mutex across fn(ctx)",
+    "Ignoring panics inside fn or letting stale generations mutate state"
+   ],
+   "anti_patterns": [
+    "Third-party packages (Go standard library only)",
+    "Holding the mutex across fn(ctx)",
+    "Ignoring panics inside fn or letting stale generations mutate state"
+   ],
+   "examples": [
+    {
+     "in": "2 failures with FailureThreshold=2 -> Execute(ctx, okFn) -> advance OpenTimeout -> 2 successes with SuccessThreshold=2",
+     "out": "StateOpen (returns ErrCircuitOpen), then StateHalfOpen, then StateClosed"
+    },
+    {
+     "in": "HalfOpen with MaxHalfOpen=2, 2 probes in flight, 3rd Execute call",
+     "out": "3rd call immediately returns ErrTooManyProbes"
+    }
+   ]
+  },
+  "english_prose": "Please write `package task` implementing a thread-safe three-state `CircuitBreaker` with `type State int` constants `StateClosed`, `StateOpen`, and `StateHalfOpen`, sentinel errors `ErrCircuitOpen` and `ErrTooManyProbes`, `type BreakerConfig struct { FailureThreshold int; Window time.Duration; OpenTimeout time.Duration; SuccessThreshold int; MaxHalfOpen int; Now func() time.Time }`, constructor `func NewCircuitBreaker(cfg BreakerConfig) (*CircuitBreaker, error)`, and methods `State() State`, `Execute(ctx context.Context, fn func(context.Context) error) error`, and `Reset()`.\n\nIn `NewCircuitBreaker(cfg)`, validate that `FailureThreshold >= 1`, `Window > 0`, `OpenTimeout > 0`, `SuccessThreshold >= 1`, and `MaxHalfOpen >= 1`, returning an error if any is invalid. Default `Now` to `time.Now` when nil and start in `StateClosed`. Whenever `State()` or `Execute()` runs while `state == StateOpen` and `now.Sub(openedAt) >= OpenTimeout`, transition to `StateHalfOpen`, increment `generation`, and reset `halfOpenSuccesses` and `inFlightProbes` to 0.\n\nIn `Execute(ctx, fn)`, after checking the open timeout, return `ErrCircuitOpen` without calling `fn` if still `StateOpen`, or return `ErrTooManyProbes` without calling `fn` if `StateHalfOpen` and `inFlightProbes >= MaxHalfOpen`. Otherwise admit the call (incrementing `inFlightProbes` if `StateHalfOpen`), capture the current `generation`, release the mutex, and invoke `fn(ctx)` without holding the lock so concurrent calls run in parallel. If `fn(ctx)` panics, treat the panic as a failed call (decrementing `inFlightProbes` if `StateHalfOpen` and updating state for its generation) and let the panic propagate so probe slots never leak.\n\nRecord the outcome at `endTime := now()`. If `breaker.generation != callGen`, ignore the stale outcome so in-flight calls from earlier epochs (such as before `Reset()` or a state change) cannot corrupt the current state. In `StateClosed`, on a non-nil error, prune recorded failure timestamps with `endTime.Sub(ts) >= Window` (so failures at `t=0` and `t=Window` are not in the same sliding window), append `endTime`, and if `len(failures) >= FailureThreshold`, transition to `StateOpen` with `openedAt = endTime` and increment `generation`. In `StateHalfOpen`, decrement `inFlightProbes`; on error, immediately transition back to `StateOpen` with `openedAt = endTime` and increment `generation`; on `nil`, increment `halfOpenSuccesses` and if `>= SuccessThreshold`, transition to `StateClosed`, clearing failures and incrementing `generation`. `Reset()` forces `StateClosed`, increments `generation`, clears failures, and resets `halfOpenSuccesses` and `inFlightProbes` to 0.\n\nTarget O(FailureThreshold) per Closed failure and O(1) for all other operations, zero data races under `go test -race`, using the Go standard library only.\n\nFor example, `2 failures with FailureThreshold=2 -> Execute(ctx, okFn) -> advance OpenTimeout -> 2 successes with SuccessThreshold=2` moves to `StateOpen (returns ErrCircuitOpen), then StateHalfOpen, then StateClosed`, and `HalfOpen with MaxHalfOpen=2, 2 probes in flight, 3rd Execute call` causes the `3rd call immediately returns ErrTooManyProbes`.\n\nReply with the complete Go code only (`package task`, no tests).",
+  "reference_solution": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"sync\"\n\t\"time\"\n)\n\ntype State int\n\nconst (\n\tStateClosed State = iota\n\tStateOpen\n\tStateHalfOpen\n)\n\nvar (\n\tErrCircuitOpen   = errors.New(\"circuit breaker is open\")\n\tErrTooManyProbes = errors.New(\"half-open probe limit reached\")\n)\n\ntype BreakerConfig struct {\n\tFailureThreshold int\n\tWindow           time.Duration\n\tOpenTimeout      time.Duration\n\tSuccessThreshold int\n\tMaxHalfOpen      int\n\tNow              func() time.Time\n}\n\ntype CircuitBreaker struct {\n\tmu                sync.Mutex\n\tcfg               BreakerConfig\n\tnow               func() time.Time\n\tstate             State\n\tgeneration        uint64\n\topenedAt          time.Time\n\tfailures          []time.Time\n\thalfOpenSuccesses int\n\tinFlightProbes    int\n}\n\nfunc NewCircuitBreaker(cfg BreakerConfig) (*CircuitBreaker, error) {\n\tif cfg.FailureThreshold < 1 {\n\t\treturn nil, errors.New(\"failure threshold must be >= 1\")\n\t}\n\tif cfg.Window <= 0 {\n\t\treturn nil, errors.New(\"window must be > 0\")\n\t}\n\tif cfg.OpenTimeout <= 0 {\n\t\treturn nil, errors.New(\"open timeout must be > 0\")\n\t}\n\tif cfg.SuccessThreshold < 1 {\n\t\treturn nil, errors.New(\"success threshold must be >= 1\")\n\t}\n\tif cfg.MaxHalfOpen < 1 {\n\t\treturn nil, errors.New(\"max half-open probes must be >= 1\")\n\t}\n\tnowFn := cfg.Now\n\tif nowFn == nil {\n\t\tnowFn = time.Now\n\t}\n\treturn &CircuitBreaker{\n\t\tcfg:   cfg,\n\t\tnow:   nowFn,\n\t\tstate: StateClosed,\n\t}, nil\n}\n\nfunc (b *CircuitBreaker) advanceLocked(now time.Time) {\n\tif b.state == StateOpen && now.Sub(b.openedAt) >= b.cfg.OpenTimeout {\n\t\tb.state = StateHalfOpen\n\t\tb.generation++\n\t\tb.halfOpenSuccesses = 0\n\t\tb.inFlightProbes = 0\n\t}\n}\n\nfunc (b *CircuitBreaker) State() State {\n\tb.mu.Lock()\n\tdefer b.mu.Unlock()\n\tb.advanceLocked(b.now())\n\treturn b.state\n}\n\nfunc (b *CircuitBreaker) Reset() {\n\tb.mu.Lock()\n\tdefer b.mu.Unlock()\n\tb.state = StateClosed\n\tb.generation++\n\tb.failures = nil\n\tb.halfOpenSuccesses = 0\n\tb.inFlightProbes = 0\n}\n\nfunc (b *CircuitBreaker) recordOutcome(callGen uint64, admittedState State, failed bool) {\n\tendTime := b.now()\n\tb.mu.Lock()\n\tdefer b.mu.Unlock()\n\n\tif b.generation != callGen {\n\t\treturn\n\t}\n\n\tif admittedState == StateHalfOpen {\n\t\tif b.inFlightProbes > 0 {\n\t\t\tb.inFlightProbes--\n\t\t}\n\t\tif failed {\n\t\t\tb.state = StateOpen\n\t\t\tb.openedAt = endTime\n\t\t\tb.generation++\n\t\t\tb.halfOpenSuccesses = 0\n\t\t\tb.inFlightProbes = 0\n\t\t\treturn\n\t\t}\n\t\tb.halfOpenSuccesses++\n\t\tif b.halfOpenSuccesses >= b.cfg.SuccessThreshold {\n\t\t\tb.state = StateClosed\n\t\t\tb.generation++\n\t\t\tb.failures = nil\n\t\t\tb.halfOpenSuccesses = 0\n\t\t\tb.inFlightProbes = 0\n\t\t}\n\t\treturn\n\t}\n\n\tif !failed {\n\t\treturn\n\t}\n\tkept := b.failures[:0]\n\tfor _, ts := range b.failures {\n\t\tif endTime.Sub(ts) < b.cfg.Window {\n\t\t\tkept = append(kept, ts)\n\t\t}\n\t}\n\tkept = append(kept, endTime)\n\tb.failures = kept\n\n\tif len(b.failures) >= b.cfg.FailureThreshold {\n\t\tb.state = StateOpen\n\t\tb.openedAt = endTime\n\t\tb.generation++\n\t\tb.failures = nil\n\t\tb.halfOpenSuccesses = 0\n\t\tb.inFlightProbes = 0\n\t}\n}\n\nfunc (b *CircuitBreaker) Execute(ctx context.Context, fn func(context.Context) error) error {\n\tnow := b.now()\n\tb.mu.Lock()\n\tb.advanceLocked(now)\n\tst := b.state\n\tif st == StateOpen {\n\t\tb.mu.Unlock()\n\t\treturn ErrCircuitOpen\n\t}\n\tif st == StateHalfOpen {\n\t\tif b.inFlightProbes >= b.cfg.MaxHalfOpen {\n\t\t\tb.mu.Unlock()\n\t\t\treturn ErrTooManyProbes\n\t\t}\n\t\tb.inFlightProbes++\n\t}\n\tcallGen := b.generation\n\tb.mu.Unlock()\n\n\tpanicked := true\n\tvar err error\n\tdefer func() {\n\t\tif panicked {\n\t\t\tb.recordOutcome(callGen, st, true)\n\t\t}\n\t}()\n\n\terr = fn(ctx)\n\tpanicked = false\n\tb.recordOutcome(callGen, st, err != nil)\n\treturn err\n}\n",
+  "test_code": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"sync\"\n\t\"sync/atomic\"\n\t\"testing\"\n\t\"time\"\n)\n\ntype fakeClock struct {\n\tmu  sync.Mutex\n\tnow time.Time\n}\n\nfunc (c *fakeClock) Now() time.Time {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\treturn c.now\n}\n\nfunc (c *fakeClock) Advance(d time.Duration) {\n\tc.mu.Lock()\n\tc.now = c.now.Add(d)\n\tc.mu.Unlock()\n}\n\nfunc TestCircuitBreakerConfigValidation(t *testing.T) {\n\tgood := BreakerConfig{\n\t\tFailureThreshold: 3,\n\t\tWindow:           10 * time.Second,\n\t\tOpenTimeout:      5 * time.Second,\n\t\tSuccessThreshold: 2,\n\t\tMaxHalfOpen:      1,\n\t}\n\tbadCases := []BreakerConfig{\n\t\t{FailureThreshold: 0, Window: good.Window, OpenTimeout: good.OpenTimeout, SuccessThreshold: good.SuccessThreshold, MaxHalfOpen: good.MaxHalfOpen},\n\t\t{FailureThreshold: good.FailureThreshold, Window: 0, OpenTimeout: good.OpenTimeout, SuccessThreshold: good.SuccessThreshold, MaxHalfOpen: good.MaxHalfOpen},\n\t\t{FailureThreshold: good.FailureThreshold, Window: good.Window, OpenTimeout: 0, SuccessThreshold: good.SuccessThreshold, MaxHalfOpen: good.MaxHalfOpen},\n\t\t{FailureThreshold: good.FailureThreshold, Window: good.Window, OpenTimeout: good.OpenTimeout, SuccessThreshold: 0, MaxHalfOpen: good.MaxHalfOpen},\n\t\t{FailureThreshold: good.FailureThreshold, Window: good.Window, OpenTimeout: good.OpenTimeout, SuccessThreshold: good.SuccessThreshold, MaxHalfOpen: 0},\n\t}\n\tfor i, cfg := range badCases {\n\t\tif _, err := NewCircuitBreaker(cfg); err == nil {\n\t\t\tt.Fatalf(\"case %d: expected config validation error\", i)\n\t\t}\n\t}\n}\n\nfunc TestCircuitBreakerSlidingWindowExpiry(t *testing.T) {\n\tclk := &fakeClock{now: time.Unix(1000, 0)}\n\tcb, err := NewCircuitBreaker(BreakerConfig{\n\t\tFailureThreshold: 3,\n\t\tWindow:           10 * time.Second,\n\t\tOpenTimeout:      5 * time.Second,\n\t\tSuccessThreshold: 1,\n\t\tMaxHalfOpen:      1,\n\t\tNow:              clk.Now,\n\t})\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected err: %v\", err)\n\t}\n\tfailFn := func(ctx context.Context) error { return errors.New(\"fail\") }\n\n\t_ = cb.Execute(context.Background(), failFn) // t=0\n\tclk.Advance(6 * time.Second)\n\t_ = cb.Execute(context.Background(), failFn) // t=6\n\tclk.Advance(4 * time.Second)                 // t=10: t=0 expired (10s >= 10s)\n\t_ = cb.Execute(context.Background(), failFn) // window now has {6, 10} -> 2 < 3\n\tif cb.State() != StateClosed {\n\t\tt.Fatalf(\"should remain Closed after first failure expired\")\n\t}\n\tclk.Advance(1 * time.Second)                 // t=11: window has {6, 10, 11} -> 3\n\t_ = cb.Execute(context.Background(), failFn)\n\tif cb.State() != StateOpen {\n\t\tt.Fatalf(\"expected StateOpen after 3 failures within window\")\n\t}\n}\n\nfunc TestCircuitBreakerOpenHalfOpenRecoveryAndReopen(t *testing.T) {\n\tclk := &fakeClock{now: time.Unix(2000, 0)}\n\tcb, _ := NewCircuitBreaker(BreakerConfig{\n\t\tFailureThreshold: 2,\n\t\tWindow:           10 * time.Second,\n\t\tOpenTimeout:      5 * time.Second,\n\t\tSuccessThreshold: 2,\n\t\tMaxHalfOpen:      1,\n\t\tNow:              clk.Now,\n\t})\n\terrFail := errors.New(\"boom\")\n\tfailFn := func(ctx context.Context) error { return errFail }\n\tokFn := func(ctx context.Context) error { return nil }\n\n\t_ = cb.Execute(context.Background(), failFn)\n\t_ = cb.Execute(context.Background(), failFn)\n\tif cb.State() != StateOpen {\n\t\tt.Fatalf(\"expected Open\")\n\t}\n\tcalled := false\n\terr := cb.Execute(context.Background(), func(ctx context.Context) error { called = true; return nil })\n\tif !errors.Is(err, ErrCircuitOpen) || called {\n\t\tt.Fatalf(\"expected ErrCircuitOpen without calling fn, got err=%v called=%v\", err, called)\n\t}\n\n\tclk.Advance(5 * time.Second)\n\tif cb.State() != StateHalfOpen {\n\t\tt.Fatalf(\"expected HalfOpen after OpenTimeout\")\n\t}\n\t// One success, then a failure reopens immediately\n\tif err := cb.Execute(context.Background(), okFn); err != nil {\n\t\tt.Fatalf(\"expected probe 1 ok, got %v\", err)\n\t}\n\tif cb.State() != StateHalfOpen {\n\t\tt.Fatalf(\"expected still HalfOpen after 1/2 successes\")\n\t}\n\tif err := cb.Execute(context.Background(), failFn); !errors.Is(err, errFail) {\n\t\tt.Fatalf(\"expected errFail, got %v\", err)\n\t}\n\tif cb.State() != StateOpen {\n\t\tt.Fatalf(\"expected reopen on HalfOpen failure\")\n\t}\n\n\t// Advance again and succeed twice to close\n\tclk.Advance(5 * time.Second)\n\t_ = cb.Execute(context.Background(), okFn)\n\t_ = cb.Execute(context.Background(), okFn)\n\tif cb.State() != StateClosed {\n\t\tt.Fatalf(\"expected StateClosed after 2 HalfOpen successes\")\n\t}\n}\n\nfunc TestCircuitBreakerHalfOpenProbeLimitAndNonBlockingFn(t *testing.T) {\n\tclk := &fakeClock{now: time.Unix(3000, 0)}\n\tcb, _ := NewCircuitBreaker(BreakerConfig{\n\t\tFailureThreshold: 1,\n\t\tWindow:           10 * time.Second,\n\t\tOpenTimeout:      2 * time.Second,\n\t\tSuccessThreshold: 2,\n\t\tMaxHalfOpen:      2,\n\t\tNow:              clk.Now,\n\t})\n\t_ = cb.Execute(context.Background(), func(ctx context.Context) error { return errors.New(\"trip\") })\n\tclk.Advance(2 * time.Second)\n\n\tentered := make(chan struct{}, 2)\n\trelease := make(chan struct{})\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < 2; i++ {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\t_ = cb.Execute(context.Background(), func(ctx context.Context) error {\n\t\t\t\tentered <- struct{}{}\n\t\t\t\t<-release\n\t\t\t\treturn nil\n\t\t\t})\n\t\t}()\n\t}\n\t// Both probes must run concurrently (proves lock is not held during fn)\n\t<-entered\n\t<-entered\n\n\terr := cb.Execute(context.Background(), func(ctx context.Context) error { return nil })\n\tif !errors.Is(err, ErrTooManyProbes) {\n\t\tt.Fatalf(\"expected ErrTooManyProbes while 2 probes in flight, got %v\", err)\n\t}\n\tclose(release)\n\twg.Wait()\n\tif cb.State() != StateClosed {\n\t\tt.Fatalf(\"expected StateClosed after 2 probes succeeded\")\n\t}\n}\n\nfunc TestCircuitBreakerPanicCountsAsFailureAndReleasesProbeSlot(t *testing.T) {\n\tclk := &fakeClock{now: time.Unix(4000, 0)}\n\tcb, _ := NewCircuitBreaker(BreakerConfig{\n\t\tFailureThreshold: 1,\n\t\tWindow:           10 * time.Second,\n\t\tOpenTimeout:      1 * time.Second,\n\t\tSuccessThreshold: 1,\n\t\tMaxHalfOpen:      1,\n\t\tNow:              clk.Now,\n\t})\n\trecovered := false\n\tfunc() {\n\t\tdefer func() {\n\t\t\tif r := recover(); r != nil {\n\t\t\t\trecovered = true\n\t\t\t}\n\t\t}()\n\t\t_ = cb.Execute(context.Background(), func(ctx context.Context) error { panic(\"kaboom\") })\n\t}()\n\tif !recovered || cb.State() != StateOpen {\n\t\tt.Fatalf(\"panic should propagate and trip circuit: recovered=%v state=%v\", recovered, cb.State())\n\t}\n\tclk.Advance(1 * time.Second)\n\t// HalfOpen panic must reopen and not leak inFlightProbes\n\tfunc() {\n\t\tdefer func() { _ = recover() }()\n\t\t_ = cb.Execute(context.Background(), func(ctx context.Context) error { panic(\"again\") })\n\t}()\n\tif cb.State() != StateOpen {\n\t\tt.Fatalf(\"half-open panic should reopen circuit\")\n\t}\n\tclk.Advance(1 * time.Second)\n\tif err := cb.Execute(context.Background(), func(ctx context.Context) error { return nil }); err != nil {\n\t\tt.Fatalf(\"probe slot leaked after panic: %v\", err)\n\t}\n}\n\nfunc TestCircuitBreakerResetAndStaleGenerationIgnored(t *testing.T) {\n\tclk := &fakeClock{now: time.Unix(5000, 0)}\n\tcb, _ := NewCircuitBreaker(BreakerConfig{\n\t\tFailureThreshold: 1,\n\t\tWindow:           10 * time.Second,\n\t\tOpenTimeout:      5 * time.Second,\n\t\tSuccessThreshold: 1,\n\t\tMaxHalfOpen:      1,\n\t\tNow:              clk.Now,\n\t})\n\tstarted := make(chan struct{})\n\tfinish := make(chan struct{})\n\tvar wg sync.WaitGroup\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\t_ = cb.Execute(context.Background(), func(ctx context.Context) error {\n\t\t\tclose(started)\n\t\t\t<-finish\n\t\t\treturn errors.New(\"stale failure\")\n\t\t})\n\t}()\n\t<-started\n\tcb.Reset()\n\tclose(finish)\n\twg.Wait()\n\tif cb.State() != StateClosed {\n\t\tt.Fatalf(\"stale call from prior generation should not trip breaker after Reset\")\n\t}\n}\n\nfunc TestCircuitBreakerConcurrentRaceSafety(t *testing.T) {\n\tcb, _ := NewCircuitBreaker(BreakerConfig{\n\t\tFailureThreshold: 5,\n\t\tWindow:           time.Second,\n\t\tOpenTimeout:      5 * time.Millisecond,\n\t\tSuccessThreshold: 2,\n\t\tMaxHalfOpen:      2,\n\t})\n\tvar wg sync.WaitGroup\n\tvar n int32\n\tfor g := 0; g < 8; g++ {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tfor i := 0; i < 30; i++ {\n\t\t\t\t_ = cb.Execute(context.Background(), func(ctx context.Context) error {\n\t\t\t\t\tif atomic.AddInt32(&n, 1)%3 == 0 {\n\t\t\t\t\t\treturn errors.New(\"e\")\n\t\t\t\t\t}\n\t\t\t\t\treturn nil\n\t\t\t\t})\n\t\t\t\t_ = cb.State()\n\t\t\t}\n\t\t}()\n\t}\n\twg.Wait()\n}\n"
+ }
+]

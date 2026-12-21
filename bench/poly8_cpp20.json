@@ -1,0 +1,490 @@
+[
+ {
+  "id": "cpp_algo_01",
+  "lang": "cpp",
+  "category": "algo",
+  "title": "Move-only bounded ring buffer over raw storage",
+  "fn_name": "RingBuffer",
+  "signature": "template <typename T> class RingBuffer",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Implement a fixed-capacity, move-only FIFO RingBuffer<T> managing raw uninitialized storage via C++20 object-lifetime primitives.",
+   "inputs": {
+    "T": "element type, possibly non-default-constructible, move-only, and over-aligned.",
+    "capacity": "std::size_t maximum number of elements the buffer can hold."
+   },
+   "outputs": "Class template RingBuffer<T> providing explicit RingBuffer(std::size_t capacity), destructor, deleted copy constructor and copy assignment, noexcept move constructor and move assignment, bool try_push(T value), std::optional<T> try_pop(), void clear() noexcept, std::size_t size() const noexcept, std::size_t capacity() const noexcept, bool empty() const noexcept, and bool full() const noexcept.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "constructing RingBuffer(capacity)",
+     "act": "allocate raw storage for capacity objects of T without default-constructing any T; if capacity == 0, allocate nothing and leave size() == 0, capacity() == 0, empty() == true, full() == true"
+    },
+    {
+     "id": "R2",
+     "cond": "copying",
+     "act": "delete both copy constructor and copy assignment operator"
+    },
+    {
+     "id": "R3",
+     "cond": "move constructing or move assigning",
+     "act": "mark both noexcept; transfer storage and indices from other, leaving other empty with capacity() == 0; move assignment must first destroy any live elements and release old storage of *this, and treat self-move (this == &other) as a safe no-op"
+    },
+    {
+     "id": "R4",
+     "cond": "try_push(T value)",
+     "act": "if size() == capacity(), return false without modifying stored elements; otherwise construct T in-place at slot (head + size) % capacity using std::construct_at with std::move(value), increment size, and return true"
+    },
+    {
+     "id": "R5",
+     "cond": "try_pop()",
+     "act": "if size() == 0, return std::nullopt; otherwise move-construct std::optional<T> from the front slot, call std::destroy_at on that slot, advance head modulo capacity, decrement size, and return the optional"
+    },
+    {
+     "id": "R6",
+     "cond": "clear() or ~RingBuffer()",
+     "act": "clear() destroys all live elements in FIFO order, resets size to 0 and head to 0, and keeps allocated capacity intact; ~RingBuffer() destroys all live elements and deallocates raw storage"
+    }
+   ],
+   "invariants": [
+    "Every constructed T is destroyed exactly once, and uninitialized slots are never read or destroyed.",
+    "T is never required to be default-constructible or copyable.",
+    "Over-aligned types (such as alignas(64)) are properly aligned in storage.",
+    "No memory leaks or undefined behavior under -fsanitize=address,undefined."
+   ],
+   "edge_cases": [
+    "capacity == 0 has empty() == true, full() == true, try_push returns false, and try_pop returns std::nullopt.",
+    "Self-move assignment (a = std::move(a)) leaves a intact.",
+    "A moved-from RingBuffer has size() == 0 and capacity() == 0 and rejects subsequent try_push calls."
+   ],
+   "complexity": "O(1) time for try_push, try_pop, size, capacity, empty, full, and move operations; O(size) for clear and destructor.",
+   "forbidden": [
+    "External libraries (C++20 standard library only)",
+    "Backing storage that default-constructs T (such as std::vector<T> or new T[capacity])",
+    "Undefined behavior, memory leaks, or double-destruction"
+   ],
+   "anti_patterns": [
+    "External libraries (C++20 standard library only)",
+    "Backing storage that default-constructs T (such as std::vector<T> or new T[capacity])",
+    "Undefined behavior, memory leaks, or double-destruction"
+   ],
+   "examples": [
+    {
+     "in": "RingBuffer<int> rb(2); rb.try_push(10); rb.try_push(20); rb.try_push(30); rb.try_pop()",
+     "out": "true, true, false, std::optional<int>(10)"
+    },
+    {
+     "in": "RingBuffer<int> z(0); z.empty(), z.full(), z.try_push(1)",
+     "out": "true, true, false"
+    }
+   ]
+  },
+  "english_prose": "Please implement `template <typename T> class RingBuffer`, a fixed-capacity, move-only FIFO ring buffer managing raw uninitialized storage via C++20 object-lifetime primitives. `T` is an element type that may be non-default-constructible, move-only, and over-aligned (such as alignas(64)), and `capacity` is a `std::size_t` maximum number of elements. Provide `explicit RingBuffer(std::size_t capacity)`, destructor, deleted copy constructor and copy assignment, noexcept move constructor and move assignment, `bool try_push(T value)`, `std::optional<T> try_pop()`, `void clear() noexcept`, `std::size_t size() const noexcept`, `std::size_t capacity() const noexcept`, `bool empty() const noexcept`, and `bool full() const noexcept`.\n\nWhen constructing `RingBuffer(capacity)`, allocate raw storage for `capacity` objects of `T` without default-constructing any `T`. If `capacity == 0`, allocate nothing and leave `size() == 0`, `capacity() == 0`, `empty() == true`, and `full() == true`. Delete both copy constructor and copy assignment operator. Mark both move constructor and move assignment `noexcept`; they transfer storage and indices from `other`, leaving `other` empty with `capacity() == 0` so it rejects subsequent `try_push` calls. Move assignment must first destroy any live elements and release the old storage of `*this`, and treat self-move (`a = std::move(a)`, i.e. `this == &other`) as a safe no-op leaving `*this` intact.\n\nIn `try_push(T value)`, if `size() == capacity()`, return `false` without modifying stored elements; otherwise construct `T` in-place at slot `(head + size) % capacity` using `std::construct_at` with `std::move(value)`, increment `size`, and return `true`. In `try_pop()`, if `size() == 0`, return `std::nullopt`; otherwise move-construct `std::optional<T>` from the front slot, call `std::destroy_at` on that slot, advance `head` modulo `capacity`, decrement `size`, and return the optional. `clear()` destroys all live elements in FIFO order, resets `size` and `head` to 0, and keeps allocated capacity intact; `~RingBuffer()` destroys all live elements and deallocates raw storage.\n\nEvery constructed `T` must be destroyed exactly once, and uninitialized slots must never be read or destroyed. `T` must never be required to be default-constructible or copyable, and over-aligned types must be properly aligned in storage. Operations `try_push`, `try_pop`, `size`, `capacity`, `empty`, `full`, and moves must be O(1) time, with O(size) for `clear` and the destructor. Use C++20 standard library only: do not use external libraries, do not use backing storage that default-constructs `T` (such as `std::vector<T>` or `new T[capacity]`), and ensure zero memory leaks, double-destruction, or undefined behavior under `-fsanitize=address,undefined`.\n\nFor example, `RingBuffer<int> rb(2); rb.try_push(10); rb.try_push(20); rb.try_push(30); rb.try_pop()` yields `true, true, false, std::optional<int>(10)`, and `RingBuffer<int> z(0); z.empty(), z.full(), z.try_push(1)` yields `true, true, false`.\n\nReply with the complete C++20 code only (no main function and no tests).",
+  "reference_solution": "#include <cstddef>\n#include <memory>\n#include <optional>\n#include <utility>\n\ntemplate <typename T>\nclass RingBuffer {\npublic:\n    explicit RingBuffer(std::size_t capacity)\n        : buf_(capacity > 0 ? alloc_.allocate(capacity) : nullptr),\n          cap_(capacity),\n          head_(0),\n          size_(0) {}\n\n    ~RingBuffer() noexcept {\n        clear();\n        if (buf_ != nullptr) {\n            alloc_.deallocate(buf_, cap_);\n        }\n    }\n\n    RingBuffer(const RingBuffer&) = delete;\n    RingBuffer& operator=(const RingBuffer&) = delete;\n\n    RingBuffer(RingBuffer&& other) noexcept\n        : alloc_(std::move(other.alloc_)),\n          buf_(std::exchange(other.buf_, nullptr)),\n          cap_(std::exchange(other.cap_, 0)),\n          head_(std::exchange(other.head_, 0)),\n          size_(std::exchange(other.size_, 0)) {}\n\n    RingBuffer& operator=(RingBuffer&& other) noexcept {\n        if (this == &other) {\n            return *this;\n        }\n        clear();\n        if (buf_ != nullptr) {\n            alloc_.deallocate(buf_, cap_);\n        }\n        alloc_ = std::move(other.alloc_);\n        buf_ = std::exchange(other.buf_, nullptr);\n        cap_ = std::exchange(other.cap_, 0);\n        head_ = std::exchange(other.head_, 0);\n        size_ = std::exchange(other.size_, 0);\n        return *this;\n    }\n\n    bool try_push(T value) {\n        if (size_ == cap_) {\n            return false;\n        }\n        std::size_t idx = (head_ + size_) % cap_;\n        std::construct_at(buf_ + idx, std::move(value));\n        ++size_;\n        return true;\n    }\n\n    std::optional<T> try_pop() {\n        if (size_ == 0) {\n            return std::nullopt;\n        }\n        T* slot = buf_ + head_;\n        std::optional<T> out(std::move(*slot));\n        std::destroy_at(slot);\n        head_ = (head_ + 1) % cap_;\n        --size_;\n        return out;\n    }\n\n    void clear() noexcept {\n        while (size_ > 0) {\n            std::destroy_at(buf_ + head_);\n            head_ = (head_ + 1) % cap_;\n            --size_;\n        }\n        head_ = 0;\n    }\n\n    std::size_t size() const noexcept { return size_; }\n    std::size_t capacity() const noexcept { return cap_; }\n    bool empty() const noexcept { return size_ == 0; }\n    bool full() const noexcept { return size_ == cap_; }\n\nprivate:\n    [[no_unique_address]] std::allocator<T> alloc_{};\n    T* buf_ = nullptr;\n    std::size_t cap_ = 0;\n    std::size_t head_ = 0;\n    std::size_t size_ = 0;\n};\n",
+  "test_code": "#include <cassert>\n#include <memory>\n#include <type_traits>\n#include <vector>\n\nstruct TrackedMoveOnly {\n    static inline int live_count = 0;\n    static inline std::vector<int> destroyed_ids;\n\n    int id;\n    explicit TrackedMoveOnly(int v) : id(v) { ++live_count; }\n    TrackedMoveOnly(const TrackedMoveOnly&) = delete;\n    TrackedMoveOnly& operator=(const TrackedMoveOnly&) = delete;\n    TrackedMoveOnly(TrackedMoveOnly&& o) noexcept : id(o.id) {\n        o.id = -1;\n        ++live_count;\n    }\n    TrackedMoveOnly& operator=(TrackedMoveOnly&& o) noexcept {\n        if (this != &o) {\n            id = o.id;\n            o.id = -1;\n        }\n        return *this;\n    }\n    ~TrackedMoveOnly() {\n        if (id >= 0) {\n            destroyed_ids.push_back(id);\n        }\n        --live_count;\n    }\n};\n\nstruct alignas(64) OverAligned {\n    int val;\n    explicit OverAligned(int v) : val(v) {}\n    OverAligned(const OverAligned&) = delete;\n    OverAligned& operator=(const OverAligned&) = delete;\n    OverAligned(OverAligned&& o) noexcept : val(o.val) { o.val = -1; }\n    OverAligned& operator=(OverAligned&& o) noexcept { val = o.val; o.val = -1; return *this; }\n};\n\nint main() {\n    static_assert(!std::is_copy_constructible_v<RingBuffer<int>>);\n    static_assert(!std::is_copy_assignable_v<RingBuffer<int>>);\n    static_assert(std::is_nothrow_move_constructible_v<RingBuffer<int>>);\n    static_assert(std::is_nothrow_move_assignable_v<RingBuffer<int>>);\n\n    // 1. Zero capacity edge case\n    {\n        RingBuffer<int> z(0);\n        assert(z.capacity() == 0 && z.size() == 0 && z.empty() && z.full());\n        assert(!z.try_push(42));\n        assert(!z.try_pop().has_value());\n        z.clear();\n        assert(z.empty() && z.full());\n    }\n\n    // 2. Basic FIFO and capacity bound\n    {\n        RingBuffer<int> rb(3);\n        assert(rb.empty() && !rb.full() && rb.capacity() == 3);\n        assert(rb.try_push(10));\n        assert(rb.try_push(20));\n        assert(rb.try_push(30));\n        assert(rb.full() && rb.size() == 3);\n        assert(!rb.try_push(40));\n        assert(rb.try_pop().value() == 10);\n        assert(!rb.full() && rb.size() == 2);\n        assert(rb.try_push(40));\n        assert(rb.try_pop().value() == 20);\n        assert(rb.try_pop().value() == 30);\n        assert(rb.try_pop().value() == 40);\n        assert(rb.empty() && !rb.try_pop().has_value());\n    }\n\n    // 3. Wrap-around stress\n    {\n        RingBuffer<int> rb(4);\n        for (int round = 0; round < 50; ++round) {\n            assert(rb.try_push(round * 2));\n            assert(rb.try_push(round * 2 + 1));\n            assert(rb.try_pop().value() == round * 2);\n            assert(rb.try_pop().value() == round * 2 + 1);\n        }\n        assert(rb.empty());\n    }\n\n    // 4. Non-default-constructible, move-only type + exact destructor count\n    TrackedMoveOnly::live_count = 0;\n    TrackedMoveOnly::destroyed_ids.clear();\n    {\n        RingBuffer<TrackedMoveOnly> rb(3);\n        assert(TrackedMoveOnly::live_count == 0);\n        assert(rb.try_push(TrackedMoveOnly(1)));\n        assert(rb.try_push(TrackedMoveOnly(2)));\n        assert(TrackedMoveOnly::live_count == 2);\n        auto p = rb.try_pop();\n        assert(p.has_value() && p->id == 1);\n        p.reset();\n        assert(TrackedMoveOnly::live_count == 1);\n        assert(rb.try_push(TrackedMoveOnly(3)));\n        assert(rb.try_push(TrackedMoveOnly(4)));\n        assert(!rb.try_push(TrackedMoveOnly(5)));\n        assert(TrackedMoveOnly::live_count == 3);\n        rb.clear();\n        assert(rb.empty() && rb.capacity() == 3);\n        assert(TrackedMoveOnly::live_count == 0);\n        assert((TrackedMoveOnly::destroyed_ids == std::vector<int>{1, 5, 2, 3, 4}));\n    }\n    assert(TrackedMoveOnly::live_count == 0);\n\n    // 5. Move construction leaves source empty with capacity 0\n    {\n        RingBuffer<std::unique_ptr<int>> a(2);\n        assert(a.try_push(std::make_unique<int>(7)));\n        assert(a.try_push(std::make_unique<int>(8)));\n        RingBuffer<std::unique_ptr<int>> b(std::move(a));\n        assert(a.empty() && a.capacity() == 0 && !a.try_push(std::make_unique<int>(9)));\n        assert(b.size() == 2 && b.capacity() == 2);\n        assert(*b.try_pop().value() == 7);\n        assert(*b.try_pop().value() == 8);\n    }\n\n    // 6. Move assignment destroys old elements and handles self-move\n    TrackedMoveOnly::live_count = 0;\n    TrackedMoveOnly::destroyed_ids.clear();\n    {\n        RingBuffer<TrackedMoveOnly> a(2);\n        assert(a.try_push(TrackedMoveOnly(10)));\n        RingBuffer<TrackedMoveOnly> b(3);\n        assert(b.try_push(TrackedMoveOnly(20)));\n        assert(b.try_push(TrackedMoveOnly(21)));\n        a = std::move(b);\n        assert(b.empty() && b.capacity() == 0);\n        assert(a.size() == 2 && a.capacity() == 3);\n        assert(TrackedMoveOnly::live_count == 2);\n        // Self-move must be safe no-op\n        auto& ref = a;\n        a = std::move(ref);\n        assert(a.size() == 2 && a.capacity() == 3);\n        assert(a.try_pop()->id == 20);\n        assert(a.try_pop()->id == 21);\n    }\n    assert(TrackedMoveOnly::live_count == 0);\n\n    // 7. Over-aligned type support\n    {\n        RingBuffer<OverAligned> oa(2);\n        assert(oa.try_push(OverAligned(99)));\n        assert(oa.try_push(OverAligned(100)));\n        auto v = oa.try_pop();\n        assert(v.has_value() && v->val == 99);\n    }\n\n    // 8. Reuse after clear and wrap\n    {\n        RingBuffer<int> rb(2);\n        assert(rb.try_push(1));\n        assert(rb.try_push(2));\n        assert(rb.try_pop().value() == 1);\n        rb.clear();\n        assert(rb.try_push(3));\n        assert(rb.try_push(4));\n        assert(rb.try_pop().value() == 3);\n        assert(rb.try_pop().value() == 4);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "id": "cpp_algo_02",
+  "lang": "cpp",
+  "category": "algo",
+  "title": "Zero-copy std::span binary frame decoder",
+  "fn_name": "decode_frames",
+  "signature": "DecodeResult decode_frames(std::span<const std::uint8_t> input, std::size_t max_frames)",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Decode a sequence of length-prefixed, checksummed binary frames from a std::span<const std::uint8_t> without copying payloads.",
+   "inputs": {
+    "input": "std::span<const std::uint8_t> containing zero or more concatenated binary frames.",
+    "max_frames": "std::size_t maximum number of frames allowed to decode before returning FrameLimitExceeded."
+   },
+   "outputs": "DecodeResult{DecodeStatus status, std::vector<Frame> frames, std::size_t bytes_consumed}, where Frame{std::uint8_t tag, std::uint8_t flags, std::span<const std::uint8_t> payload} and enum class DecodeStatus : std::uint8_t { Ok = 0, TruncatedHeader, InvalidMagic, ReservedFlagsSet, TruncatedPayload, ChecksumMismatch, FrameLimitExceeded }.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "frame wire layout at byte offset",
+     "act": "byte 0 is magic 0xA5, byte 1 is tag, byte 2 is flags (only low 3 bits 0x07 allowed; bits 0xF8 are reserved), bytes 3..4 are 16-bit unsigned big-endian payload length len, bytes 5..(5 + len - 1) are payload, and byte (5 + len) is XOR checksum over tag, flags, len_hi, len_lo, and all payload bytes (excluding magic 0xA5)"
+    },
+    {
+     "id": "R2",
+     "cond": "parsing loop and empty input",
+     "act": "advance offset from 0 while offset < input.size(); if input is empty, return Ok with empty frames and bytes_consumed == 0 even when max_frames == 0"
+    },
+    {
+     "id": "R3",
+     "cond": "error precedence at each frame boundary (offset < input.size())",
+     "act": "check strictly in this order: (1) frames.size() == max_frames -> FrameLimitExceeded; (2) remaining bytes < 5 -> TruncatedHeader; (3) input[offset] != 0xA5 -> InvalidMagic; (4) (flags & 0xF8) != 0 -> ReservedFlagsSet; (5) remaining bytes < 6 + len -> TruncatedPayload; (6) computed XOR checksum != input[offset + 5 + len] -> ChecksumMismatch"
+    },
+    {
+     "id": "R4",
+     "cond": "any error occurs after earlier valid frames",
+     "act": "stop immediately and return that error status along with all previously decoded valid frames and bytes_consumed equal to the starting offset of the failing frame"
+    },
+    {
+     "id": "R5",
+     "cond": "frame is valid",
+     "act": "append Frame{tag, flags, input.subspan(offset + 5, len)} and advance offset by 6 + len"
+    }
+   ],
+   "invariants": [
+    "Every decoded frame payload is a zero-copy subspan pointing directly into input.",
+    "All length and remaining-byte arithmetic uses std::size_t with no 16-bit overflow or out-of-bounds access.",
+    "bytes_consumed equals the total byte length of all successfully decoded frames."
+   ],
+   "edge_cases": [
+    "Empty input with max_frames == 0 returns DecodeStatus::Ok and bytes_consumed == 0.",
+    "A frame with payload length 0 occupies 6 bytes total (5-byte header + 1-byte checksum).",
+    "Missing only the trailing checksum byte yields TruncatedPayload, not ChecksumMismatch.",
+    "Big-endian payload lengths >= 256 decode using (hi << 8) | lo."
+   ],
+   "complexity": "O(input.size()) time and O(frames.size()) auxiliary space.",
+   "forbidden": [
+    "External libraries (C++20 standard library only)",
+    "Copying payload bytes into owned containers",
+    "Out-of-bounds span indexing or integer overflow"
+   ],
+   "anti_patterns": [
+    "External libraries (C++20 standard library only)",
+    "Copying payload bytes into owned containers",
+    "Out-of-bounds span indexing or integer overflow"
+   ],
+   "examples": [
+    {
+     "in": "decode_frames({0xA5, 0x07, 0x05, 0x00, 0x00, 0x02}, 10)",
+     "out": "DecodeResult{DecodeStatus::Ok, {Frame{7, 5, {}}}, 6}"
+    },
+    {
+     "in": "decode_frames({0x5A, 0x01, 0xFF, 0x00, 0x00, 0x00}, 10)",
+     "out": "DecodeResult{DecodeStatus::InvalidMagic, {}, 0}"
+    }
+   ]
+  },
+  "english_prose": "Please define `struct Frame`, `enum class DecodeStatus : std::uint8_t`, `struct DecodeResult`, and implement `DecodeResult decode_frames(std::span<const std::uint8_t> input, std::size_t max_frames)` to decode a sequence of length-prefixed, checksummed binary frames from `input` without copying payloads. `Frame` has fields `std::uint8_t tag`, `std::uint8_t flags`, and `std::span<const std::uint8_t> payload`. `DecodeStatus` has enumerators `Ok = 0`, `TruncatedHeader`, `InvalidMagic`, `ReservedFlagsSet`, `TruncatedPayload`, `ChecksumMismatch`, and `FrameLimitExceeded`. `DecodeResult` has `DecodeStatus status`, `std::vector<Frame> frames`, and `std::size_t bytes_consumed`.\n\nEach frame at byte `offset` has this wire layout: byte 0 is magic `0xA5`, byte 1 is `tag`, byte 2 is `flags` (only low 3 bits `0x07` are allowed; bits `0xF8` are reserved), bytes 3..4 are the 16-bit unsigned big-endian payload length `len` computed as `(hi << 8) | lo`, bytes `5..(5 + len - 1)` are the payload, and byte `5 + len` is the XOR checksum over `tag`, `flags`, `len_hi`, `len_lo`, and all payload bytes (excluding magic `0xA5`). A frame with payload length 0 occupies 6 bytes total.\n\nParse sequentially from `offset = 0` while `offset < input.size()`. If `input` is empty, return `DecodeStatus::Ok` with empty `frames` and `bytes_consumed == 0`, even when `max_frames == 0`. At each frame boundary, check error conditions in strict precedence order: first, `frames.size() == max_frames` yields `FrameLimitExceeded`; second, remaining bytes < 5 yields `TruncatedHeader`; third, `input[offset] != 0xA5` yields `InvalidMagic`; fourth, `(flags & 0xF8) != 0` yields `ReservedFlagsSet`; fifth, remaining bytes < `6 + len` (including when only the trailing checksum byte is missing) yields `TruncatedPayload`; sixth, computed XOR checksum != `input[offset + 5 + len]` yields `ChecksumMismatch`. On any error, stop immediately and return that status together with all previously decoded valid frames and `bytes_consumed` equal to the starting offset of the failing frame. When valid, append `Frame{tag, flags, input.subspan(offset + 5, len)}` and advance `offset` by `6 + len`.\n\nEvery decoded payload must be a zero-copy subspan pointing directly into `input`, all length and remaining-byte arithmetic must use `std::size_t` with no 16-bit overflow or out-of-bounds access, and `bytes_consumed` must equal the total byte length of all successfully decoded frames. Run in O(input.size()) time and O(frames.size()) auxiliary space. Use C++20 standard library only, without external libraries, payload copies, or UB.\n\nFor example, `decode_frames({0xA5, 0x07, 0x05, 0x00, 0x00, 0x02}, 10)` returns `DecodeResult{DecodeStatus::Ok, {Frame{7, 5, {}}}, 6}`, and `decode_frames({0x5A, 0x01, 0xFF, 0x00, 0x00, 0x00}, 10)` returns `DecodeResult{DecodeStatus::InvalidMagic, {}, 0}`.\n\nReply with the complete C++20 code only (no main function and no tests).",
+  "reference_solution": "#include <cstddef>\n#include <cstdint>\n#include <span>\n#include <vector>\n\nstruct Frame {\n    std::uint8_t tag;\n    std::uint8_t flags;\n    std::span<const std::uint8_t> payload;\n};\n\nenum class DecodeStatus : std::uint8_t {\n    Ok = 0,\n    TruncatedHeader,\n    InvalidMagic,\n    ReservedFlagsSet,\n    TruncatedPayload,\n    ChecksumMismatch,\n    FrameLimitExceeded\n};\n\nstruct DecodeResult {\n    DecodeStatus status;\n    std::vector<Frame> frames;\n    std::size_t bytes_consumed;\n};\n\nDecodeResult decode_frames(std::span<const std::uint8_t> input, std::size_t max_frames) {\n    DecodeResult res{DecodeStatus::Ok, {}, 0};\n    std::size_t offset = 0;\n\n    while (offset < input.size()) {\n        if (res.frames.size() == max_frames) {\n            res.status = DecodeStatus::FrameLimitExceeded;\n            res.bytes_consumed = offset;\n            return res;\n        }\n        std::size_t rem = input.size() - offset;\n        if (rem < 5) {\n            res.status = DecodeStatus::TruncatedHeader;\n            res.bytes_consumed = offset;\n            return res;\n        }\n        if (input[offset] != 0xA5) {\n            res.status = DecodeStatus::InvalidMagic;\n            res.bytes_consumed = offset;\n            return res;\n        }\n        std::uint8_t tag = input[offset + 1];\n        std::uint8_t flags = input[offset + 2];\n        if ((flags & 0xF8u) != 0u) {\n            res.status = DecodeStatus::ReservedFlagsSet;\n            res.bytes_consumed = offset;\n            return res;\n        }\n        std::size_t len = (static_cast<std::size_t>(input[offset + 3]) << 8) |\n                          static_cast<std::size_t>(input[offset + 4]);\n        if (rem < 6 + len) {\n            res.status = DecodeStatus::TruncatedPayload;\n            res.bytes_consumed = offset;\n            return res;\n        }\n        std::uint8_t x = 0;\n        for (std::size_t i = offset + 1; i < offset + 5 + len; ++i) {\n            x ^= input[i];\n        }\n        if (x != input[offset + 5 + len]) {\n            res.status = DecodeStatus::ChecksumMismatch;\n            res.bytes_consumed = offset;\n            return res;\n        }\n        res.frames.push_back(Frame{tag, flags, input.subspan(offset + 5, len)});\n        offset += 6 + len;\n    }\n\n    res.bytes_consumed = offset;\n    return res;\n}\n",
+  "test_code": "#include <cassert>\n#include <cstdint>\n#include <vector>\n\nstatic std::vector<std::uint8_t> make_frame(std::uint8_t tag, std::uint8_t flags, const std::vector<std::uint8_t>& payload) {\n    std::vector<std::uint8_t> out;\n    out.push_back(0xA5);\n    out.push_back(tag);\n    out.push_back(flags);\n    std::uint8_t hi = static_cast<std::uint8_t>((payload.size() >> 8) & 0xFF);\n    std::uint8_t lo = static_cast<std::uint8_t>(payload.size() & 0xFF);\n    out.push_back(hi);\n    out.push_back(lo);\n    std::uint8_t x = static_cast<std::uint8_t>(tag ^ flags ^ hi ^ lo);\n    for (std::uint8_t b : payload) {\n        out.push_back(b);\n        x ^= b;\n    }\n    out.push_back(x);\n    return out;\n}\n\nint main() {\n    // 1. Empty input succeeds even when max_frames == 0\n    {\n        auto r = decode_frames({}, 0);\n        assert(r.status == DecodeStatus::Ok && r.frames.empty() && r.bytes_consumed == 0);\n    }\n\n    // 2. Single empty-payload frame\n    {\n        auto raw = make_frame(7, 0x05, {});\n        auto r = decode_frames(raw, 10);\n        assert(r.status == DecodeStatus::Ok && r.frames.size() == 1 && r.bytes_consumed == 6);\n        assert(r.frames[0].tag == 7 && r.frames[0].flags == 0x05 && r.frames[0].payload.empty());\n    }\n\n    // 3. Multiple frames and zero-copy pointer identity\n    {\n        auto f1 = make_frame(1, 0x01, {0x10, 0x20, 0x30});\n        auto f2 = make_frame(2, 0x07, {0xFF});\n        std::vector<std::uint8_t> buf = f1;\n        buf.insert(buf.end(), f2.begin(), f2.end());\n        auto r = decode_frames(buf, 5);\n        assert(r.status == DecodeStatus::Ok && r.frames.size() == 2 && r.bytes_consumed == buf.size());\n        assert(r.frames[0].payload.data() == buf.data() + 5);\n        assert(r.frames[0].payload.size() == 3 && r.frames[0].payload[1] == 0x20);\n        assert(r.frames[1].payload.data() == buf.data() + f1.size() + 5);\n        assert(r.frames[1].payload.size() == 1 && r.frames[1].payload[0] == 0xFF);\n    }\n\n    // 4. Truncated header after one valid frame preserves valid frame and bytes_consumed\n    {\n        auto buf = make_frame(3, 0, {1, 2});\n        std::size_t good_len = buf.size();\n        buf.push_back(0xA5);\n        buf.push_back(4);\n        auto r = decode_frames(buf, 10);\n        assert(r.status == DecodeStatus::TruncatedHeader);\n        assert(r.frames.size() == 1 && r.bytes_consumed == good_len);\n    }\n\n    // 5. Invalid magic precedence over reserved flags\n    {\n        std::vector<std::uint8_t> buf = {0x5A, 1, 0xFF, 0, 0, 0};\n        auto r = decode_frames(buf, 10);\n        assert(r.status == DecodeStatus::InvalidMagic && r.frames.empty() && r.bytes_consumed == 0);\n    }\n\n    // 6. Reserved flags check precedence over truncated payload\n    {\n        std::vector<std::uint8_t> buf = {0xA5, 1, 0x08, 0xFF, 0xFF};\n        auto r = decode_frames(buf, 10);\n        assert(r.status == DecodeStatus::ReservedFlagsSet && r.bytes_consumed == 0);\n    }\n\n    // 7. Truncated payload including missing checksum byte (len=2, only 2 payload bytes, no checksum)\n    {\n        auto buf = make_frame(9, 0x02, {0xAA, 0xBB});\n        buf.pop_back(); // drop checksum byte\n        auto r = decode_frames(buf, 10);\n        assert(r.status == DecodeStatus::TruncatedPayload && r.frames.empty() && r.bytes_consumed == 0);\n    }\n\n    // 8. Checksum mismatch\n    {\n        auto buf = make_frame(9, 0x02, {0xAA, 0xBB});\n        buf.back() ^= 0x01;\n        auto r = decode_frames(buf, 10);\n        assert(r.status == DecodeStatus::ChecksumMismatch && r.frames.empty() && r.bytes_consumed == 0);\n    }\n\n    // 9. FrameLimitExceeded checked before inspecting next frame bytes\n    {\n        auto f1 = make_frame(1, 0, {42});\n        std::vector<std::uint8_t> buf = f1;\n        buf.push_back(0x00); // invalid magic, but limit already hit\n        auto r = decode_frames(buf, 1);\n        assert(r.status == DecodeStatus::FrameLimitExceeded);\n        assert(r.frames.size() == 1 && r.bytes_consumed == f1.size());\n    }\n\n    // 10. Big-endian multi-byte length (> 255 bytes)\n    {\n        std::vector<std::uint8_t> big(300, 0x5C);\n        big[0] = 0x11;\n        big[299] = 0x99;\n        auto buf = make_frame(0xFE, 0x04, big);\n        auto r = decode_frames(buf, 2);\n        assert(r.status == DecodeStatus::Ok && r.frames.size() == 1 && r.bytes_consumed == 306);\n        assert(r.frames[0].payload.size() == 300 && r.frames[0].payload.front() == 0x11 && r.frames[0].payload.back() == 0x99);\n    }\n\n    return 0;\n}\n"
+ },
+ {
+  "id": "cpp_bugfix_01",
+  "lang": "cpp",
+  "category": "bugfix",
+  "title": "Fix iterator invalidation, dangling pointer, and signed overflow in interval merger",
+  "fn_name": "merge_and_filter_intervals",
+  "signature": "std::vector<Interval> merge_and_filter_intervals(std::vector<Interval> intervals, std::int64_t min_len)",
+  "starter_code": "#include <algorithm>\n#include <cstdint>\n#include <vector>\n\nstruct Interval {\n    std::int64_t start;\n    std::int64_t end;\n    bool operator==(const Interval&) const = default;\n};\n\n// Merge overlapping/touching half-open intervals [start, end) and keep\n// those whose length is at least min_len.\nstd::vector<Interval> merge_and_filter_intervals(\n    std::vector<Interval> intervals,\n    std::int64_t min_len\n) {\n    if (intervals.empty()) {\n        return {};\n    }\n\n    std::sort(intervals.begin(), intervals.end(), [](const Interval& a, const Interval& b) {\n        if (a.start != b.start) return a.start < b.start;\n        return a.end < b.end;\n    });\n\n    std::vector<Interval> merged;\n    merged.push_back(intervals[0]);\n    Interval* current = &merged.back();\n\n    for (std::size_t i = 1; i < intervals.size(); ++i) {\n        const Interval& next = intervals[i];\n        if (next.start >= next.end) {\n            continue;\n        }\n        if (next.start < current->end) {\n            if (next.end > current->end) {\n                current->end = next.end;\n            }\n        } else {\n            merged.push_back(next);\n            if (next.end > current->end) {\n                current = &merged.back();\n            }\n        }\n    }\n\n    for (auto it = merged.begin(); it != merged.end(); ++it) {\n        std::int64_t len = it->end - it->start;\n        if (len < min_len) {\n            merged.erase(it);\n        }\n    }\n    return merged;\n}\n",
+  "canonical": {
+   "goal": "Merge overlapping or touching half-open int64 intervals and filter out intervals shorter than min_len without iterator invalidation, dangling pointers, or signed overflow UB.",
+   "inputs": {
+    "intervals": "std::vector<Interval> where struct Interval { std::int64_t start; std::int64_t end; bool operator==(const Interval&) const = default; } represents [start, end).",
+    "min_len": "std::int64_t minimum length threshold for keeping a merged interval."
+   },
+   "outputs": "std::vector<Interval> of valid, sorted, disjoint, non-touching merged intervals whose length is >= min_len.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "an input interval has start >= end",
+     "act": "discard it before merging so invalid intervals never affect the merged output"
+    },
+    {
+     "id": "R2",
+     "cond": "sorting and merging valid intervals",
+     "act": "sort by start ascending then end ascending; merge two intervals whenever next.start <= cur.end (both overlapping and touching intervals merge) by setting cur.end = max(cur.end, next.end)"
+    },
+    {
+     "id": "R3",
+     "cond": "filtering by min_len",
+     "act": "if min_len <= 0, keep all valid merged intervals; otherwise compute interval length in unsigned 64-bit arithmetic as uint64_t(end) - uint64_t(start) and keep the interval iff length >= uint64_t(min_len)"
+    },
+    {
+     "id": "R4",
+     "cond": "mutating containers during merge and filter",
+     "act": "never hold pointers or references into a growing std::vector across push_back, and never increment an invalidated iterator after std::vector::erase"
+    }
+   ],
+   "invariants": [
+    "Output intervals are strictly ordered with out[i].start < out[i].end < out[i+1].start.",
+    "No signed integer overflow occurs even for [INT64_MIN, INT64_MAX].",
+    "Zero AddressSanitizer or UndefinedBehaviorSanitizer errors."
+   ],
+   "edge_cases": [
+    "Empty input or all-invalid input returns an empty vector.",
+    "Invalid first interval (e.g. {-10, -20}) is dropped and does not corrupt subsequent merges.",
+    "Touching intervals like [0, 3) and [3, 5) merge into [0, 5).",
+    "Consecutive intervals failing the min_len filter are all removed without skipping elements."
+   ],
+   "complexity": "O(n log n) time and O(n) space.",
+   "forbidden": [
+    "External libraries (C++20 standard library only)",
+    "Signed int64 subtraction for interval length (end - start)",
+    "Dangling pointers/references into std::vector or invalidated iterator increments"
+   ],
+   "anti_patterns": [
+    "External libraries (C++20 standard library only)",
+    "Signed int64 subtraction for interval length (end - start)",
+    "Dangling pointers/references into std::vector or invalidated iterator increments"
+   ],
+   "examples": [
+    {
+     "in": "merge_and_filter_intervals({{0, 3}, {3, 5}, {5, 10}}, 10)",
+     "out": "{{0, 10}}"
+    },
+    {
+     "in": "merge_and_filter_intervals({{0, 1}, {2, 3}, {10, 15}}, 3)",
+     "out": "{{10, 15}}"
+    }
+   ]
+  },
+  "english_prose": "`std::vector<Interval> merge_and_filter_intervals(std::vector<Interval> intervals, std::int64_t min_len)` is supposed to merge overlapping or touching half-open int64 intervals `[start, end)` and keep those whose length is at least `min_len`, but the version below has memory-safety, iterator-invalidation, signed-overflow, and logic bugs. Please return a corrected, complete C++20 implementation including `struct Interval { std::int64_t start; std::int64_t end; bool operator==(const Interval&) const = default; };`.\n\nDiscard any input interval with `start >= end` before merging so invalid intervals (including an invalid first interval like `{-10, -20}`) never affect the merged output. If no valid intervals remain, return an empty vector. Sort valid intervals by `start` ascending then `end` ascending, and merge two intervals whenever `next.start <= cur.end` (so both overlapping and touching intervals like `[0, 3)` and `[3, 5)` merge into `[0, 5)`), setting `cur.end = max(cur.end, next.end)`.\n\nWhen filtering by `min_len`, if `min_len <= 0`, keep all valid merged intervals. Otherwise compute interval length without signed overflow using unsigned 64-bit arithmetic `uint64_t(end) - uint64_t(start)` (so `[INT64_MIN, INT64_MAX]` never triggers UB) and keep the interval iff `length >= uint64_t(min_len)`. Never hold pointers or references into a growing `std::vector` across `push_back`, and never increment an invalidated iterator after `std::vector::erase` (consecutive short intervals must all be removed without skipping).\n\nOutput intervals must be strictly ordered with `out[i].start < out[i].end < out[i+1].start`, running in O(n log n) time and O(n) space, using the C++20 standard library only, with zero AddressSanitizer or UndefinedBehaviorSanitizer errors. For example, `merge_and_filter_intervals({{0, 3}, {3, 5}, {5, 10}}, 10)` returns `{{0, 10}}`, and `merge_and_filter_intervals({{0, 1}, {2, 3}, {10, 15}}, 3)` returns `{{10, 15}}`.\n\nHere is the current code:\n\n```cpp\n#include <algorithm>\n#include <cstdint>\n#include <vector>\n\nstruct Interval {\n    std::int64_t start;\n    std::int64_t end;\n    bool operator==(const Interval&) const = default;\n};\n\n// Merge overlapping/touching half-open intervals [start, end) and keep\n// those whose length is at least min_len.\nstd::vector<Interval> merge_and_filter_intervals(\n    std::vector<Interval> intervals,\n    std::int64_t min_len\n) {\n    if (intervals.empty()) {\n        return {};\n    }\n\n    std::sort(intervals.begin(), intervals.end(), [](const Interval& a, const Interval& b) {\n        if (a.start != b.start) return a.start < b.start;\n        return a.end < b.end;\n    });\n\n    std::vector<Interval> merged;\n    merged.push_back(intervals[0]);\n    Interval* current = &merged.back();\n\n    for (std::size_t i = 1; i < intervals.size(); ++i) {\n        const Interval& next = intervals[i];\n        if (next.start >= next.end) {\n            continue;\n        }\n        if (next.start < current->end) {\n            if (next.end > current->end) {\n                current->end = next.end;\n            }\n        } else {\n            merged.push_back(next);\n            if (next.end > current->end) {\n                current = &merged.back();\n            }\n        }\n    }\n\n    for (auto it = merged.begin(); it != merged.end(); ++it) {\n        std::int64_t len = it->end - it->start;\n        if (len < min_len) {\n            merged.erase(it);\n        }\n    }\n    return merged;\n}\n```\n\nReply with the complete C++20 code only (no main function and no tests).",
+  "reference_solution": "#include <algorithm>\n#include <cstdint>\n#include <vector>\n\nstruct Interval {\n    std::int64_t start;\n    std::int64_t end;\n    bool operator==(const Interval&) const = default;\n};\n\nstd::vector<Interval> merge_and_filter_intervals(\n    std::vector<Interval> intervals,\n    std::int64_t min_len\n) {\n    std::erase_if(intervals, [](const Interval& iv) { return iv.start >= iv.end; });\n    if (intervals.empty()) {\n        return {};\n    }\n\n    std::sort(intervals.begin(), intervals.end(), [](const Interval& a, const Interval& b) {\n        if (a.start != b.start) return a.start < b.start;\n        return a.end < b.end;\n    });\n\n    std::vector<Interval> merged;\n    merged.push_back(intervals[0]);\n    for (std::size_t i = 1; i < intervals.size(); ++i) {\n        const Interval& next = intervals[i];\n        if (next.start <= merged.back().end) {\n            if (next.end > merged.back().end) {\n                merged.back().end = next.end;\n            }\n        } else {\n            merged.push_back(next);\n        }\n    }\n\n    if (min_len > 0) {\n        std::uint64_t threshold = static_cast<std::uint64_t>(min_len);\n        std::erase_if(merged, [threshold](const Interval& iv) {\n            std::uint64_t len = static_cast<std::uint64_t>(iv.end) -\n                                static_cast<std::uint64_t>(iv.start);\n            return len < threshold;\n        });\n    }\n    return merged;\n}\n",
+  "test_code": "#include <cassert>\n#include <cstdint>\n#include <limits>\n#include <vector>\n\nint main() {\n    // 1. Empty input\n    assert(merge_and_filter_intervals({}, 1).empty());\n\n    // 2. All invalid intervals (start >= end)\n    assert(merge_and_filter_intervals({{5, 5}, {10, 2}, {-1, -5}}, 0).empty());\n\n    // 3. Invalid first interval must not pollute merge\n    {\n        auto res = merge_and_filter_intervals({{-10, -20}, {1, 4}, {3, 6}}, 1);\n        assert((res == std::vector<Interval>{{1, 6}}));\n    }\n\n    // 4. Touching intervals merge\n    {\n        auto res = merge_and_filter_intervals({{0, 3}, {3, 5}, {5, 10}}, 10);\n        assert((res == std::vector<Interval>{{0, 10}}));\n    }\n\n    // 5. Filtering removes consecutive short intervals without skipping\n    {\n        auto res = merge_and_filter_intervals({{0, 1}, {2, 3}, {4, 5}, {10, 15}}, 3);\n        assert((res == std::vector<Interval>{{10, 15}}));\n    }\n\n    // 6. Nested intervals\n    {\n        auto res = merge_and_filter_intervals({{1, 10}, {2, 5}, {3, 4}, {10, 12}}, 1);\n        assert((res == std::vector<Interval>{{1, 12}}));\n    }\n\n    // 7. Signed overflow safety with INT64_MIN and INT64_MAX\n    {\n        constexpr std::int64_t mn = std::numeric_limits<std::int64_t>::min();\n        constexpr std::int64_t mx = std::numeric_limits<std::int64_t>::max();\n        auto res = merge_and_filter_intervals({{mn, 10}, {5, mx}}, mx);\n        assert((res == std::vector<Interval>{{mn, mx}}));\n    }\n\n    // 8. Non-positive min_len keeps all valid merged intervals\n    {\n        auto res = merge_and_filter_intervals({{1, 2}, {5, 6}}, -5);\n        assert((res == std::vector<Interval>{{1, 2}, {5, 6}}));\n    }\n\n    // 9. Reallocation stress (many disjoint intervals triggering vector growth)\n    {\n        std::vector<Interval> many;\n        for (std::int64_t i = 0; i < 200; ++i) {\n            many.push_back({i * 10, i * 10 + 4});\n            many.push_back({i * 10 + 4, i * 10 + 7});\n        }\n        auto res = merge_and_filter_intervals(many, 7);\n        assert(res.size() == 200);\n        assert((res[0] == Interval{0, 7}));\n        assert((res[199] == Interval{1990, 1997}));\n    }\n\n    // 10. Negative coordinates exact length threshold\n    {\n        auto res = merge_and_filter_intervals({{-10, -7}, {-7, -5}, {-2, 0}}, 5);\n        assert((res == std::vector<Interval>{{-10, -5}}));\n    }\n    return 0;\n}\n"
+ },
+ {
+  "id": "cpp_bugfix_02",
+  "lang": "cpp",
+  "category": "bugfix",
+  "title": "Fix Rule-of-Five double-free, leak, and self-aliasing bugs in ScopedBuffer",
+  "fn_name": "ScopedBuffer",
+  "signature": "class ScopedBuffer",
+  "starter_code": "#include <algorithm>\n#include <cstddef>\n#include <cstdint>\n#include <cstring>\n#include <span>\n\nclass ScopedBuffer {\npublic:\n    ScopedBuffer() noexcept = default;\n\n    explicit ScopedBuffer(std::size_t n, std::uint8_t fill = 0)\n        : data_(n > 0 ? new std::uint8_t[n] : nullptr), size_(n), cap_(n) {\n        if (n > 0) {\n            std::memset(data_, fill, n);\n        }\n    }\n\n    ~ScopedBuffer() noexcept {\n        delete[] data_;\n    }\n\n    ScopedBuffer(const ScopedBuffer& other) = default;\n\n    ScopedBuffer& operator=(const ScopedBuffer& other) {\n        delete[] data_;\n        size_ = other.size_;\n        if (other.size_ > 0) {\n            data_ = new std::uint8_t[other.size_];\n            std::memcpy(data_, other.data_, other.size_);\n        } else {\n            data_ = nullptr;\n        }\n        return *this;\n    }\n\n    ScopedBuffer(ScopedBuffer&& other) noexcept\n        : data_(other.data_), size_(other.size_), cap_(other.cap_) {}\n\n    ScopedBuffer& operator=(ScopedBuffer&& other) noexcept {\n        data_ = other.data_;\n        size_ = other.size_;\n        cap_ = other.cap_;\n        other.data_ = nullptr;\n        other.size_ = 0;\n        other.cap_ = 0;\n        return *this;\n    }\n\n    void reserve(std::size_t new_cap) {\n        if (new_cap <= cap_) return;\n        auto* next = new std::uint8_t[new_cap];\n        if (size_ > 0) {\n            std::memcpy(next, data_, size_);\n        }\n        delete[] data_;\n        data_ = next;\n        cap_ = new_cap;\n    }\n\n    void append(std::span<const std::uint8_t> bytes) {\n        if (bytes.empty()) return;\n        if (size_ + bytes.size() > cap_) {\n            reserve(std::max(cap_ * 2, size_ + bytes.size()));\n        }\n        std::memcpy(data_ + size_, bytes.data(), bytes.size());\n        size_ += bytes.size();\n    }\n\n    std::size_t size() const noexcept { return size_; }\n    std::size_t capacity() const noexcept { return cap_; }\n    const std::uint8_t* data() const noexcept { return data_; }\n    std::uint8_t* data() noexcept { return data_; }\n    std::span<const std::uint8_t> view() const noexcept { return {data_, size_}; }\n\nprivate:\n    std::uint8_t* data_ = nullptr;\n    std::size_t size_ = 0;\n    std::size_t cap_ = 0;\n};\n",
+  "canonical": {
+   "goal": "Fix all Rule-of-Five memory ownership bugs and self-aliasing append bugs in the RAII byte buffer class ScopedBuffer.",
+   "inputs": {
+    "n": "std::size_t initial byte length for ScopedBuffer(n, fill).",
+    "fill": "std::uint8_t byte value used to initialize bytes (default 0).",
+    "bytes": "std::span<const std::uint8_t> passed to append(), which may alias memory inside *this."
+   },
+   "outputs": "Corrected class ScopedBuffer with default constructor, explicit ScopedBuffer(std::size_t n, std::uint8_t fill = 0), destructor, deep copy constructor, self-safe copy assignment, noexcept move constructor, noexcept move assignment, reserve(std::size_t), append(std::span<const std::uint8_t>), size(), capacity(), data() const/non-const, and view().",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "default construction or ScopedBuffer(0, fill)",
+     "act": "leave data() == nullptr, size() == 0, and capacity() == 0 without allocating"
+    },
+    {
+     "id": "R2",
+     "cond": "copy construction",
+     "act": "allocate an independent buffer of size other.size() (or nullptr if 0) and deep-copy all bytes, setting both size_ and cap_ consistently"
+    },
+    {
+     "id": "R3",
+     "cond": "copy assignment",
+     "act": "handle self-assignment (this == &other) safely without freeing data_ first; deep-copy other's bytes, release old storage, and keep size_ and cap_ accurate (copying an empty buffer sets data() == nullptr and size() == 0)"
+    },
+    {
+     "id": "R4",
+     "cond": "move construction and move assignment",
+     "act": "mark both noexcept; transfer data_, size_, cap_ from other and reset other to nullptr, 0, 0; move assignment must handle self-move (this == &other) safely and delete[] old data_ before taking ownership"
+    },
+    {
+     "id": "R5",
+     "cond": "append(std::span<const std::uint8_t> bytes)",
+     "act": "if bytes is empty, do nothing; otherwise append bytes even when bytes aliases *this (e.g. buf.append(buf.view())): when growing, copy both existing bytes and bytes into the newly allocated buffer BEFORE deleting old data_; when not growing, use std::memmove"
+    }
+   ],
+   "invariants": [
+    "Every heap allocation is freed exactly once with zero leaks and zero double-frees.",
+    "size() <= capacity() always holds, and if size() > 0 then data() != nullptr.",
+    "Zero AddressSanitizer, LeakSanitizer, or UndefinedBehaviorSanitizer errors."
+   ],
+   "edge_cases": [
+    "Self copy-assignment (a = a) and self move-assignment (a = std::move(a)) preserve a's contents.",
+    "Copying an empty ScopedBuffer into a non-empty ScopedBuffer frees old storage and leaves data() == nullptr.",
+    "buf.append(buf.view()) works both when reallocation happens and when capacity is already sufficient."
+   ],
+   "complexity": "O(n) for copy and reserve; amortized O(bytes.size()) for append; O(1) for move.",
+   "forbidden": [
+    "External libraries (C++20 standard library only)",
+    "Shallow copies, leaked pointers, double-free, or use-after-free on self-aliasing append",
+    "Calling memcpy on overlapping regions or with null pointers when count is 0"
+   ],
+   "anti_patterns": [
+    "External libraries (C++20 standard library only)",
+    "Shallow copies, leaked pointers, double-free, or use-after-free on self-aliasing append",
+    "Calling memcpy on overlapping regions or with null pointers when count is 0"
+   ],
+   "examples": [
+    {
+     "in": "ScopedBuffer a(3, 7); ScopedBuffer b(a); b.data()[0] = 9; (a.view()[0], b.view()[0])",
+     "out": "(7, 9)"
+    },
+    {
+     "in": "ScopedBuffer a(2, 0); a.data()[0]=1; a.data()[1]=2; a.append(a.view()); a.view()",
+     "out": "{1, 2, 1, 2}"
+    }
+   ]
+  },
+  "english_prose": "`class ScopedBuffer` below is an RAII byte buffer, but it has severe Rule-of-Five memory bugs (shallow copy double-free, broken self-assignment, missing source nulling in move constructor, memory leak in move assignment, stale capacity) and a use-after-free bug when `append()` is called with a span aliasing `*this`. Please return a corrected, complete C++20 implementation of `ScopedBuffer`.\n\nPreserve the public interface: default constructor, `explicit ScopedBuffer(std::size_t n, std::uint8_t fill = 0)`, destructor, copy constructor, copy assignment, noexcept move constructor, noexcept move assignment, `void reserve(std::size_t new_cap)`, `void append(std::span<const std::uint8_t> bytes)`, `size()`, `capacity()`, const and non-const `data()`, and `view()`. Default construction and `ScopedBuffer(0, fill)` must leave `data() == nullptr`, `size() == 0`, and `capacity() == 0` without allocating.\n\nCopy construction must allocate an independent buffer of size `other.size()` (or `nullptr` if 0) and deep-copy all bytes, keeping `size_` and `cap_` consistent. Copy assignment must handle self-assignment (`this == &other`) safely without freeing `data_` first, deep-copy `other`, release old storage, and keep `size_` and `cap_` accurate (copying an empty buffer into a non-empty one frees old storage and leaves `data() == nullptr` and `size() == 0`). Move construction and move assignment must be `noexcept`, transfer `data_`, `size_`, and `cap_` from `other`, and reset `other` to `nullptr`, `0`, `0`; move assignment must handle self-move (`a = std::move(a)`) safely and `delete[]` the old `data_` before taking ownership.\n\nIn `append(bytes)`, if `bytes` is empty do nothing; otherwise support self-aliasing spans such as `buf.append(buf.view())` both when reallocation occurs (copy existing bytes and `bytes` into the new allocation BEFORE deleting the old buffer) and when capacity is already sufficient (use `std::memmove`). Never call `memcpy` on overlapping regions or null pointers. Every heap allocation must be freed exactly once, `size() <= capacity()` must always hold, copy and reserve run in O(n), append in amortized O(bytes.size()), and move in O(1). Use C++20 standard library only with zero ASan/LSan/UBSan errors.\n\nFor example, `ScopedBuffer a(3, 7); ScopedBuffer b(a); b.data()[0] = 9; (a.view()[0], b.view()[0])` gives `(7, 9)`, and `ScopedBuffer a(2, 0); a.data()[0]=1; a.data()[1]=2; a.append(a.view()); a.view()` yields `{1, 2, 1, 2}`.\n\nHere is the current code:\n\n```cpp\n#include <algorithm>\n#include <cstddef>\n#include <cstdint>\n#include <cstring>\n#include <span>\n\nclass ScopedBuffer {\npublic:\n    ScopedBuffer() noexcept = default;\n\n    explicit ScopedBuffer(std::size_t n, std::uint8_t fill = 0)\n        : data_(n > 0 ? new std::uint8_t[n] : nullptr), size_(n), cap_(n) {\n        if (n > 0) {\n            std::memset(data_, fill, n);\n        }\n    }\n\n    ~ScopedBuffer() noexcept {\n        delete[] data_;\n    }\n\n    ScopedBuffer(const ScopedBuffer& other) = default;\n\n    ScopedBuffer& operator=(const ScopedBuffer& other) {\n        delete[] data_;\n        size_ = other.size_;\n        if (other.size_ > 0) {\n            data_ = new std::uint8_t[other.size_];\n            std::memcpy(data_, other.data_, other.size_);\n        } else {\n            data_ = nullptr;\n        }\n        return *this;\n    }\n\n    ScopedBuffer(ScopedBuffer&& other) noexcept\n        : data_(other.data_), size_(other.size_), cap_(other.cap_) {}\n\n    ScopedBuffer& operator=(ScopedBuffer&& other) noexcept {\n        data_ = other.data_;\n        size_ = other.size_;\n        cap_ = other.cap_;\n        other.data_ = nullptr;\n        other.size_ = 0;\n        other.cap_ = 0;\n        return *this;\n    }\n\n    void reserve(std::size_t new_cap) {\n        if (new_cap <= cap_) return;\n        auto* next = new std::uint8_t[new_cap];\n        if (size_ > 0) {\n            std::memcpy(next, data_, size_);\n        }\n        delete[] data_;\n        data_ = next;\n        cap_ = new_cap;\n    }\n\n    void append(std::span<const std::uint8_t> bytes) {\n        if (bytes.empty()) return;\n        if (size_ + bytes.size() > cap_) {\n            reserve(std::max(cap_ * 2, size_ + bytes.size()));\n        }\n        std::memcpy(data_ + size_, bytes.data(), bytes.size());\n        size_ += bytes.size();\n    }\n\n    std::size_t size() const noexcept { return size_; }\n    std::size_t capacity() const noexcept { return cap_; }\n    const std::uint8_t* data() const noexcept { return data_; }\n    std::uint8_t* data() noexcept { return data_; }\n    std::span<const std::uint8_t> view() const noexcept { return {data_, size_}; }\n\nprivate:\n    std::uint8_t* data_ = nullptr;\n    std::size_t size_ = 0;\n    std::size_t cap_ = 0;\n};\n```\n\nReply with the complete C++20 code only (no main function and no tests).",
+  "reference_solution": "#include <algorithm>\n#include <cstddef>\n#include <cstdint>\n#include <cstring>\n#include <span>\n#include <utility>\n\nclass ScopedBuffer {\npublic:\n    ScopedBuffer() noexcept = default;\n\n    explicit ScopedBuffer(std::size_t n, std::uint8_t fill = 0)\n        : data_(n > 0 ? new std::uint8_t[n] : nullptr), size_(n), cap_(n) {\n        if (n > 0) {\n            std::memset(data_, fill, n);\n        }\n    }\n\n    ~ScopedBuffer() noexcept {\n        delete[] data_;\n    }\n\n    ScopedBuffer(const ScopedBuffer& other)\n        : data_(other.size_ > 0 ? new std::uint8_t[other.size_] : nullptr),\n          size_(other.size_),\n          cap_(other.size_) {\n        if (size_ > 0) {\n            std::memcpy(data_, other.data_, size_);\n        }\n    }\n\n    ScopedBuffer& operator=(const ScopedBuffer& other) {\n        if (this == &other) {\n            return *this;\n        }\n        ScopedBuffer tmp(other);\n        swap(tmp);\n        return *this;\n    }\n\n    ScopedBuffer(ScopedBuffer&& other) noexcept\n        : data_(std::exchange(other.data_, nullptr)),\n          size_(std::exchange(other.size_, 0)),\n          cap_(std::exchange(other.cap_, 0)) {}\n\n    ScopedBuffer& operator=(ScopedBuffer&& other) noexcept {\n        if (this == &other) {\n            return *this;\n        }\n        delete[] data_;\n        data_ = std::exchange(other.data_, nullptr);\n        size_ = std::exchange(other.size_, 0);\n        cap_ = std::exchange(other.cap_, 0);\n        return *this;\n    }\n\n    void reserve(std::size_t new_cap) {\n        if (new_cap <= cap_) {\n            return;\n        }\n        auto* next = new std::uint8_t[new_cap];\n        if (size_ > 0) {\n            std::memcpy(next, data_, size_);\n        }\n        delete[] data_;\n        data_ = next;\n        cap_ = new_cap;\n    }\n\n    void append(std::span<const std::uint8_t> bytes) {\n        if (bytes.empty()) {\n            return;\n        }\n        std::size_t needed = size_ + bytes.size();\n        if (needed > cap_) {\n            std::size_t next_cap = cap_ > (needed / 2) ? cap_ * 2 : needed;\n            if (next_cap < needed) {\n                next_cap = needed;\n            }\n            auto* next = new std::uint8_t[next_cap];\n            if (size_ > 0) {\n                std::memcpy(next, data_, size_);\n            }\n            std::memcpy(next + size_, bytes.data(), bytes.size());\n            delete[] data_;\n            data_ = next;\n            cap_ = next_cap;\n            size_ = needed;\n            return;\n        }\n        std::memmove(data_ + size_, bytes.data(), bytes.size());\n        size_ = needed;\n    }\n\n    std::size_t size() const noexcept { return size_; }\n    std::size_t capacity() const noexcept { return cap_; }\n    const std::uint8_t* data() const noexcept { return data_; }\n    std::uint8_t* data() noexcept { return data_; }\n    std::span<const std::uint8_t> view() const noexcept { return {data_, size_}; }\n\nprivate:\n    void swap(ScopedBuffer& other) noexcept {\n        std::swap(data_, other.data_);\n        std::swap(size_, other.size_);\n        std::swap(cap_, other.cap_);\n    }\n\n    std::uint8_t* data_ = nullptr;\n    std::size_t size_ = 0;\n    std::size_t cap_ = 0;\n};\n",
+  "test_code": "#include <array>\n#include <cassert>\n#include <cstdint>\n#include <utility>\n\nint main() {\n    // 1. Default and zero-size constructors\n    {\n        ScopedBuffer a;\n        assert(a.size() == 0 && a.capacity() == 0 && a.data() == nullptr && a.view().empty());\n        ScopedBuffer b(0, 0xFF);\n        assert(b.size() == 0 && b.capacity() == 0 && b.data() == nullptr);\n    }\n\n    // 2. Deep copy construction isolates buffers\n    {\n        ScopedBuffer a(4, 0xAB);\n        ScopedBuffer b(a);\n        assert(b.size() == 4 && b.data() != a.data());\n        b.data()[0] = 0x11;\n        assert(a.view()[0] == 0xAB && b.view()[0] == 0x11);\n    }\n\n    // 3. Copy assignment updates capacity and handles self-assignment\n    {\n        ScopedBuffer a(2, 0x10);\n        ScopedBuffer b(8, 0x20);\n        a = b;\n        assert(a.size() == 8 && a.capacity() >= 8 && a.view()[7] == 0x20);\n        auto& ref = a;\n        a = ref;\n        assert(a.size() == 8 && a.view()[0] == 0x20 && a.view()[7] == 0x20);\n        // Copy empty into non-empty\n        ScopedBuffer empty;\n        a = empty;\n        assert(a.size() == 0 && a.data() == nullptr);\n    }\n\n    // 4. Move construction nulls source (no double-free)\n    {\n        ScopedBuffer a(5, 0x33);\n        const std::uint8_t* orig = a.data();\n        ScopedBuffer b(std::move(a));\n        assert(a.data() == nullptr && a.size() == 0 && a.capacity() == 0);\n        assert(b.data() == orig && b.size() == 5 && b.view()[4] == 0x33);\n    }\n\n    // 5. Move assignment frees old storage (no leak) and handles self-move\n    {\n        ScopedBuffer a(16, 0x44);\n        ScopedBuffer b(4, 0x55);\n        a = std::move(b);\n        assert(b.data() == nullptr && b.size() == 0 && b.capacity() == 0);\n        assert(a.size() == 4 && a.view()[0] == 0x55);\n        auto& ref = a;\n        a = std::move(ref);\n        assert(a.size() == 4 && a.view()[0] == 0x55);\n    }\n\n    // 6. Self-aliasing append when reallocation is required\n    {\n        ScopedBuffer a(3, 0x7A);\n        a.data()[0] = 1;\n        a.data()[1] = 2;\n        a.data()[2] = 3;\n        a.append(a.view());\n        assert(a.size() == 6);\n        std::array<std::uint8_t, 6> expect{1, 2, 3, 1, 2, 3};\n        for (std::size_t i = 0; i < 6; ++i) {\n            assert(a.view()[i] == expect[i]);\n        }\n    }\n\n    // 7. Self-aliasing append without reallocation\n    {\n        ScopedBuffer a(2, 0);\n        a.data()[0] = 9;\n        a.data()[1] = 8;\n        a.reserve(10);\n        a.append(a.view());\n        assert(a.size() == 4 && a.view()[2] == 9 && a.view()[3] == 8);\n    }\n\n    // 8. Repeated appends and empty append\n    {\n        ScopedBuffer a;\n        a.append({});\n        assert(a.size() == 0);\n        std::array<std::uint8_t, 3> chunk{4, 5, 6};\n        for (int i = 0; i < 40; ++i) {\n            a.append(chunk);\n        }\n        assert(a.size() == 120 && a.capacity() >= 120);\n        assert(a.view()[0] == 4 && a.view()[119] == 6);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "id": "cpp_refactor_01",
+  "lang": "cpp",
+  "category": "refactor",
+  "title": "Refactor linear-scan LruCache into O(1) LruTtlCache with saturating TTL expiry",
+  "fn_name": "LruTtlCache",
+  "signature": "template <typename K, typename V> class LruTtlCache",
+  "starter_code": "#include <algorithm>\n#include <cstddef>\n#include <optional>\n#include <utility>\n#include <vector>\n\n// Version 1 cache: linear scan over a vector, no TTL support.\ntemplate <typename K, typename V>\nclass LruCache {\npublic:\n    explicit LruCache(std::size_t capacity) : cap_(capacity) {}\n\n    std::optional<V> get(const K& key) {\n        for (auto it = entries_.begin(); it != entries_.end(); ++it) {\n            if (it->first == key) {\n                auto entry = std::move(*it);\n                entries_.erase(it);\n                entries_.insert(entries_.begin(), std::move(entry));\n                return entries_.front().second;\n            }\n        }\n        return std::nullopt;\n    }\n\n    void put(const K& key, V value) {\n        if (cap_ == 0) return;\n        for (auto it = entries_.begin(); it != entries_.end(); ++it) {\n            if (it->first == key) {\n                entries_.erase(it);\n                entries_.insert(entries_.begin(), {key, std::move(value)});\n                return;\n            }\n        }\n        if (entries_.size() == cap_) {\n            entries_.pop_back();\n        }\n        entries_.insert(entries_.begin(), {key, std::move(value)});\n    }\n\n    std::size_t size() const noexcept { return entries_.size(); }\n    std::size_t capacity() const noexcept { return cap_; }\n\nprivate:\n    std::size_t cap_;\n    std::vector<std::pair<K, V>> entries_;\n};\n",
+  "canonical": {
+   "goal": "Refactor the naive O(N) vector-backed LruCache into an O(1) average-time LruTtlCache<K, V> backed by std::list and std::unordered_map with per-entry TTL expiration.",
+   "inputs": {
+    "capacity": "std::size_t maximum number of stored entries.",
+    "key": "const K& hashable, equality-comparable cache key.",
+    "value": "V cached value.",
+    "now_ms": "std::int64_t current monotonic timestamp in milliseconds.",
+    "ttl_ms": "std::int64_t time-to-live duration in milliseconds."
+   },
+   "outputs": "Class template LruTtlCache<K, V> with explicit LruTtlCache(std::size_t capacity), void put(const K& key, V value, std::int64_t now_ms, std::int64_t ttl_ms), std::optional<V> get(const K& key, std::int64_t now_ms), bool erase(const K& key), std::size_t purge_expired(std::int64_t now_ms), std::size_t size() const noexcept, and std::size_t capacity() const noexcept.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "capacity == 0",
+     "act": "put is a no-op, get returns std::nullopt, and size() is always 0"
+    },
+    {
+     "id": "R2",
+     "cond": "computing expiration timestamp",
+     "act": "expires_at = saturating_add(now_ms, ttl_ms) clamped to std::numeric_limits<std::int64_t>::max() to prevent signed overflow; an entry is expired at timestamp t iff t >= expires_at"
+    },
+    {
+     "id": "R3",
+     "cond": "put(key, value, now_ms, ttl_ms)",
+     "act": "if ttl_ms <= 0, erase key if present and return without inserting; otherwise if key exists (even if expired), update its value and expires_at and promote it to MRU front without eviction; if key does not exist and size() == capacity(), evict the single LRU back entry first, then insert at MRU front"
+    },
+    {
+     "id": "R4",
+     "cond": "get(key, now_ms)",
+     "act": "look up key in O(1); if missing, return std::nullopt; if now_ms >= expires_at, remove the entry and return std::nullopt; otherwise promote it to MRU front and return a copy of value"
+    },
+    {
+     "id": "R5",
+     "cond": "erase(key)",
+     "act": "if key is present, remove it and return true; otherwise return false"
+    },
+    {
+     "id": "R6",
+     "cond": "purge_expired(now_ms)",
+     "act": "remove all entries with now_ms >= expires_at and return the number of entries removed"
+    }
+   ],
+   "invariants": [
+    "size() never exceeds capacity().",
+    "std::list iterators stored in std::unordered_map remain valid across splice and unrelated insertions/erasures.",
+    "No signed int64 overflow when computing now_ms + ttl_ms."
+   ],
+   "edge_cases": [
+    "now_ms == expires_at is considered expired, whereas now_ms == expires_at - 1 is still valid.",
+    "put with ttl_ms <= 0 deletes an existing entry for that key.",
+    "now_ms = INT64_MAX - 10 with ttl_ms = 1000 saturates expires_at to INT64_MAX."
+   ],
+   "complexity": "O(1) average time for put, get, and erase; O(size) for purge_expired.",
+   "forbidden": [
+    "External libraries (C++20 standard library only)",
+    "O(N) linear scan inside get, put, or erase",
+    "Signed integer overflow when adding now_ms + ttl_ms"
+   ],
+   "anti_patterns": [
+    "External libraries (C++20 standard library only)",
+    "O(N) linear scan inside get, put, or erase",
+    "Signed integer overflow when adding now_ms + ttl_ms"
+   ],
+   "examples": [
+    {
+     "in": "LruTtlCache<int,int> c(2); c.put(1,10,0,50); c.get(1,49), c.get(1,50)",
+     "out": "std::optional<int>(10), std::nullopt"
+    },
+    {
+     "in": "LruTtlCache<int,int> c(2); c.put(1,1,0,100); c.put(2,2,0,100); c.get(1,1); c.put(3,3,2,100); c.get(2,3)",
+     "out": "std::nullopt (key 2 evicted as LRU)"
+    }
+   ]
+  },
+  "english_prose": "The version 1 `LruCache<K, V>` below uses an O(N) linear scan over `std::vector` and has no TTL support. Please refactor it into version 2, `template <typename K, typename V> class LruTtlCache`, backed by `std::list` and `std::unordered_map` for O(1) average-time operations with per-entry TTL expiration; wherever this differs from version 1, follow this specification.\n\nProvide `explicit LruTtlCache(std::size_t capacity)`, `void put(const K& key, V value, std::int64_t now_ms, std::int64_t ttl_ms)`, `std::optional<V> get(const K& key, std::int64_t now_ms)`, `bool erase(const K& key)`, `std::size_t purge_expired(std::int64_t now_ms)`, `std::size_t size() const noexcept`, and `std::size_t capacity() const noexcept`. When `capacity == 0`, `put` is a no-op, `get` returns `std::nullopt`, and `size()` is always 0.\n\nCompute `expires_at` via saturating addition of `now_ms + ttl_ms`, clamped to `std::numeric_limits<std::int64_t>::max()` so signed overflow never occurs (for example `now_ms = INT64_MAX - 10` with `ttl_ms = 1000` saturates to `INT64_MAX`). An entry is expired at timestamp `t` iff `t >= expires_at` (so `expires_at - 1` is still valid while `expires_at` is expired). In `put`, if `ttl_ms <= 0`, erase `key` if present and return without inserting. Otherwise if `key` already exists (even if expired), update its value and `expires_at` and promote it to the MRU front without eviction. If `key` does not exist and `size() == capacity()`, evict the single LRU back entry first, then insert at the MRU front.\n\nIn `get(key, now_ms)`, look up `key` in O(1); if missing, return `std::nullopt`; if `now_ms >= expires_at`, remove the entry and return `std::nullopt`; otherwise promote it to MRU front and return a copy of its value. `erase(key)` removes `key` if present and returns `true`, else `false`. `purge_expired(now_ms)` removes all entries with `now_ms >= expires_at` and returns the count removed.\n\nMaintain `size() <= capacity()` and iterator validity across `splice` and unrelated inserts/erases. `put`, `get`, and `erase` must run in O(1) average time (no O(N) linear scan), and `purge_expired` in O(size). Use the C++20 standard library only without external libraries or signed overflow UB.\n\nFor example, `LruTtlCache<int,int> c(2); c.put(1,10,0,50); c.get(1,49), c.get(1,50)` returns `std::optional<int>(10), std::nullopt`, and `LruTtlCache<int,int> c(2); c.put(1,1,0,100); c.put(2,2,0,100); c.get(1,1); c.put(3,3,2,100); c.get(2,3)` returns `std::nullopt (key 2 evicted as LRU)`.\n\nHere is the current code:\n\n```cpp\n#include <algorithm>\n#include <cstddef>\n#include <optional>\n#include <utility>\n#include <vector>\n\n// Version 1 cache: linear scan over a vector, no TTL support.\ntemplate <typename K, typename V>\nclass LruCache {\npublic:\n    explicit LruCache(std::size_t capacity) : cap_(capacity) {}\n\n    std::optional<V> get(const K& key) {\n        for (auto it = entries_.begin(); it != entries_.end(); ++it) {\n            if (it->first == key) {\n                auto entry = std::move(*it);\n                entries_.erase(it);\n                entries_.insert(entries_.begin(), std::move(entry));\n                return entries_.front().second;\n            }\n        }\n        return std::nullopt;\n    }\n\n    void put(const K& key, V value) {\n        if (cap_ == 0) return;\n        for (auto it = entries_.begin(); it != entries_.end(); ++it) {\n            if (it->first == key) {\n                entries_.erase(it);\n                entries_.insert(entries_.begin(), {key, std::move(value)});\n                return;\n            }\n        }\n        if (entries_.size() == cap_) {\n            entries_.pop_back();\n        }\n        entries_.insert(entries_.begin(), {key, std::move(value)});\n    }\n\n    std::size_t size() const noexcept { return entries_.size(); }\n    std::size_t capacity() const noexcept { return cap_; }\n\nprivate:\n    std::size_t cap_;\n    std::vector<std::pair<K, V>> entries_;\n};\n```\n\nReply with the complete C++20 code only (no main function and no tests).",
+  "reference_solution": "#include <cstddef>\n#include <cstdint>\n#include <limits>\n#include <list>\n#include <optional>\n#include <unordered_map>\n#include <utility>\n\ntemplate <typename K, typename V>\nclass LruTtlCache {\npublic:\n    explicit LruTtlCache(std::size_t capacity) : cap_(capacity) {}\n\n    void put(const K& key, V value, std::int64_t now_ms, std::int64_t ttl_ms) {\n        if (cap_ == 0) {\n            return;\n        }\n        if (ttl_ms <= 0) {\n            erase(key);\n            return;\n        }\n        std::int64_t exp = saturating_add(now_ms, ttl_ms);\n        auto it = index_.find(key);\n        if (it != index_.end()) {\n            it->second->value = std::move(value);\n            it->second->expires_at = exp;\n            order_.splice(order_.begin(), order_, it->second);\n            return;\n        }\n        if (order_.size() == cap_) {\n            auto& victim = order_.back();\n            index_.erase(victim.key);\n            order_.pop_back();\n        }\n        order_.push_front(Node{key, std::move(value), exp});\n        index_[order_.front().key] = order_.begin();\n    }\n\n    std::optional<V> get(const K& key, std::int64_t now_ms) {\n        auto it = index_.find(key);\n        if (it == index_.end()) {\n            return std::nullopt;\n        }\n        if (now_ms >= it->second->expires_at) {\n            order_.erase(it->second);\n            index_.erase(it);\n            return std::nullopt;\n        }\n        order_.splice(order_.begin(), order_, it->second);\n        return it->second->value;\n    }\n\n    bool erase(const K& key) {\n        auto it = index_.find(key);\n        if (it == index_.end()) {\n            return false;\n        }\n        order_.erase(it->second);\n        index_.erase(it);\n        return true;\n    }\n\n    std::size_t purge_expired(std::int64_t now_ms) {\n        std::size_t removed = 0;\n        for (auto it = order_.begin(); it != order_.end();) {\n            if (now_ms >= it->expires_at) {\n                index_.erase(it->key);\n                it = order_.erase(it);\n                ++removed;\n            } else {\n                ++it;\n            }\n        }\n        return removed;\n    }\n\n    std::size_t size() const noexcept { return order_.size(); }\n    std::size_t capacity() const noexcept { return cap_; }\n\nprivate:\n    struct Node {\n        K key;\n        V value;\n        std::int64_t expires_at;\n    };\n\n    static std::int64_t saturating_add(std::int64_t a, std::int64_t b) noexcept {\n        constexpr std::int64_t mx = std::numeric_limits<std::int64_t>::max();\n        if (a > mx - b) {\n            return mx;\n        }\n        return a + b;\n    }\n\n    std::size_t cap_;\n    std::list<Node> order_;\n    std::unordered_map<K, typename std::list<Node>::iterator> index_;\n};\n",
+  "test_code": "#include <cassert>\n#include <cstdint>\n#include <limits>\n#include <string>\n\nint main() {\n    // 1. Zero capacity\n    {\n        LruTtlCache<int, int> c(0);\n        c.put(1, 10, 0, 100);\n        assert(c.size() == 0 && c.capacity() == 0 && !c.get(1, 0).has_value());\n    }\n\n    // 2. Basic LRU eviction order and get promotion\n    {\n        LruTtlCache<int, std::string> c(2);\n        c.put(1, \"a\", 0, 1000);\n        c.put(2, \"b\", 1, 1000);\n        assert(c.get(1, 2).value() == \"a\"); // 1 becomes MRU, 2 becomes LRU\n        c.put(3, \"c\", 3, 1000);            // evicts 2\n        assert(!c.get(2, 4).has_value());\n        assert(c.get(1, 4).value() == \"a\");\n        assert(c.get(3, 4).value() == \"c\");\n    }\n\n    // 3. Exact TTL boundary: expired iff now_ms >= expires_at\n    {\n        LruTtlCache<std::string, int> c(3);\n        c.put(\"k\", 42, 100, 50); // expires_at = 150\n        assert(c.get(\"k\", 149).value() == 42);\n        assert(!c.get(\"k\", 150).has_value());\n        assert(c.size() == 0);\n    }\n\n    // 4. Non-positive TTL removes existing key and does not insert\n    {\n        LruTtlCache<int, int> c(2);\n        c.put(1, 10, 0, 100);\n        c.put(1, 20, 10, 0);\n        assert(c.size() == 0 && !c.get(1, 10).has_value());\n        c.put(2, 30, 10, -5);\n        assert(c.size() == 0);\n    }\n\n    // 5. Updating an existing key refreshes TTL and promotes without evicting\n    {\n        LruTtlCache<int, int> c(2);\n        c.put(1, 10, 0, 50);\n        c.put(2, 20, 0, 50);\n        c.put(1, 11, 60, 100); // 1 was expired, refreshed to expires_at=160 and MRU\n        assert(c.size() == 2);\n        assert(c.get(1, 70).value() == 11);\n        assert(!c.get(2, 70).has_value());\n        assert(c.size() == 1);\n    }\n\n    // 6. Saturating TTL addition avoids signed overflow UB\n    {\n        LruTtlCache<int, int> c(2);\n        constexpr std::int64_t mx = std::numeric_limits<std::int64_t>::max();\n        c.put(1, 99, mx - 10, 1000); // saturates to mx\n        assert(c.get(1, mx - 1).value() == 99);\n        assert(!c.get(1, mx).has_value());\n    }\n\n    // 7. erase() and purge_expired()\n    {\n        LruTtlCache<int, int> c(5);\n        c.put(1, 1, 0, 10);\n        c.put(2, 2, 0, 20);\n        c.put(3, 3, 0, 30);\n        c.put(4, 4, 0, 40);\n        assert(c.erase(2));\n        assert(!c.erase(2));\n        assert(c.purge_expired(30) == 2); // removes 1 (10) and 3 (30)\n        assert(c.size() == 1 && c.get(4, 30).value() == 4);\n    }\n\n    // 8. Large O(1) throughput test (20,000 ops)\n    {\n        LruTtlCache<int, int> c(1000);\n        for (int i = 0; i < 20000; ++i) {\n            c.put(i, i * 2, i, 5000);\n        }\n        assert(c.size() == 1000);\n        assert(!c.get(0, 20000).has_value());\n        assert(c.get(19999, 20000).value() == 39998);\n    }\n\n    return 0;\n}\n"
+ },
+ {
+  "id": "cpp_agent_01",
+  "lang": "cpp",
+  "category": "agent",
+  "title": "Stateful priority task scheduler with dependencies, retries, and cascade cancellation",
+  "fn_name": "TaskScheduler",
+  "signature": "class TaskScheduler",
+  "starter_code": "",
+  "canonical": {
+   "goal": "Implement a stateful TaskScheduler supporting task dependencies, priority dispatch, concurrency limits, retry cooldowns, and transitive cancellation cascades.",
+   "inputs": {
+    "max_concurrent": "std::size_t maximum number of tasks allowed in Running state simultaneously.",
+    "spec": "TaskSpec{std::string id, int priority, std::int64_t ready_at_ms, std::vector<std::string> deps, int max_retries, std::int64_t retry_delay_ms}.",
+    "now_ms": "std::int64_t current timestamp in milliseconds."
+   },
+   "outputs": "enum class TaskState : std::uint8_t { Pending, Running, Completed, Failed, Cancelled }, struct TaskSpec, and class TaskScheduler with explicit TaskScheduler(std::size_t max_concurrent), bool submit(TaskSpec spec), std::vector<std::string> dispatch(std::int64_t now_ms), bool complete(const std::string& id), bool fail(const std::string& id, std::int64_t now_ms), bool cancel(const std::string& id), std::optional<TaskState> state(const std::string& id) const, and std::size_t running_count() const noexcept.",
+   "rules": [
+    {
+     "id": "R1",
+     "cond": "submit(TaskSpec spec)",
+     "act": "return false if spec.id is empty, already exists, spec.max_retries < 0, spec.retry_delay_ms < 0, or spec.deps contains spec.id; otherwise deduplicate spec.deps, store the task in Pending state with attempts = 0 and a monotonically increasing submission sequence number, and return true (dependencies may refer to tasks submitted later)"
+    },
+    {
+     "id": "R2",
+     "cond": "dispatch(now_ms)",
+     "act": "find all eligible tasks (state == Pending, ready_at_ms <= now_ms, and every dependency ID exists and has state == Completed); sort eligible tasks by priority descending, then ready_at_ms ascending, then submission sequence ascending; start tasks while running_count() < max_concurrent, setting state to Running, incrementing attempts and running_count, and returning started IDs in dispatch order"
+    },
+    {
+     "id": "R3",
+     "cond": "complete(id)",
+     "act": "if id exists and is Running, transition it to Completed, decrement running_count, and return true; otherwise return false"
+    },
+    {
+     "id": "R4",
+     "cond": "fail(id, now_ms)",
+     "act": "if id does not exist or is not Running, return false; otherwise decrement running_count; if attempts <= max_retries (so up to 1 + max_retries total runs are allowed), set state back to Pending with ready_at_ms = saturating_add(now_ms, retry_delay_ms) clamped to INT64_MAX; otherwise set state to Failed and transitively set all Pending dependent tasks to Cancelled; return true"
+    },
+    {
+     "id": "R5",
+     "cond": "cancel(id)",
+     "act": "if id exists and is Pending, set its state to Cancelled, transitively set all Pending dependent tasks to Cancelled, and return true; otherwise return false"
+    },
+    {
+     "id": "R6",
+     "cond": "state(id) and running_count()",
+     "act": "state(id) returns std::nullopt if id was never submitted, otherwise its current TaskState; running_count() returns the number of tasks currently in Running state"
+    }
+   ],
+   "invariants": [
+    "running_count() never exceeds max_concurrent.",
+    "A task never enters Running unless all of its dependencies exist and are Completed.",
+    "Terminal states (Completed, Failed, Cancelled) never transition again.",
+    "Retry timestamp addition saturates at INT64_MAX without signed overflow UB."
+   ],
+   "edge_cases": [
+    "max_concurrent == 0 dispatches no tasks.",
+    "Dependent task submitted before its dependency waits until the dependency is submitted and Completed.",
+    "Duplicate dependency IDs in spec.deps do not cause errors or double-cancellation issues.",
+    "cancel() on a Running, Completed, Failed, or already Cancelled task returns false."
+   ],
+   "complexity": "O(V log V + E) per dispatch; O(V + E) per cancellation cascade.",
+   "forbidden": [
+    "External libraries (C++20 standard library only)",
+    "Non-deterministic map iteration order when breaking dispatch ties",
+    "Signed integer overflow when computing retry ready_at_ms"
+   ],
+   "anti_patterns": [
+    "External libraries (C++20 standard library only)",
+    "Non-deterministic map iteration order when breaking dispatch ties",
+    "Signed integer overflow when computing retry ready_at_ms"
+   ],
+   "examples": [
+    {
+     "in": "submit(root, max_retries=1, delay=50), dispatch(0), fail(root, 10), dispatch(59), dispatch(60)",
+     "out": "dispatch(0)={root}, dispatch(59)={}, dispatch(60)={root}"
+    },
+    {
+     "in": "submit(a), submit(b deps=[a]), submit(c deps=[b]), cancel(a)",
+     "out": "state(a)==Cancelled, state(b)==Cancelled, state(c)==Cancelled"
+    }
+   ]
+  },
+  "english_prose": "Please define `enum class TaskState : std::uint8_t { Pending, Running, Completed, Failed, Cancelled }`, `struct TaskSpec { std::string id; int priority; std::int64_t ready_at_ms; std::vector<std::string> deps; int max_retries; std::int64_t retry_delay_ms; }`, and implement `class TaskScheduler`, a stateful scheduler supporting task dependencies, priority dispatch, concurrency limits, retry cooldowns, and transitive cancellation cascades.\n\nProvide `explicit TaskScheduler(std::size_t max_concurrent)`, `bool submit(TaskSpec spec)`, `std::vector<std::string> dispatch(std::int64_t now_ms)`, `bool complete(const std::string& id)`, `bool fail(const std::string& id, std::int64_t now_ms)`, `bool cancel(const std::string& id)`, `std::optional<TaskState> state(const std::string& id) const`, and `std::size_t running_count() const noexcept`. In `submit`, return `false` if `spec.id` is empty, already exists, `spec.max_retries < 0`, `spec.retry_delay_ms < 0`, or `spec.deps` contains `spec.id`. Otherwise deduplicate `spec.deps`, store the task in `Pending` state with `attempts = 0` and a monotonically increasing submission sequence number, and return `true`. Dependencies may refer to task IDs submitted later.\n\nIn `dispatch(now_ms)`, find all eligible tasks whose state is `Pending`, `ready_at_ms <= now_ms`, and every dependency ID exists and has state `Completed`. Sort eligible tasks by `priority` descending, then `ready_at_ms` ascending, then submission sequence ascending (never rely on hash-map order for tie-breaking). Start tasks while `running_count() < max_concurrent`, transitioning each to `Running`, incrementing `attempts` and `running_count`, and returning started IDs in dispatch order. If `max_concurrent == 0`, dispatch nothing.\n\nIn `complete(id)`, if `id` exists and is `Running`, transition it to `Completed`, decrement `running_count`, and return `true`; else return `false`. In `fail(id, now_ms)`, if `id` does not exist or is not `Running`, return `false`; otherwise decrement `running_count`. If `attempts <= max_retries` (allowing `1 + max_retries` total runs), transition it back to `Pending` with `ready_at_ms` set to saturating `now_ms + retry_delay_ms` clamped at `INT64_MAX`; otherwise transition it to `Failed` and transitively transition all `Pending` dependent tasks to `Cancelled`, returning `true`. In `cancel(id)`, if `id` exists and is `Pending`, set it to `Cancelled`, transitively set all `Pending` dependent tasks to `Cancelled`, and return `true`; on Running, Completed, Failed, or already Cancelled tasks return `false`.\n\n`state(id)` returns `std::nullopt` if never submitted, else its current `TaskState`. `running_count()` must never exceed `max_concurrent`, tasks must never run before all dependencies exist and are `Completed`, and terminal states (`Completed`, `Failed`, `Cancelled`) never transition again. Target O(V log V + E) per dispatch and O(V + E) per cancellation cascade, using C++20 standard library only with no signed overflow UB.\n\nFor example, `submit(root, max_retries=1, delay=50), dispatch(0), fail(root, 10), dispatch(59), dispatch(60)` produces `dispatch(0)={root}, dispatch(59)={}, dispatch(60)={root}`, and `submit(a), submit(b deps=[a]), submit(c deps=[b]), cancel(a)` leaves `state(a)==Cancelled, state(b)==Cancelled, state(c)==Cancelled`.\n\nReply with the complete C++20 code only (no main function and no tests).",
+  "reference_solution": "#include <algorithm>\n#include <cstddef>\n#include <cstdint>\n#include <limits>\n#include <optional>\n#include <queue>\n#include <string>\n#include <unordered_map>\n#include <unordered_set>\n#include <vector>\n\nenum class TaskState : std::uint8_t {\n    Pending,\n    Running,\n    Completed,\n    Failed,\n    Cancelled\n};\n\nstruct TaskSpec {\n    std::string id;\n    int priority;\n    std::int64_t ready_at_ms;\n    std::vector<std::string> deps;\n    int max_retries;\n    std::int64_t retry_delay_ms;\n};\n\nclass TaskScheduler {\npublic:\n    explicit TaskScheduler(std::size_t max_concurrent) : max_concurrent_(max_concurrent) {}\n\n    bool submit(TaskSpec spec) {\n        if (spec.id.empty() || spec.max_retries < 0 || spec.retry_delay_ms < 0) {\n            return false;\n        }\n        if (tasks_.contains(spec.id)) {\n            return false;\n        }\n        std::vector<std::string> unique_deps;\n        std::unordered_set<std::string> seen;\n        for (const auto& d : spec.deps) {\n            if (d == spec.id) {\n                return false;\n            }\n            if (seen.insert(d).second) {\n                unique_deps.push_back(d);\n            }\n        }\n        std::string id = spec.id;\n        Entry e;\n        e.id = id;\n        e.priority = spec.priority;\n        e.ready_at_ms = spec.ready_at_ms;\n        e.deps = std::move(unique_deps);\n        e.max_retries = spec.max_retries;\n        e.retry_delay_ms = spec.retry_delay_ms;\n        e.seq = next_seq_++;\n        e.state = TaskState::Pending;\n\n        for (const auto& d : e.deps) {\n            dependents_[d].push_back(id);\n        }\n        tasks_.emplace(id, std::move(e));\n        return true;\n    }\n\n    std::vector<std::string> dispatch(std::int64_t now_ms) {\n        std::vector<std::string> started;\n        if (running_ >= max_concurrent_) {\n            return started;\n        }\n        std::vector<Entry*> eligible;\n        for (auto& [id, e] : tasks_) {\n            if (e.state != TaskState::Pending || e.ready_at_ms > now_ms) {\n                continue;\n            }\n            bool deps_ok = true;\n            for (const auto& d : e.deps) {\n                auto it = tasks_.find(d);\n                if (it == tasks_.end() || it->second.state != TaskState::Completed) {\n                    deps_ok = false;\n                    break;\n                }\n            }\n            if (deps_ok) {\n                eligible.push_back(&e);\n            }\n        }\n        std::sort(eligible.begin(), eligible.end(), [](const Entry* a, const Entry* b) {\n            if (a->priority != b->priority) return a->priority > b->priority;\n            if (a->ready_at_ms != b->ready_at_ms) return a->ready_at_ms < b->ready_at_ms;\n            return a->seq < b->seq;\n        });\n\n        for (Entry* e : eligible) {\n            if (running_ >= max_concurrent_) {\n                break;\n            }\n            e->state = TaskState::Running;\n            ++e->attempts;\n            ++running_;\n            started.push_back(e->id);\n        }\n        return started;\n    }\n\n    bool complete(const std::string& id) {\n        auto it = tasks_.find(id);\n        if (it == tasks_.end() || it->second.state != TaskState::Running) {\n            return false;\n        }\n        it->second.state = TaskState::Completed;\n        --running_;\n        return true;\n    }\n\n    bool fail(const std::string& id, std::int64_t now_ms) {\n        auto it = tasks_.find(id);\n        if (it == tasks_.end() || it->second.state != TaskState::Running) {\n            return false;\n        }\n        --running_;\n        Entry& e = it->second;\n        if (e.attempts <= e.max_retries) {\n            e.state = TaskState::Pending;\n            e.ready_at_ms = saturating_add(now_ms, e.retry_delay_ms);\n        } else {\n            e.state = TaskState::Failed;\n            cascade_cancel_dependents(id);\n        }\n        return true;\n    }\n\n    bool cancel(const std::string& id) {\n        auto it = tasks_.find(id);\n        if (it == tasks_.end() || it->second.state != TaskState::Pending) {\n            return false;\n        }\n        it->second.state = TaskState::Cancelled;\n        cascade_cancel_dependents(id);\n        return true;\n    }\n\n    std::optional<TaskState> state(const std::string& id) const {\n        auto it = tasks_.find(id);\n        if (it == tasks_.end()) {\n            return std::nullopt;\n        }\n        return it->second.state;\n    }\n\n    std::size_t running_count() const noexcept { return running_; }\n\nprivate:\n    struct Entry {\n        std::string id;\n        int priority = 0;\n        std::int64_t ready_at_ms = 0;\n        std::vector<std::string> deps;\n        int max_retries = 0;\n        std::int64_t retry_delay_ms = 0;\n        std::uint64_t seq = 0;\n        int attempts = 0;\n        TaskState state = TaskState::Pending;\n    };\n\n    static std::int64_t saturating_add(std::int64_t a, std::int64_t b) noexcept {\n        constexpr std::int64_t mx = std::numeric_limits<std::int64_t>::max();\n        if (a > mx - b) {\n            return mx;\n        }\n        return a + b;\n    }\n\n    void cascade_cancel_dependents(const std::string& root) {\n        std::queue<std::string> q;\n        q.push(root);\n        while (!q.empty()) {\n            std::string cur = std::move(q.front());\n            q.pop();\n            auto dep_it = dependents_.find(cur);\n            if (dep_it == dependents_.end()) {\n                continue;\n            }\n            for (const auto& child : dep_it->second) {\n                auto t_it = tasks_.find(child);\n                if (t_it != tasks_.end() && t_it->second.state == TaskState::Pending) {\n                    t_it->second.state = TaskState::Cancelled;\n                    q.push(child);\n                }\n            }\n        }\n    }\n\n    std::size_t max_concurrent_;\n    std::size_t running_ = 0;\n    std::uint64_t next_seq_ = 0;\n    std::unordered_map<std::string, Entry> tasks_;\n    std::unordered_map<std::string, std::vector<std::string>> dependents_;\n};\n",
+  "test_code": "#include <cassert>\n#include <cstdint>\n#include <limits>\n#include <string>\n#include <vector>\n\nint main() {\n    // 1. Submit validation (empty id, duplicate, negative retries/delay, self-dep)\n    {\n        TaskScheduler s(2);\n        assert(!s.submit({\"\", 1, 0, {}, 0, 0}));\n        assert(!s.submit({\"a\", 1, 0, {}, -1, 0}));\n        assert(!s.submit({\"a\", 1, 0, {}, 0, -5}));\n        assert(!s.submit({\"a\", 1, 0, {\"a\"}, 0, 0}));\n        assert(s.submit({\"a\", 1, 0, {}, 0, 0}));\n        assert(!s.submit({\"a\", 2, 0, {}, 0, 0}));\n        assert(!s.state(\"missing\").has_value());\n    }\n\n    // 2. Priority, ready_at_ms, and submission-order tie-breaking + concurrency cap\n    {\n        TaskScheduler s(2);\n        assert(s.submit({\"t1\", 5, 10, {}, 0, 0}));\n        assert(s.submit({\"t2\", 10, 20, {}, 0, 0}));\n        assert(s.submit({\"t3\", 5, 5, {}, 0, 0}));\n        assert(s.submit({\"t4\", 5, 5, {}, 0, 0}));\n        auto d1 = s.dispatch(20);\n        assert((d1 == std::vector<std::string>{\"t2\", \"t3\"}));\n        assert(s.running_count() == 2);\n        assert(s.dispatch(100).empty()); // cap reached\n        assert(s.complete(\"t2\"));\n        assert(!s.complete(\"t2\")); // cannot complete twice\n        auto d2 = s.dispatch(20);\n        assert((d2 == std::vector<std::string>{\"t4\"}));\n    }\n\n    // 3. Dependency ordering (including dep submitted after dependent)\n    {\n        TaskScheduler s(4);\n        assert(s.submit({\"child\", 100, 0, {\"parent\"}, 0, 0}));\n        assert(s.dispatch(0).empty()); // parent not submitted yet\n        assert(s.submit({\"parent\", 1, 0, {}, 0, 0}));\n        assert((s.dispatch(0) == std::vector<std::string>{\"parent\"}));\n        assert(s.dispatch(0).empty());\n        assert(s.complete(\"parent\"));\n        assert((s.dispatch(0) == std::vector<std::string>{\"child\"}));\n        assert(s.complete(\"child\"));\n        assert(s.state(\"child\") == TaskState::Completed);\n    }\n\n    // 4. Retry with cooldown, then eventual failure cascades cancellation\n    {\n        TaskScheduler s(2);\n        assert(s.submit({\"root\", 10, 0, {}, 1, 50}));\n        assert(s.submit({\"mid\", 10, 0, {\"root\"}, 0, 0}));\n        assert(s.submit({\"leaf\", 10, 0, {\"mid\"}, 0, 0}));\n        assert((s.dispatch(0) == std::vector<std::string>{\"root\"}));\n        assert(s.fail(\"root\", 10)); // attempt 1 failed -> retry at 60\n        assert(s.state(\"root\") == TaskState::Pending);\n        assert(s.state(\"mid\") == TaskState::Pending);\n        assert(s.dispatch(59).empty());\n        assert((s.dispatch(60) == std::vector<std::string>{\"root\"}));\n        assert(s.fail(\"root\", 70)); // attempt 2 failed -> retries exhausted\n        assert(s.state(\"root\") == TaskState::Failed);\n        assert(s.state(\"mid\") == TaskState::Cancelled);\n        assert(s.state(\"leaf\") == TaskState::Cancelled);\n        assert(s.running_count() == 0);\n    }\n\n    // 5. Explicit cancel on pending cascades, cancel on running/completed fails\n    {\n        TaskScheduler s(2);\n        assert(s.submit({\"a\", 1, 0, {}, 0, 0}));\n        assert(s.submit({\"b\", 1, 0, {\"a\"}, 0, 0}));\n        assert(s.submit({\"c\", 1, 0, {\"b\"}, 0, 0}));\n        assert(s.submit({\"r\", 10, 0, {}, 0, 0}));\n        assert(s.cancel(\"a\"));\n        assert(!s.cancel(\"a\")); // already cancelled\n        assert(s.state(\"a\") == TaskState::Cancelled);\n        assert(s.state(\"b\") == TaskState::Cancelled);\n        assert(s.state(\"c\") == TaskState::Cancelled);\n        assert((s.dispatch(0) == std::vector<std::string>{\"r\"}));\n        assert(!s.cancel(\"r\")); // running cannot be cancelled\n        assert(s.complete(\"r\"));\n        assert(!s.cancel(\"r\"));\n    }\n\n    // 6. Zero max_concurrent dispatches nothing\n    {\n        TaskScheduler s(0);\n        assert(s.submit({\"x\", 1, 0, {}, 0, 0}));\n        assert(s.dispatch(1000).empty());\n        assert(s.state(\"x\") == TaskState::Pending);\n    }\n\n    // 7. Duplicate dependencies in TaskSpec and saturating retry timestamp\n    {\n        TaskScheduler s(2);\n        constexpr std::int64_t mx = std::numeric_limits<std::int64_t>::max();\n        assert(s.submit({\"p\", 1, 0, {}, 1, 100}));\n        assert(s.submit({\"q\", 1, 0, {\"p\", \"p\"}, 0, 0}));\n        assert((s.dispatch(0) == std::vector<std::string>{\"p\"}));\n        assert(s.fail(\"p\", mx - 10)); // saturates to mx\n        assert(s.dispatch(mx - 1).empty());\n        assert((s.dispatch(mx) == std::vector<std::string>{\"p\"}));\n        assert(s.complete(\"p\"));\n        assert((s.dispatch(mx) == std::vector<std::string>{\"q\"}));\n    }\n\n    // 8. Diamond dependency requires all parents Completed\n    {\n        TaskScheduler s(4);\n        assert(s.submit({\"a\", 1, 0, {}, 0, 0}));\n        assert(s.submit({\"b\", 1, 0, {\"a\"}, 0, 0}));\n        assert(s.submit({\"c\", 1, 0, {\"a\"}, 0, 0}));\n        assert(s.submit({\"d\", 1, 0, {\"b\", \"c\"}, 0, 0}));\n        assert((s.dispatch(0) == std::vector<std::string>{\"a\"}));\n        assert(s.complete(\"a\"));\n        assert((s.dispatch(0) == std::vector<std::string>{\"b\", \"c\"}));\n        assert(s.complete(\"b\"));\n        assert(s.dispatch(0).empty()); // c still running\n        assert(s.complete(\"c\"));\n        assert((s.dispatch(0) == std::vector<std::string>{\"d\"}));\n    }\n    return 0;\n}\n"
+ }
+]
