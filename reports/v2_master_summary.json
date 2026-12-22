@@ -461,24 +461,24 @@
         "n": 318,
         "arms": {
           "E5_CONTRACT": {
-            "passed": 33,
-            "n": 53,
-            "rate": 62.26
-          },
-          "F26_ROUTER": {
             "passed": 30,
             "n": 53,
             "rate": 56.6
           },
-          "F28_NATIVE": {
-            "passed": 35,
-            "n": 53,
-            "rate": 66.04
-          },
-          "F36_PIECEWISE": {
+          "F26_ROUTER": {
             "passed": 32,
             "n": 53,
             "rate": 60.38
+          },
+          "F28_NATIVE": {
+            "passed": 30,
+            "n": 53,
+            "rate": 56.6
+          },
+          "F36_PIECEWISE": {
+            "passed": 34,
+            "n": 53,
+            "rate": 64.15
           },
           "M_PLUS": {
             "passed": 32,
@@ -491,15 +491,105 @@
             "rate": 56.6
           }
         },
-        "best": "F28_NATIVE",
+        "best": "F36_PIECEWISE",
         "perm_best": {
           "n_tasks": 53,
-          "rate_a": 66.04,
+          "rate_a": 64.15,
           "rate_b": 56.6,
-          "delta_pp": 9.43,
-          "p_two_sided": 0.3049
+          "delta_pp": 7.55,
+          "p_two_sided": 0.438
         },
-        "h1_clean": false
+        "h1_clean": true
+      },
+      "Qwen3-4B-Dense": {
+        "sampling": "T=0.7, p=0.80, k=20",
+        "n": 318,
+        "arms": {
+          "E5_CONTRACT": {
+            "passed": 25,
+            "n": 53,
+            "rate": 47.17
+          },
+          "F26_ROUTER": {
+            "passed": 22,
+            "n": 53,
+            "rate": 41.51
+          },
+          "F28_NATIVE": {
+            "passed": 24,
+            "n": 53,
+            "rate": 45.28
+          },
+          "F36_PIECEWISE": {
+            "passed": 23,
+            "n": 53,
+            "rate": 43.4
+          },
+          "M_PLUS": {
+            "passed": 21,
+            "n": 53,
+            "rate": 39.62
+          },
+          "P_RAW": {
+            "passed": 18,
+            "n": 53,
+            "rate": 33.96
+          }
+        },
+        "best": "E5_CONTRACT",
+        "perm_best": {
+          "n_tasks": 53,
+          "rate_a": 47.17,
+          "rate_b": 33.96,
+          "delta_pp": 13.21,
+          "p_two_sided": 0.091
+        },
+        "h1_clean": true
+      },
+      "Qwen3-8B-Dense": {
+        "sampling": "T=0.7, p=0.80, k=20",
+        "n": 318,
+        "arms": {
+          "E5_CONTRACT": {
+            "passed": 26,
+            "n": 53,
+            "rate": 49.06
+          },
+          "F26_ROUTER": {
+            "passed": 28,
+            "n": 53,
+            "rate": 52.83
+          },
+          "F28_NATIVE": {
+            "passed": 27,
+            "n": 53,
+            "rate": 50.94
+          },
+          "F36_PIECEWISE": {
+            "passed": 27,
+            "n": 53,
+            "rate": 50.94
+          },
+          "M_PLUS": {
+            "passed": 27,
+            "n": 53,
+            "rate": 50.94
+          },
+          "P_RAW": {
+            "passed": 19,
+            "n": 53,
+            "rate": 35.85
+          }
+        },
+        "best": "F26_ROUTER",
+        "perm_best": {
+          "n_tasks": 53,
+          "rate_a": 52.83,
+          "rate_b": 35.85,
+          "delta_pp": 16.98,
+          "p_two_sided": 0.014
+        },
+        "h1_clean": true
       },
       "Gemma4-12B-Dense": {
         "sampling": "T=1.0, p=0.95, k=64",
@@ -511,24 +601,24 @@
             "rate": 69.81
           },
           "F26_ROUTER": {
-            "passed": 36,
-            "n": 53,
-            "rate": 67.92
-          },
-          "F28_NATIVE": {
-            "passed": 39,
-            "n": 53,
-            "rate": 73.58
-          },
-          "F36_PIECEWISE": {
             "passed": 37,
             "n": 53,
             "rate": 69.81
           },
-          "M_PLUS": {
-            "passed": 41,
+          "F28_NATIVE": {
+            "passed": 36,
             "n": 53,
-            "rate": 77.36
+            "rate": 67.92
+          },
+          "F36_PIECEWISE": {
+            "passed": 40,
+            "n": 53,
+            "rate": 75.47
+          },
+          "M_PLUS": {
+            "passed": 39,
+            "n": 53,
+            "rate": 73.58
           },
           "P_RAW": {
             "passed": 36,
@@ -536,15 +626,15 @@
             "rate": 67.92
           }
         },
-        "best": "M_PLUS",
+        "best": "F36_PIECEWISE",
         "perm_best": {
           "n_tasks": 53,
-          "rate_a": 77.36,
+          "rate_a": 75.47,
           "rate_b": 67.92,
-          "delta_pp": 9.43,
-          "p_two_sided": 0.3
+          "delta_pp": 7.55,
+          "p_two_sided": 0.4504
         },
-        "h1_clean": false
+        "h1_clean": true
       },
       "Gemma4-26B-A4B": {
         "sampling": "T=1.0, p=0.95, k=64",
@@ -588,6 +678,51 @@
           "rate_b": 81.13,
           "delta_pp": 1.89,
           "p_two_sided": 1.0
+        },
+        "h1_clean": true
+      },
+      "Swift-Inkling-2-Mini": {
+        "sampling": "T=0.6, p=0.95",
+        "n": 318,
+        "arms": {
+          "E5_CONTRACT": {
+            "passed": 33,
+            "n": 53,
+            "rate": 62.26
+          },
+          "F26_ROUTER": {
+            "passed": 37,
+            "n": 53,
+            "rate": 69.81
+          },
+          "F28_NATIVE": {
+            "passed": 18,
+            "n": 53,
+            "rate": 33.96
+          },
+          "F36_PIECEWISE": {
+            "passed": 28,
+            "n": 53,
+            "rate": 52.83
+          },
+          "M_PLUS": {
+            "passed": 38,
+            "n": 53,
+            "rate": 71.7
+          },
+          "P_RAW": {
+            "passed": 31,
+            "n": 53,
+            "rate": 58.49
+          }
+        },
+        "best": "M_PLUS",
+        "perm_best": {
+          "n_tasks": 53,
+          "rate_a": 71.7,
+          "rate_b": 58.49,
+          "delta_pp": 13.21,
+          "p_two_sided": 0.1161
         },
         "h1_clean": true
       },
@@ -680,150 +815,195 @@
           "p_two_sided": 0.499
         },
         "h1_clean": true
-      }
-    },
-    "pooled": {
-      "Pooled Small 4B-8B (3 models)": {
+      },
+      "Nemotron-Cascade-3-30B-A3B": {
+        "sampling": "T=1.0, p=0.95",
         "n": 318,
         "arms": {
           "E5_CONTRACT": {
-            "passed": 33,
-            "n": 53,
-            "rate": 62.26
-          },
-          "F26_ROUTER": {
-            "passed": 30,
-            "n": 53,
-            "rate": 56.6
-          },
-          "F28_NATIVE": {
             "passed": 35,
             "n": 53,
             "rate": 66.04
           },
-          "F36_PIECEWISE": {
-            "passed": 32,
+          "F26_ROUTER": {
+            "passed": 35,
             "n": 53,
-            "rate": 60.38
+            "rate": 66.04
+          },
+          "F28_NATIVE": {
+            "passed": 34,
+            "n": 53,
+            "rate": 64.15
+          },
+          "F36_PIECEWISE": {
+            "passed": 34,
+            "n": 53,
+            "rate": 64.15
           },
           "M_PLUS": {
-            "passed": 32,
+            "passed": 35,
             "n": 53,
-            "rate": 60.38
+            "rate": 66.04
           },
           "P_RAW": {
-            "passed": 30,
+            "passed": 28,
             "n": 53,
-            "rate": 56.6
+            "rate": 52.83
+          }
+        },
+        "best": "M_PLUS",
+        "perm_best": {
+          "n_tasks": 53,
+          "rate_a": 66.04,
+          "rate_b": 52.83,
+          "delta_pp": 13.21,
+          "p_two_sided": 0.0395
+        },
+        "h1_clean": true
+      }
+    },
+    "pooled": {
+      "Pooled Small 4B-8B (3 models)": {
+        "n": 954,
+        "arms": {
+          "E5_CONTRACT": {
+            "passed": 81,
+            "n": 159,
+            "rate": 50.94
+          },
+          "F26_ROUTER": {
+            "passed": 82,
+            "n": 159,
+            "rate": 51.57
+          },
+          "F28_NATIVE": {
+            "passed": 81,
+            "n": 159,
+            "rate": 50.94
+          },
+          "F36_PIECEWISE": {
+            "passed": 84,
+            "n": 159,
+            "rate": 52.83
+          },
+          "M_PLUS": {
+            "passed": 80,
+            "n": 159,
+            "rate": 50.31
+          },
+          "P_RAW": {
+            "passed": 67,
+            "n": 159,
+            "rate": 42.14
           }
         },
         "perms": {
           "M_PLUS": {
             "n_tasks": 53,
-            "rate_a": 60.38,
-            "rate_b": 56.6,
-            "delta_pp": 3.77,
-            "p_two_sided": 0.809
+            "rate_a": 50.31,
+            "rate_b": 42.14,
+            "delta_pp": 8.18,
+            "p_two_sided": 0.0685
           },
           "E5_CONTRACT": {
             "n_tasks": 53,
-            "rate_a": 62.26,
-            "rate_b": 56.6,
-            "delta_pp": 5.66,
-            "p_two_sided": 0.6159
+            "rate_a": 50.94,
+            "rate_b": 42.14,
+            "delta_pp": 8.81,
+            "p_two_sided": 0.0944
           },
           "F26_ROUTER": {
             "n_tasks": 53,
-            "rate_a": 56.6,
-            "rate_b": 56.6,
-            "delta_pp": 0.0,
-            "p_two_sided": 1.0
+            "rate_a": 51.57,
+            "rate_b": 42.14,
+            "delta_pp": 9.43,
+            "p_two_sided": 0.0446
           },
           "F28_NATIVE": {
             "n_tasks": 53,
-            "rate_a": 66.04,
-            "rate_b": 56.6,
-            "delta_pp": 9.43,
-            "p_two_sided": 0.3049
+            "rate_a": 50.94,
+            "rate_b": 42.14,
+            "delta_pp": 8.81,
+            "p_two_sided": 0.0549
           },
           "F36_PIECEWISE": {
             "n_tasks": 53,
-            "rate_a": 60.38,
-            "rate_b": 56.6,
-            "delta_pp": 3.77,
-            "p_two_sided": 0.8194
+            "rate_a": 52.83,
+            "rate_b": 42.14,
+            "delta_pp": 10.69,
+            "p_two_sided": 0.0268
           }
         }
       },
       "Pooled All Clean CL-53 Models": {
-        "n": 1590,
+        "n": 2862,
         "arms": {
           "E5_CONTRACT": {
-            "passed": 201,
-            "n": 265,
-            "rate": 75.85
+            "passed": 317,
+            "n": 477,
+            "rate": 66.46
           },
           "F26_ROUTER": {
-            "passed": 195,
-            "n": 265,
-            "rate": 73.58
+            "passed": 320,
+            "n": 477,
+            "rate": 67.09
           },
           "F28_NATIVE": {
-            "passed": 208,
-            "n": 265,
-            "rate": 78.49
+            "passed": 303,
+            "n": 477,
+            "rate": 63.52
           },
           "F36_PIECEWISE": {
-            "passed": 196,
-            "n": 265,
-            "rate": 73.96
+            "passed": 313,
+            "n": 477,
+            "rate": 65.62
           },
           "M_PLUS": {
-            "passed": 202,
-            "n": 265,
-            "rate": 76.23
+            "passed": 321,
+            "n": 477,
+            "rate": 67.3
           },
           "P_RAW": {
-            "passed": 197,
-            "n": 265,
-            "rate": 74.34
+            "passed": 293,
+            "n": 477,
+            "rate": 61.43
           }
         },
         "perms": {
           "M_PLUS": {
             "n_tasks": 53,
-            "rate_a": 76.23,
-            "rate_b": 74.34,
-            "delta_pp": 1.89,
-            "p_two_sided": 0.6169
+            "rate_a": 67.3,
+            "rate_b": 61.43,
+            "delta_pp": 5.87,
+            "p_two_sided": 0.0118
           },
           "E5_CONTRACT": {
             "n_tasks": 53,
-            "rate_a": 75.85,
-            "rate_b": 74.34,
-            "delta_pp": 1.51,
-            "p_two_sided": 0.6716
+            "rate_a": 66.46,
+            "rate_b": 61.43,
+            "delta_pp": 5.03,
+            "p_two_sided": 0.0434
           },
           "F26_ROUTER": {
             "n_tasks": 53,
-            "rate_a": 73.58,
-            "rate_b": 74.34,
-            "delta_pp": -0.75,
-            "p_two_sided": 0.9024
+            "rate_a": 67.09,
+            "rate_b": 61.43,
+            "delta_pp": 5.66,
+            "p_two_sided": 0.0347
           },
           "F28_NATIVE": {
             "n_tasks": 53,
-            "rate_a": 78.49,
-            "rate_b": 74.34,
-            "delta_pp": 4.15,
-            "p_two_sided": 0.0816
+            "rate_a": 63.52,
+            "rate_b": 61.43,
+            "delta_pp": 2.1,
+            "p_two_sided": 0.4287
           },
           "F36_PIECEWISE": {
             "n_tasks": 53,
-            "rate_a": 73.96,
-            "rate_b": 74.34,
-            "delta_pp": -0.38,
-            "p_two_sided": 1.0
+            "rate_a": 65.62,
+            "rate_b": 61.43,
+            "delta_pp": 4.19,
+            "p_two_sided": 0.1008
           }
         }
       }
@@ -1159,99 +1339,164 @@
       "official_avg": 50.0,
       "t06_avg": 44.0,
       "shift_pp": 6.0
+    },
+    "Nemotron-Cascade-3-30B-A3B": {
+      "sampling": "T=1.0, p=0.95",
+      "official": {
+        "F0_EN_PROSE": {
+          "passed": 6,
+          "n": 60,
+          "rate": 10.0
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 5,
+          "n": 60,
+          "rate": 8.33
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 5,
+          "n": 60,
+          "rate": 8.33
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 4,
+          "n": 60,
+          "rate": 6.67
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 6,
+          "n": 60,
+          "rate": 10.0
+        },
+        "F3_HOARE_FORMAL": {
+          "passed": 4,
+          "n": 60,
+          "rate": 6.67
+        }
+      },
+      "t06": {
+        "F0_EN_PROSE": {
+          "passed": 5,
+          "n": 60,
+          "rate": 8.33
+        },
+        "F14_TRS_REWRITE": {
+          "passed": 6,
+          "n": 60,
+          "rate": 10.0
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "passed": 9,
+          "n": 60,
+          "rate": 15.0
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "passed": 5,
+          "n": 60,
+          "rate": 8.33
+        },
+        "F29_DIFF_PATCH_TRS": {
+          "passed": 10,
+          "n": 60,
+          "rate": 16.67
+        }
+      },
+      "official_avg": 8.33,
+      "t06_avg": 11.67,
+      "shift_pp": -3.33
     }
   },
   "official_sampling_track1": {
     "E5": {
       "passed": 36,
-      "n": 90,
-      "rate": 40.0
+      "n": 108,
+      "rate": 33.33
     },
     "F26": {
-      "passed": 32,
-      "n": 90,
-      "rate": 35.56
+      "passed": 33,
+      "n": 108,
+      "rate": 30.56
     },
     "F28": {
-      "passed": 42,
-      "n": 90,
-      "rate": 46.67
+      "passed": 46,
+      "n": 108,
+      "rate": 42.59
     },
     "F36": {
-      "passed": 21,
-      "n": 90,
-      "rate": 23.33
+      "passed": 22,
+      "n": 108,
+      "rate": 20.37
     },
     "M": {
-      "passed": 36,
-      "n": 90,
-      "rate": 40.0
+      "passed": 37,
+      "n": 108,
+      "rate": 34.26
     },
     "M+": {
-      "passed": 41,
-      "n": 90,
-      "rate": 45.56
+      "passed": 42,
+      "n": 108,
+      "rate": 38.89
     },
     "P": {
-      "passed": 46,
-      "n": 90,
-      "rate": 51.11
+      "passed": 51,
+      "n": 108,
+      "rate": 47.22
     }
   },
   "official_sampling_track2": {
     "arms": {
       "D0": {
-        "passed": 46,
-        "n": 60,
-        "rate": 76.67
+        "passed": 51,
+        "n": 72,
+        "rate": 70.83
       },
       "D0_RETRY": {
-        "passed": 49,
-        "n": 60,
-        "rate": 81.67
+        "passed": 52,
+        "n": 72,
+        "rate": 72.22
       },
       "D1": {
-        "passed": 55,
-        "n": 60,
+        "passed": 66,
+        "n": 72,
         "rate": 91.67
       },
       "D2": {
-        "passed": 56,
-        "n": 60,
-        "rate": 93.33
+        "passed": 66,
+        "n": 72,
+        "rate": 91.67
       },
       "D3": {
-        "passed": 56,
-        "n": 60,
-        "rate": 93.33
+        "passed": 64,
+        "n": 72,
+        "rate": 88.89
       },
       "SCHEMA_E5": {
-        "passed": 53,
-        "n": 60,
-        "rate": 88.33
+        "passed": 63,
+        "n": 72,
+        "rate": 87.5
       }
     },
     "perms": {
       "D1": {
         "n_tasks": 12,
         "rate_a": 91.67,
-        "rate_b": 76.67,
-        "delta_pp": 15.0,
-        "p_two_sided": 0.0311
+        "rate_b": 70.83,
+        "delta_pp": 20.83,
+        "p_two_sided": 0.0073
       },
       "D2": {
         "n_tasks": 12,
-        "rate_a": 93.33,
-        "rate_b": 76.67,
-        "delta_pp": 16.67,
-        "p_two_sided": 0.0303
+        "rate_a": 91.67,
+        "rate_b": 70.83,
+        "delta_pp": 20.83,
+        "p_two_sided": 0.0071
       },
       "D3": {
         "n_tasks": 12,
-        "rate_a": 93.33,
-        "rate_b": 76.67,
-        "delta_pp": 16.67,
-        "p_two_sided": 0.0303
+        "rate_a": 88.89,
+        "rate_b": 70.83,
+        "delta_pp": 18.06,
+        "p_two_sided": 0.0248
       }
     }
   }

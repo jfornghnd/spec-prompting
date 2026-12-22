@@ -22,7 +22,7 @@
 
 ---
 
-## Peer-Review-Hardened Headline Findings (74,464 Clean Verified Runs)
+## Headline Findings (74,464 Clean Verified Runs)
 
 Every evaluation was compiled and executed against real toolchains (`rustc`, `g++ -fsanitize=undefined`, `go test -race`, `tsc --strict`, `React + jsdom`, `Three.js`, live `PostgreSQL 16`, `OpenJDK 21`, `Bash 5`, headless `Tauri v2`, `Node.js ES2022`, `SQLite3`, and `Python 3`) across **37 model tiers from 4 frontier labs** (Google DeepMind `Neon`/`Helium`, OpenAI `GPT-6.2/6.1`, xAI `Grok-4.7/4.6`, Anthropic `Claude Opus/Sonnet 5.6/5.5`) + **17 local models (`4B–35B`)**.
 
@@ -72,13 +72,17 @@ Our v1 baseline `F0_EN_PROSE` is a **complete acceptance specification** (every 
 ### Clean Parity-Verified `CL-53` Ablation (Zero Signature Leaks, Zero Doubled Negatives, Matched System Prompt)
 | Model | Sampling | `P_RAW` | `M_PLUS` | `E5` | `F26` | `F28` | `F36` | Best vs `P_RAW` (`p`) |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| Gemma4-E4B-Dense | T=1.0, p=0.95, k=64 | 56.6% | 60.4% | 62.3% | 56.6% | 66.0% | 60.4% | `F28_NATIVE` (+9.4pp, `p=0.3049`) |
-| Gemma4-12B-Dense | T=1.0, p=0.95, k=64 | 67.9% | 77.4% | 69.8% | 67.9% | 73.6% | 69.8% | `M_PLUS` (+9.4pp, `p=0.3000`) |
+| Gemma4-E4B-Dense | T=1.0, p=0.95, k=64 | 56.6% | 60.4% | 56.6% | 60.4% | 56.6% | 64.2% | `F36_PIECEWISE` (+7.5pp, `p=0.4380`) |
+| Qwen3-4B-Dense | T=0.7, p=0.80, k=20 | 34.0% | 39.6% | 47.2% | 41.5% | 45.3% | 43.4% | `E5_CONTRACT` (+13.2pp, `p=0.0910`) |
+| Qwen3-8B-Dense | T=0.7, p=0.80, k=20 | 35.9% | 50.9% | 49.1% | 52.8% | 50.9% | 50.9% | `F26_ROUTER` (+17.0pp, `p=0.0140`) |
+| Gemma4-12B-Dense | T=1.0, p=0.95, k=64 | 67.9% | 73.6% | 69.8% | 69.8% | 67.9% | 75.5% | `F36_PIECEWISE` (+7.5pp, `p=0.4504`) |
 | Gemma4-26B-A4B | T=1.0, p=0.95, k=64 | 81.1% | 83.0% | 81.1% | 83.0% | 81.1% | 81.1% | `M_PLUS` (+1.9pp, `p=1.0000`) |
+| Swift-Inkling-2-Mini | T=0.6, p=0.95 | 58.5% | 71.7% | 62.3% | 69.8% | 34.0% | 52.8% | `M_PLUS` (+13.2pp, `p=0.1161`) |
 | Ternary-Bonsai-2.5-27B | T=1.0, p=0.95 | 77.4% | 69.8% | 75.5% | 73.6% | 79.2% | 73.6% | `F28_NATIVE` (+1.9pp, `p=1.0000`) |
 | Muse-Glimmer-1.5-30B | T=1.0, p=0.95 | 88.7% | 90.6% | 90.6% | 86.8% | 92.5% | 84.9% | `F28_NATIVE` (+3.8pp, `p=0.4990`) |
-| **Pooled Small 4B-8B (3 models)** | Official | **56.6%** | **60.4%** | **62.3%** | **56.6%** | **66.0%** | **60.4%** | **`F28_NATIVE` (+9.4pp, `p=0.3049`)** |
-| **Pooled All Clean CL-53 Models** | Official | **74.3%** | **76.2%** | **75.8%** | **73.6%** | **78.5%** | **74.0%** | **`F28_NATIVE` (+4.2pp, `p=0.0816`)** |
+| Nemotron-Cascade-3-30B-A3B | T=1.0, p=0.95 | 52.8% | 66.0% | 66.0% | 66.0% | 64.2% | 64.2% | `M_PLUS` (+13.2pp, `p=0.0395`) |
+| **Pooled Small 4B-8B (3 models)** | Official | **42.1%** | **50.3%** | **50.9%** | **51.6%** | **50.9%** | **52.8%** | **`F36_PIECEWISE` (+10.7pp, `p=0.0268`)** |
+| **Pooled All Clean CL-53 Models** | Official | **61.4%** | **67.3%** | **66.5%** | **67.1%** | **63.5%** | **65.6%** | **`M_PLUS` (+5.9pp, `p=0.0118`)** |
 
 ### Official Model-Card Sampling (`T=1.0`) vs. Unified `T=0.6` Comparison Lines (Core `PY20`)
 | Model | Official Sampling | `T=0.6` Prose | `T=0.6` Best Struct | Official Prose | Official Best Struct | Avg Shift |
@@ -88,6 +92,7 @@ Our v1 baseline `F0_EN_PROSE` is a **complete acceptance specification** (every 
 | Gemma4-26B-A4B | T=1.0, p=0.95, k=64 | 60.0% | `F29 Diff-TRS` (71.7%) | 61.7% | `F14 TRS` (71.7%) | +4.4 pp |
 | Muse-Glimmer-1.5-30B | T=1.0, p=0.95 | 93.3% | `F26 Router` (98.3%) | 91.7% | `F14 TRS` (98.3%) | +1.2 pp |
 | Ternary-Bonsai-2.5-27B | T=1.0, p=0.95 | 38.3% | `F26 Router` (53.3%) | 51.7% | `F28 Native` (53.3%) | +6.0 pp |
+| Nemotron-Cascade-3-30B-A3B | T=1.0, p=0.95 | 8.3% | `F29 Diff-TRS` (16.7%) | 10.0% | `F29 Diff-TRS` (10.0%) | -3.3 pp |
 
 
 ### 3. Small Dense `4B–8B` Single-Function Python & Causal Spec-Authoring Laws
@@ -111,7 +116,7 @@ Our v1 baseline `F0_EN_PROSE` is a **complete acceptance specification** (every 
 
 ```text
 spec-prompting/
-├── README.md                          # Human-facing overview & peer-review-hardened findings
+├── README.md                          # Overview & headline empirical findings
 ├── README-FOR-AGENTS.md               # Ultra-dense agent protocol + auto-rendered verbatim wire templates
 ├── PROMPT_FORMAT_PLAYBOOK.html        # Standalone offline interactive 37x13 lookup playbook
 ├── docs/index.html                    # GitHub Pages entry point (identical to playbook)

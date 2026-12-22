@@ -1776,7 +1776,7 @@ def main() -> None:
         <span class="eyebrow">spec-prompting &middot; Empirical Playbook &middot; 2026-12-22 &middot; <a class="model-link" href="https://github.com/jfornghnd/spec-prompting" target="_blank" rel="noopener noreferrer">GitHub</a></span>
         <h1>Better Sub-Agent Coding That Reduces Token Use</h1>
         <p class="subtitle">
-          A peer-review-hardened empirical playbook for <strong>lead agents delegating code tasks to sub-agents</strong> &mdash; built from
+          An empirical playbook for <strong>lead agents delegating code tasks to sub-agents</strong> &mdash; built from
           <strong>{total_clean:,} verified compiler &amp; runtime evaluations</strong> across
           <strong>{len(models)} model tiers (4 frontier labs + 17 local models)</strong>, <strong>13 programming languages/frameworks</strong>, and <strong>{len(ALL_SPECS_CATALOG)} prompt specs</strong>.
           Humans prompt their lead agent in plain English; the lead agent emits the pure-ASCII spec below for the target sub-agent.
