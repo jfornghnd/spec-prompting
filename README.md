@@ -75,8 +75,9 @@ Our v1 baseline `F0_EN_PROSE` is a **complete acceptance specification** (every 
 | Gemma4-E4B-Dense | T=1.0, p=0.95, k=64 | 56.6% | 60.4% | 62.3% | 56.6% | 66.0% | 60.4% | `F28_NATIVE` (+9.4pp, `p=0.3049`) |
 | Gemma4-12B-Dense | T=1.0, p=0.95, k=64 | 67.9% | 77.4% | 69.8% | 67.9% | 73.6% | 69.8% | `M_PLUS` (+9.4pp, `p=0.3000`) |
 | Gemma4-26B-A4B | T=1.0, p=0.95, k=64 | 81.1% | 83.0% | 81.1% | 83.0% | 81.1% | 81.1% | `M_PLUS` (+1.9pp, `p=1.0000`) |
+| Muse-Glimmer-1.5-30B | T=1.0, p=0.95 | 88.7% | 90.6% | 90.6% | 86.8% | 92.5% | 84.9% | `F28_NATIVE` (+3.8pp, `p=0.4990`) |
 | **Pooled Small 4B-8B (3 models)** | Official | **56.6%** | **60.4%** | **62.3%** | **56.6%** | **66.0%** | **60.4%** | **`F28_NATIVE` (+9.4pp, `p=0.3049`)** |
-| **Pooled All Clean CL-53 Models** | Official | **68.5%** | **73.6%** | **71.1%** | **69.2%** | **73.6%** | **70.4%** | **`M_PLUS` (+5.0pp, `p=0.3407`)** |
+| **Pooled All Clean CL-53 Models** | Official | **73.6%** | **77.8%** | **75.9%** | **73.6%** | **78.3%** | **74.1%** | **`F28_NATIVE` (+4.7pp, `p=0.1237`)** |
 
 ### Official Model-Card Sampling (`T=1.0`) vs. Unified `T=0.6` Comparison Lines (Core `PY20`)
 | Model | Official Sampling | `T=0.6` Prose | `T=0.6` Best Struct | Official Prose | Official Best Struct | Avg Shift |
@@ -84,6 +85,7 @@ Our v1 baseline `F0_EN_PROSE` is a **complete acceptance specification** (every 
 | Gemma4-E4B-Dense | T=1.0, p=0.95, k=64 | 25.0% | `F14 TRS` (20.0%) | 18.3% | `F14 TRS` (20.0%) | -1.8 pp |
 | Gemma4-12B-Dense | T=1.0, p=0.95, k=64 | 38.3% | `F14 TRS` (50.0%) | 43.3% | `F3 Hoare` (51.7%) | +2.7 pp |
 | Gemma4-26B-A4B | T=1.0, p=0.95, k=64 | 60.0% | `F29 Diff-TRS` (71.7%) | 61.7% | `F14 TRS` (71.7%) | +4.4 pp |
+| Muse-Glimmer-1.5-30B | T=1.0, p=0.95 | 93.3% | `F26 Router` (98.3%) | 91.7% | `F14 TRS` (98.3%) | +1.2 pp |
 
 
 ### 3. Small Dense `4B–8B` Single-Function Python & Causal Spec-Authoring Laws
