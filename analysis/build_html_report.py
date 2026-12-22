@@ -1494,33 +1494,67 @@ def main() -> None:
     padding: 18px 22px;
     min-height: 200px;
   }}
-  .rec-header {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }}
-  .rec-title {{ font-size: 20px; font-weight: 800; }}
-  .rec-meta {{ font-size: 13.5px; color: var(--muted); margin-bottom: 10px; }}
+  .rec-header {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }}
+  .rec-title {{ font-size: 18px; font-weight: 800; }}
+  .rec-badge-hero {{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    border: 2px solid transparent;
+  }}
+  .rec-badge-hero.pill-pos {{
+    background: var(--pos-bg);
+    border-color: var(--pos-tx);
+    color: var(--pos-tx);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.22);
+  }}
+  .rec-badge-hero.pill-pareto {{
+    background: var(--pareto-bg);
+    border-color: var(--pareto-tx);
+    color: var(--pareto-tx);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+  }}
+  .rec-badge-hero.pill-neg {{
+    background: var(--neg-bg);
+    border-color: var(--neg-tx);
+    color: var(--neg-tx);
+    box-shadow: 0 0 14px rgba(248, 113, 113, 0.18);
+  }}
+  .rec-badge-hero.pill-neu {{
+    background: var(--neu-bg);
+    border-color: var(--neu-bd);
+    color: var(--neu-tx);
+  }}
+  .rec-meta {{ font-size: 13px; color: var(--muted); margin-bottom: 8px; }}
   .lookup-callouts {{
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 10px;
-    margin: 12px 0 16px;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 8px;
+    margin: 8px 0 12px;
   }}
   .lstat {{
-    border-radius: 12px;
-    padding: 11px 14px;
+    border-radius: 10px;
+    padding: 7px 10px;
     border: 1px solid var(--border);
     background: var(--bg);
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 1px;
   }}
   .lstat.good {{
     background: var(--pos-bg);
     border-color: var(--pos-bd);
-    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.16) inset;
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.14) inset;
   }}
   .lstat.pareto {{
     background: var(--pareto-bg);
     border-color: var(--pareto-bd);
-    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.18) inset;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.16) inset;
   }}
   .lstat.warn {{
     background: var(--warn-bg);
@@ -1531,14 +1565,14 @@ def main() -> None:
     border-color: var(--neg-bd);
   }}
   .lstat-k {{
-    font-size: 10.5px;
+    font-size: 9.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--muted);
   }}
   .lstat-v {{
-    font-size: 22px;
+    font-size: 17px;
     font-weight: 800;
     line-height: 1.15;
     letter-spacing: -0.02em;
@@ -1549,10 +1583,10 @@ def main() -> None:
   .lstat.warn .lstat-v {{ color: var(--warn-tx); }}
   .lstat.neg .lstat-v {{ color: var(--neg-tx); }}
   .lstat-sub {{
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--text);
-    opacity: 0.9;
+    opacity: 0.85;
   }}
   .bar-row {{ display: grid; grid-template-columns: 135px 1fr 140px; gap: 10px; align-items: center; margin-bottom: 7px; font-size: 13px; }}
   .bar-track {{ height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden; border: 1px solid var(--border); }}
@@ -2332,7 +2366,7 @@ function renderFinder() {{
   finderResult.innerHTML = `
     <div class="rec-header">
       <div class="rec-title">${{mLink}} &times; ${{lg.name}}</div>
-      <span class="pill ${{badgeClass}}" style="font-size:13px;padding:5px 12px;">${{headline}}</span>
+      <span class="rec-badge-hero ${{badgeClass}}">&#9733; ${{headline}}</span>
     </div>
     <div class="rec-meta">${{summaryLine}}</div>
     <div class="lookup-callouts">${{calloutCards.join('')}}</div>
