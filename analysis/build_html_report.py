@@ -209,6 +209,12 @@ def summarize_cell(rows: List[Dict[str, Any]], is_frontier: bool = False) -> Opt
     think_delta_pct: Optional[float] = None
     if prose["avg_think"] > 0 and best_s["avg_think"] > 0:
         think_delta_pct = round(100.0 * (best_s["avg_think"] - prose["avg_think"]) / prose["avg_think"], 1)
+    lat_delta_pct: Optional[float] = None
+    if prose["avg_s"] > 0 and best_s["avg_s"] > 0:
+        lat_delta_pct = round(100.0 * (best_s["avg_s"] - prose["avg_s"]) / prose["avg_s"], 1)
+    out_delta_pct: Optional[float] = None
+    if prose["avg_out"] > 0 and best_s["avg_out"] > 0:
+        out_delta_pct = round(100.0 * (best_s["avg_out"] - prose["avg_out"]) / prose["avg_out"], 1)
 
     # Recommendation logic:
     # - If best structured beats Prose (> 0 pp): recommend best structured
@@ -245,8 +251,12 @@ def summarize_cell(rows: List[Dict[str, Any]], is_frontier: bool = False) -> Opt
         "best_struct_rate": best_s["rate"],
         "delta_pp": delta_pp,
         "think_delta_pct": think_delta_pct,
+        "lat_delta_pct": lat_delta_pct,
+        "out_delta_pct": out_delta_pct,
         "prose_think": prose["avg_think"],
         "best_think": best_s["avg_think"],
+        "prose_out": prose["avg_out"],
+        "best_out": best_s["avg_out"],
         "prose_s": prose["avg_s"],
         "best_s": best_s["avg_s"],
         "n_total": sum(s["n"] for s in stats.values()),
@@ -1486,7 +1496,64 @@ def main() -> None:
   }}
   .rec-header {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }}
   .rec-title {{ font-size: 20px; font-weight: 800; }}
-  .rec-meta {{ font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }}
+  .rec-meta {{ font-size: 13.5px; color: var(--muted); margin-bottom: 10px; }}
+  .lookup-callouts {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin: 12px 0 16px;
+  }}
+  .lstat {{
+    border-radius: 12px;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }}
+  .lstat.good {{
+    background: var(--pos-bg);
+    border-color: var(--pos-bd);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.16) inset;
+  }}
+  .lstat.pareto {{
+    background: var(--pareto-bg);
+    border-color: var(--pareto-bd);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.18) inset;
+  }}
+  .lstat.warn {{
+    background: var(--warn-bg);
+    border-color: var(--warn-bd);
+  }}
+  .lstat.neg {{
+    background: var(--neg-bg);
+    border-color: var(--neg-bd);
+  }}
+  .lstat-k {{
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }}
+  .lstat-v {{
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }}
+  .lstat.good .lstat-v {{ color: var(--pos-tx); }}
+  .lstat.pareto .lstat-v {{ color: var(--pareto-tx); }}
+  .lstat.warn .lstat-v {{ color: var(--warn-tx); }}
+  .lstat.neg .lstat-v {{ color: var(--neg-tx); }}
+  .lstat-sub {{
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    opacity: 0.9;
+  }}
   .bar-row {{ display: grid; grid-template-columns: 135px 1fr 140px; gap: 10px; align-items: center; margin-bottom: 7px; font-size: 13px; }}
   .bar-track {{ height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden; border: 1px solid var(--border); }}
   .bar-fill {{ height: 100%; border-radius: 99px; background: var(--accent); }}
@@ -2170,12 +2237,12 @@ function renderFinder() {{
 
   let badgeClass = 'pill-pos';
   let headline = `Use ${{cell.rec_short}}`;
-  let summaryLine = `<strong>${{cell.rec_rate.toFixed(1)}}%</strong> pass rate vs. <strong>${{cell.prose_rate.toFixed(1)}}%</strong> English Prose (<strong>${{cell.delta_pp >= 0 ? '+' : ''}}${{cell.delta_pp.toFixed(1)}} pp</strong>).`;
+  let summaryLine = `Highest observed: <strong>${{cell.rec_short}}</strong> at <strong>${{cell.rec_rate.toFixed(1)}}%</strong> vs. <strong>${{cell.prose_rate.toFixed(1)}}%</strong> complete English prose.`;
 
   if (cell.verdict === 'pareto') {{
     badgeClass = 'pill-pareto';
     headline = `Use ${{cell.rec_short}} (Efficiency Win)`;
-    summaryLine = `Tied Prose at <strong>${{cell.rec_rate.toFixed(1)}}%</strong> while cutting thinking tokens by <strong>${{cell.think_delta_pct.toFixed(1)}}%</strong> (${{cell.prose_think}} &rarr; ${{cell.best_think}}) and latency (${{cell.prose_s}}s &rarr; ${{cell.best_s}}s).`;
+    summaryLine = `Matched complete prose at <strong>${{cell.rec_rate.toFixed(1)}}%</strong> while cutting reasoning overhead and wall-clock time.`;
   }} else if (cell.verdict === 'tie') {{
     badgeClass = 'pill-neu';
     headline = `Tie: ${{cell.rec_short}} or Prose`;
@@ -2183,22 +2250,77 @@ function renderFinder() {{
   }} else if (cell.verdict === 'prose') {{
     badgeClass = 'pill-neg';
     headline = `Keep English Prose`;
-    summaryLine = `English Prose (<strong>${{cell.prose_rate.toFixed(1)}}%</strong>) outperformed the best structured spec (${{cell.best_struct_short}} at ${{cell.best_struct_rate.toFixed(1)}}%, ${{cell.delta_pp.toFixed(1)}} pp) on this pair.`;
+    summaryLine = `Complete English prose (<strong>${{cell.prose_rate.toFixed(1)}}%</strong>) outperformed the best structured spec (${{cell.best_struct_short}} at ${{cell.best_struct_rate.toFixed(1)}}%, ${{cell.delta_pp.toFixed(1)}} pp) on this pair.`;
   }} else if (cell.verdict === 'floor') {{
     badgeClass = 'pill-neu';
     headline = `Task Above Model Floor (0%)`;
     summaryLine = `All tested specs scored 0% on this benchmark for this small model — upgrade to a larger model tier.`;
   }}
 
-  const extraThink = (cell.verdict === 'win' && cell.think_delta_pct !== null && cell.think_delta_pct < 0)
-    ? ` Also cuts thinking tokens by <strong>${{cell.think_delta_pct.toFixed(1)}}%</strong> (${{cell.prose_think}} &rarr; ${{cell.best_think}}).`
-    : '';
+  // Prominent high-contrast metric callout tiles (Accuracy, Thinking Tokens, Latency, Output/Runs)
+  const fmtInt = v => Math.round(v).toLocaleString();
+  const calloutCards = [];
+  const accCls = cell.delta_pp > 0 ? 'good' : (cell.delta_pp < 0 ? 'neg' : (cell.verdict === 'pareto' ? 'pareto' : ''));
+  const accSign = cell.delta_pp > 0 ? '+' : '';
+  calloutCards.push(`
+    <div class="lstat ${{accCls}}">
+      <span class="lstat-k">Pass Rate (${{cell.rec_code}})</span>
+      <span class="lstat-v">${{cell.rec_rate.toFixed(1)}}%</span>
+      <span class="lstat-sub">vs ${{cell.prose_rate.toFixed(1)}}% Prose (${{accSign}}${{cell.delta_pp.toFixed(1)}} pp)</span>
+    </div>
+  `);
+
+  if (cell.think_delta_pct !== null && cell.prose_think > 0) {{
+    const thCls = cell.think_delta_pct <= -1 ? 'pareto' : (cell.think_delta_pct >= 5 ? 'warn' : '');
+    const thSign = cell.think_delta_pct > 0 ? '+' : '';
+    const thVerb = cell.think_delta_pct < 0 ? 'Thinking Saved' : 'Thinking Change';
+    calloutCards.push(`
+      <div class="lstat ${{thCls}}">
+        <span class="lstat-k">${{thVerb}}</span>
+        <span class="lstat-v">${{thSign}}${{cell.think_delta_pct.toFixed(1)}}%</span>
+        <span class="lstat-sub">${{fmtInt(cell.prose_think)}} &rarr; ${{fmtInt(cell.best_think)}} tok</span>
+      </div>
+    `);
+  }}
+
+  if (cell.lat_delta_pct !== null && cell.prose_s > 0 && cell.best_s > 0) {{
+    const ltCls = cell.lat_delta_pct <= -3 ? 'good' : (cell.lat_delta_pct >= 5 ? 'warn' : '');
+    const ltSign = cell.lat_delta_pct > 0 ? '+' : '';
+    const ltLabel = cell.lat_delta_pct < 0 ? 'Latency Faster' : 'Latency Change';
+    calloutCards.push(`
+      <div class="lstat ${{ltCls}}">
+        <span class="lstat-k">${{ltLabel}}</span>
+        <span class="lstat-v">${{ltSign}}${{cell.lat_delta_pct.toFixed(1)}}%</span>
+        <span class="lstat-sub">${{cell.prose_s.toFixed(1)}}s &rarr; ${{cell.best_s.toFixed(1)}}s</span>
+      </div>
+    `);
+  }}
+
+  if (cell.out_delta_pct !== null && cell.prose_out > 0 && cell.best_out > 0 && (cell.think_delta_pct === null || cell.prose_think === 0)) {{
+    const otCls = cell.out_delta_pct <= -3 ? 'pareto' : '';
+    const otSign = cell.out_delta_pct > 0 ? '+' : '';
+    calloutCards.push(`
+      <div class="lstat ${{otCls}}">
+        <span class="lstat-k">Output Tokens</span>
+        <span class="lstat-v">${{otSign}}${{cell.out_delta_pct.toFixed(1)}}%</span>
+        <span class="lstat-sub">${{fmtInt(cell.prose_out)}} &rarr; ${{fmtInt(cell.best_out)}} tok</span>
+      </div>
+    `);
+  }}
+
+  calloutCards.push(`
+    <div class="lstat">
+      <span class="lstat-k">Cell Sample Size</span>
+      <span class="lstat-v">N = ${{cell.n_total}}</span>
+      <span class="lstat-sub">graded runs (${{cell.all_formats.length}} specs)</span>
+    </div>
+  `);
 
   const bars = cell.all_formats.map(s => {{
     const isProse = s.fmt === 'F0_EN_PROSE';
     const isBest = s.fmt === cell.rec_fmt && !isProse;
     const fillCls = isProse ? 'prose' : (isBest ? 'best' : '');
-    const tokNote = s.avg_think > 0 ? ` &middot; ${{s.avg_think}} thk` : '';
+    const tokNote = s.avg_think > 0 ? ` &middot; ${{fmtInt(s.avg_think)}} thk` : '';
     return `
       <div class="bar-row">
         <div style="font-weight:${{isBest || isProse ? 700 : 500}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${{s.short}}</div>
@@ -2212,7 +2334,8 @@ function renderFinder() {{
       <div class="rec-title">${{mLink}} &times; ${{lg.name}}</div>
       <span class="pill ${{badgeClass}}" style="font-size:13px;padding:5px 12px;">${{headline}}</span>
     </div>
-    <div class="rec-meta">${{summaryLine}}${{extraThink}} <span class="muted">(N = ${{cell.n_total}} runs)</span></div>
+    <div class="rec-meta">${{summaryLine}}</div>
+    <div class="lookup-callouts">${{calloutCards.join('')}}</div>
     <div>${{bars}}</div>
   `;
 }}
