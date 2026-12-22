@@ -53,6 +53,56 @@ Zero LLM-judge bias — pure deterministic compiler (`rustc -D warnings`), Pytho
 | F28_LANG_NATIVE_SPEC | 12 | 100.0% | 26.0 | 0.01 | 0.00 | 0.00 | 0.731 |
 | F29_DIFF_PATCH_TRS | 12 | 100.0% | 24.5 | 0.01 | 0.00 | 0.00 | 0.727 |
 
+## Rust6: Grok-4.7-Medium (Frontier)
+
+| Format | N Pass | 0-Warn (`rustc -D`) | SLOC | Cmt/Code | `.unwrap()` | `.clone()` | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 100.0% | 36.6 | 0.18 | 0.00 | 0.00 | 0.572 |
+| F14_TRS_REWRITE | 12 | 100.0% | 34.9 | 0.13 | 0.00 | 0.00 | 0.574 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 35.6 | 0.11 | 0.00 | 0.00 | 0.556 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 36.1 | 0.16 | 0.00 | 0.00 | 0.528 |
+| F29_DIFF_PATCH_TRS | 12 | 91.7% | 34.1 | 0.09 | 0.17 | 0.00 | 0.577 |
+
+## Rust6: Claude-Opus-5.6-Medium (Frontier)
+
+| Format | N Pass | 0-Warn (`rustc -D`) | SLOC | Cmt/Code | `.unwrap()` | `.clone()` | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 100.0% | 30.5 | 0.35 | 0.00 | 0.00 | 0.538 |
+| F14_TRS_REWRITE | 12 | 100.0% | 35.4 | 0.24 | 0.00 | 0.00 | 0.540 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 33.8 | 0.22 | 0.00 | 0.00 | 0.512 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 29.1 | 0.30 | 0.00 | 0.00 | 0.493 |
+| F29_DIFF_PATCH_TRS | 12 | 100.0% | 30.5 | 0.22 | 0.00 | 0.00 | 0.482 |
+
+## Rust6: Claude-Sonnet-5.6-Medium (Frontier)
+
+| Format | N Pass | 0-Warn (`rustc -D`) | SLOC | Cmt/Code | `.unwrap()` | `.clone()` | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 100.0% | 28.9 | 0.26 | 0.00 | 0.00 | 0.498 |
+| F14_TRS_REWRITE | 12 | 100.0% | 30.2 | 0.19 | 0.00 | 0.00 | 0.475 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 27.8 | 0.20 | 0.00 | 0.00 | 0.458 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 26.8 | 0.31 | 0.00 | 0.00 | 0.478 |
+| F29_DIFF_PATCH_TRS | 12 | 100.0% | 28.8 | 0.20 | 0.00 | 0.00 | 0.461 |
+
+## Rust6: Claude-Opus-5.5-Medium (Frontier)
+
+| Format | N Pass | 0-Warn (`rustc -D`) | SLOC | Cmt/Code | `.unwrap()` | `.clone()` | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 83.3% | 39.7 | 0.21 | 0.00 | 0.00 | 0.569 |
+| F14_TRS_REWRITE | 12 | 83.3% | 39.1 | 0.15 | 0.00 | 0.00 | 0.525 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 83.3% | 36.6 | 0.15 | 0.00 | 0.00 | 0.491 |
+| F28_LANG_NATIVE_SPEC | 12 | 83.3% | 36.8 | 0.18 | 0.00 | 0.00 | 0.484 |
+| F29_DIFF_PATCH_TRS | 12 | 91.7% | 36.4 | 0.16 | 0.00 | 0.00 | 0.464 |
+
+## Rust6: Claude-Sonnet-5.5-Medium (Frontier)
+
+| Format | N Pass | 0-Warn (`rustc -D`) | SLOC | Cmt/Code | `.unwrap()` | `.clone()` | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 100.0% | 35.9 | 0.11 | 0.00 | 0.00 | 0.555 |
+| F14_TRS_REWRITE | 12 | 100.0% | 34.6 | 0.14 | 0.00 | 0.00 | 0.481 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 35.3 | 0.11 | 0.00 | 0.00 | 0.498 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 34.8 | 0.12 | 0.00 | 0.00 | 0.451 |
+| F29_DIFF_PATCH_TRS | 12 | 100.0% | 32.6 | 0.10 | 0.00 | 0.00 | 0.466 |
+
 ## Rust6: Muse-Glimmer-30B-Dense
 
 | Format | N Pass | 0-Warn (`rustc -D`) | SLOC | Cmt/Code | `.unwrap()` | `.clone()` | Diff Churn |
@@ -119,6 +169,56 @@ Zero LLM-judge bias — pure deterministic compiler (`rustc -D warnings`), Pytho
 | F26_TRS_SEMANTIC_ROUTER | 39 | 100.0% | 20.3 | 5.0 | 50.5 | 0.00 | 0.809 |
 | F28_LANG_NATIVE_SPEC | 37 | 100.0% | 20.2 | 5.0 | 54.7 | 0.01 | 0.632 |
 | F29_DIFF_PATCH_TRS | 39 | 100.0% | 19.9 | 4.7 | 50.5 | 0.00 | 0.733 |
+
+## Core Py20: Grok-4.7-Medium (Frontier)
+
+| Format | N Pass | Clean Lint | Cyclomatic | Max Depth | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 40 | 100.0% | 22.2 | 4.4 | 65.3 | 0.01 | 0.690 |
+| F14_TRS_REWRITE | 40 | 100.0% | 22.4 | 4.4 | 62.4 | 0.00 | 0.673 |
+| F26_TRS_SEMANTIC_ROUTER | 40 | 100.0% | 21.7 | 4.8 | 63.1 | 0.01 | 0.682 |
+| F28_LANG_NATIVE_SPEC | 40 | 100.0% | 21.7 | 4.5 | 63.8 | 0.00 | 0.656 |
+| F29_DIFF_PATCH_TRS | 40 | 100.0% | 21.2 | 4.3 | 60.8 | 0.00 | 0.685 |
+
+## Core Py20: Claude-Opus-5.6-Medium (Frontier)
+
+| Format | N Pass | Clean Lint | Cyclomatic | Max Depth | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 40 | 100.0% | 18.8 | 4.4 | 52.4 | 0.04 | 0.714 |
+| F14_TRS_REWRITE | 40 | 100.0% | 19.1 | 4.3 | 56.0 | 0.04 | 0.624 |
+| F26_TRS_SEMANTIC_ROUTER | 40 | 100.0% | 18.6 | 4.3 | 55.2 | 0.03 | 0.584 |
+| F28_LANG_NATIVE_SPEC | 40 | 100.0% | 19.1 | 4.2 | 57.0 | 0.04 | 0.597 |
+| F29_DIFF_PATCH_TRS | 40 | 100.0% | 18.7 | 4.2 | 50.8 | 0.04 | 0.710 |
+
+## Core Py20: Claude-Sonnet-5.6-Medium (Frontier)
+
+| Format | N Pass | Clean Lint | Cyclomatic | Max Depth | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 40 | 100.0% | 18.0 | 4.6 | 49.8 | 0.03 | 0.658 |
+| F14_TRS_REWRITE | 40 | 100.0% | 17.7 | 4.5 | 47.6 | 0.02 | 0.695 |
+| F26_TRS_SEMANTIC_ROUTER | 40 | 100.0% | 17.9 | 4.3 | 48.1 | 0.01 | 0.674 |
+| F28_LANG_NATIVE_SPEC | 40 | 100.0% | 17.4 | 4.5 | 50.9 | 0.02 | 0.569 |
+| F29_DIFF_PATCH_TRS | 40 | 100.0% | 17.6 | 4.5 | 46.2 | 0.02 | 0.716 |
+
+## Core Py20: Claude-Opus-5.5-Medium (Frontier)
+
+| Format | N Pass | Clean Lint | Cyclomatic | Max Depth | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 39 | 100.0% | 23.0 | 4.4 | 63.8 | 0.02 | 0.667 |
+| F14_TRS_REWRITE | 40 | 97.5% | 22.3 | 4.3 | 61.9 | 0.01 | 0.644 |
+| F26_TRS_SEMANTIC_ROUTER | 40 | 97.5% | 22.4 | 4.4 | 61.5 | 0.01 | 0.621 |
+| F28_LANG_NATIVE_SPEC | 40 | 100.0% | 22.6 | 4.5 | 62.8 | 0.01 | 0.589 |
+| F29_DIFF_PATCH_TRS | 40 | 97.5% | 21.7 | 4.3 | 61.1 | 0.01 | 0.656 |
+
+## Core Py20: Claude-Sonnet-5.5-Medium (Frontier)
+
+| Format | N Pass | Clean Lint | Cyclomatic | Max Depth | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 40 | 100.0% | 21.9 | 4.6 | 56.3 | 0.01 | 0.686 |
+| F14_TRS_REWRITE | 38 | 100.0% | 20.4 | 4.6 | 54.5 | 0.01 | 0.653 |
+| F26_TRS_SEMANTIC_ROUTER | 40 | 97.5% | 21.1 | 4.7 | 56.9 | 0.01 | 0.625 |
+| F28_LANG_NATIVE_SPEC | 40 | 97.5% | 21.1 | 4.5 | 56.2 | 0.01 | 0.593 |
+| F29_DIFF_PATCH_TRS | 40 | 100.0% | 20.9 | 4.5 | 54.2 | 0.01 | 0.678 |
 
 ## Core Py20: Muse-Glimmer-30B-Dense
 
@@ -194,7 +294,7 @@ Zero LLM-judge bias — pure deterministic compiler (`rustc -D warnings`), Pytho
 | F14_TRS_REWRITE | 12 | 100.0% | 196.2 | 0.00 | 0.510 |
 | F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 196.9 | 0.00 | 0.512 |
 | F28_LANG_NATIVE_SPEC | 12 | 100.0% | 194.0 | 0.00 | 0.507 |
-| F34_PROLOG_HORN_CLAUSES | 11 | 100.0% | 201.1 | 0.00 | 0.509 |
+| F34_PROLOG_HORN_CLAUSES | 12 | 100.0% | 198.7 | 0.00 | 0.509 |
 | F36_MATHEMATICAL_PIECEWISE | 12 | 100.0% | 198.2 | 0.00 | 0.511 |
 
 ## Tauri v2: Helium-Low (Frontier)
@@ -205,17 +305,17 @@ Zero LLM-judge bias — pure deterministic compiler (`rustc -D warnings`), Pytho
 | F14_TRS_REWRITE | 12 | 100.0% | 188.1 | 0.00 | 0.463 |
 | F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 188.1 | 0.00 | 0.487 |
 | F28_LANG_NATIVE_SPEC | 12 | 100.0% | 183.3 | 0.00 | 0.469 |
-| F34_PROLOG_HORN_CLAUSES | 11 | 100.0% | 189.4 | 0.00 | 0.494 |
-| F36_MATHEMATICAL_PIECEWISE | 11 | 100.0% | 192.4 | 0.00 | 0.462 |
+| F34_PROLOG_HORN_CLAUSES | 12 | 100.0% | 187.0 | 0.00 | 0.494 |
+| F36_MATHEMATICAL_PIECEWISE | 12 | 100.0% | 187.9 | 0.00 | 0.462 |
 
 ## Tauri v2: Helium-Medium (Frontier)
 
 | Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
 |---|---:|---:|---:|---:|---:|
 | F0_EN_PROSE | 12 | 100.0% | 189.2 | 0.00 | 0.504 |
-| F14_TRS_REWRITE | 11 | 100.0% | 184.3 | 0.00 | 0.470 |
+| F14_TRS_REWRITE | 12 | 100.0% | 193.0 | 0.00 | 0.481 |
 | F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 190.4 | 0.00 | 0.497 |
-| F28_LANG_NATIVE_SPEC | 11 | 100.0% | 181.4 | 0.00 | 0.476 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 192.1 | 0.00 | 0.488 |
 | F34_PROLOG_HORN_CLAUSES | 12 | 100.0% | 194.2 | 0.00 | 0.509 |
 | F36_MATHEMATICAL_PIECEWISE | 12 | 100.0% | 187.5 | 0.00 | 0.490 |
 
@@ -236,21 +336,76 @@ Zero LLM-judge bias — pure deterministic compiler (`rustc -D warnings`), Pytho
 |---|---:|---:|---:|---:|---:|
 | F0_EN_PROSE | 10 | 100.0% | 168.1 | 0.00 | 0.503 |
 | F14_TRS_REWRITE | 12 | 100.0% | 177.8 | 0.00 | 0.489 |
-| F26_TRS_SEMANTIC_ROUTER | 10 | 100.0% | 181.1 | 0.00 | 0.476 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 175.7 | 0.00 | 0.476 |
 | F28_LANG_NATIVE_SPEC | 12 | 100.0% | 173.3 | 0.00 | 0.481 |
-| F34_PROLOG_HORN_CLAUSES | 10 | 100.0% | 182.9 | 0.00 | 0.468 |
+| F34_PROLOG_HORN_CLAUSES | 12 | 100.0% | 176.1 | 0.00 | 0.468 |
 | F36_MATHEMATICAL_PIECEWISE | 12 | 100.0% | 177.6 | 0.00 | 0.505 |
+
+## Tauri v2: Grok-4.7-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 100.0% | 188.2 | 0.00 | 0.468 |
+| F14_TRS_REWRITE | 11 | 100.0% | 194.5 | 0.00 | 0.487 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 192.6 | 0.00 | 0.504 |
+| F28_LANG_NATIVE_SPEC | 9 | 100.0% | 178.4 | 0.01 | 0.409 |
+| F34_PROLOG_HORN_CLAUSES | 10 | 100.0% | 184.0 | 0.00 | 0.485 |
+| F36_MATHEMATICAL_PIECEWISE | 11 | 100.0% | 193.3 | 0.00 | 0.480 |
+
+## Tauri v2: Claude-Opus-5.6-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 100.0% | 197.7 | 0.02 | 0.547 |
+| F14_TRS_REWRITE | 12 | 100.0% | 199.8 | 0.02 | 0.555 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 198.8 | 0.02 | 0.558 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 194.2 | 0.03 | 0.514 |
+| F34_PROLOG_HORN_CLAUSES | 12 | 100.0% | 196.5 | 0.01 | 0.550 |
+| F36_MATHEMATICAL_PIECEWISE | 12 | 100.0% | 197.2 | 0.02 | 0.550 |
+
+## Tauri v2: Claude-Sonnet-5.6-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 100.0% | 187.4 | 0.01 | 0.547 |
+| F14_TRS_REWRITE | 12 | 100.0% | 178.8 | 0.01 | 0.522 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 179.8 | 0.01 | 0.513 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 176.5 | 0.01 | 0.507 |
+| F34_PROLOG_HORN_CLAUSES | 12 | 100.0% | 179.8 | 0.01 | 0.506 |
+| F36_MATHEMATICAL_PIECEWISE | 12 | 100.0% | 180.2 | 0.02 | 0.523 |
+
+## Tauri v2: Claude-Opus-5.5-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 12 | 100.0% | 202.8 | 0.00 | 0.533 |
+| F14_TRS_REWRITE | 12 | 100.0% | 194.5 | 0.01 | 0.529 |
+| F26_TRS_SEMANTIC_ROUTER | 12 | 100.0% | 194.6 | 0.01 | 0.517 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 191.7 | 0.01 | 0.496 |
+| F34_PROLOG_HORN_CLAUSES | 12 | 100.0% | 196.3 | 0.01 | 0.499 |
+| F36_MATHEMATICAL_PIECEWISE | 12 | 100.0% | 197.3 | 0.01 | 0.530 |
+
+## Tauri v2: Claude-Sonnet-5.5-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 11 | 100.0% | 166.0 | 0.00 | 0.460 |
+| F14_TRS_REWRITE | 12 | 100.0% | 177.4 | 0.01 | 0.470 |
+| F26_TRS_SEMANTIC_ROUTER | 11 | 100.0% | 170.8 | 0.01 | 0.462 |
+| F28_LANG_NATIVE_SPEC | 12 | 100.0% | 170.0 | 0.00 | 0.476 |
+| F34_PROLOG_HORN_CLAUSES | 12 | 100.0% | 176.8 | 0.00 | 0.486 |
+| F36_MATHEMATICAL_PIECEWISE | 12 | 100.0% | 182.8 | 0.01 | 0.505 |
 
 ## Tauri v2: Muse-Glimmer-30B-Dense
 
 | Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
 |---|---:|---:|---:|---:|---:|
 | F0_EN_PROSE | 12 | 100.0% | 162.5 | 0.00 | 0.458 |
-| F14_TRS_REWRITE | 13 | 100.0% | 167.2 | 0.01 | 0.469 |
-| F26_TRS_SEMANTIC_ROUTER | 13 | 100.0% | 163.5 | 0.01 | 0.446 |
+| F14_TRS_REWRITE | 14 | 100.0% | 167.3 | 0.01 | 0.469 |
+| F26_TRS_SEMANTIC_ROUTER | 14 | 100.0% | 162.9 | 0.01 | 0.446 |
 | F28_LANG_NATIVE_SPEC | 14 | 100.0% | 160.9 | 0.01 | 0.441 |
-| F34_PROLOG_HORN_CLAUSES | 14 | 100.0% | 170.9 | 0.01 | 0.429 |
-| F36_MATHEMATICAL_PIECEWISE | 11 | 100.0% | 151.5 | 0.01 | 0.446 |
+| F34_PROLOG_HORN_CLAUSES | 15 | 100.0% | 171.2 | 0.02 | 0.429 |
+| F36_MATHEMATICAL_PIECEWISE | 13 | 100.0% | 154.9 | 0.02 | 0.446 |
 
 ## Poly8 (8 Langs): Neon-Medium (Frontier)
 
@@ -317,6 +472,138 @@ Zero LLM-judge bias — pure deterministic compiler (`rustc -D warnings`), Pytho
 | F28_LANG_NATIVE_SPEC | 87 | 100.0% | 95.0 | 0.00 | 0.743 |
 | F34_PROLOG_HORN_CLAUSES | 90 | 100.0% | 95.0 | 0.01 | 0.761 |
 | F36_MATHEMATICAL_PIECEWISE | 86 | 100.0% | 97.8 | 0.00 | 0.756 |
+
+## Poly8 (8 Langs): Grok-4.7-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 88 | 95.5% | 111.7 | 0.01 | 0.747 |
+| F14_TRS_REWRITE | 87 | 96.6% | 111.3 | 0.01 | 0.734 |
+| F26_TRS_SEMANTIC_ROUTER | 90 | 97.8% | 108.7 | 0.01 | 0.741 |
+| F28_LANG_NATIVE_SPEC | 87 | 97.7% | 103.1 | 0.01 | 0.719 |
+| F34_PROLOG_HORN_CLAUSES | 90 | 96.7% | 107.9 | 0.01 | 0.746 |
+| F36_MATHEMATICAL_PIECEWISE | 86 | 98.8% | 109.1 | 0.01 | 0.718 |
+
+## Poly8 (8 Langs): Grok-4.7-Low (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 88 | 96.6% | 106.9 | 0.01 | 0.727 |
+| F14_TRS_REWRITE | 86 | 97.7% | 108.7 | 0.01 | 0.722 |
+| F26_TRS_SEMANTIC_ROUTER | 89 | 96.6% | 106.2 | 0.01 | 0.717 |
+| F28_LANG_NATIVE_SPEC | 89 | 97.8% | 104.8 | 0.01 | 0.717 |
+| F34_PROLOG_HORN_CLAUSES | 88 | 96.6% | 108.7 | 0.02 | 0.712 |
+| F36_MATHEMATICAL_PIECEWISE | 83 | 96.4% | 106.3 | 0.01 | 0.717 |
+
+## Poly8 (8 Langs): Grok-4.6-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 86 | 96.5% | 98.0 | 0.01 | 0.720 |
+| F14_TRS_REWRITE | 86 | 97.7% | 103.7 | 0.00 | 0.709 |
+| F26_TRS_SEMANTIC_ROUTER | 85 | 97.6% | 105.0 | 0.00 | 0.711 |
+| F28_LANG_NATIVE_SPEC | 87 | 97.7% | 102.9 | 0.00 | 0.710 |
+| F34_PROLOG_HORN_CLAUSES | 86 | 97.7% | 105.2 | 0.00 | 0.707 |
+| F36_MATHEMATICAL_PIECEWISE | 88 | 96.6% | 102.5 | 0.00 | 0.692 |
+
+## Poly8 (8 Langs): Grok-4.6-Low (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 80 | 98.8% | 107.5 | 0.00 | 0.702 |
+| F14_TRS_REWRITE | 78 | 96.2% | 105.9 | 0.00 | 0.683 |
+| F26_TRS_SEMANTIC_ROUTER | 79 | 96.2% | 109.4 | 0.00 | 0.683 |
+| F28_LANG_NATIVE_SPEC | 79 | 96.2% | 108.5 | 0.00 | 0.681 |
+| F34_PROLOG_HORN_CLAUSES | 82 | 96.3% | 108.0 | 0.00 | 0.689 |
+| F36_MATHEMATICAL_PIECEWISE | 82 | 97.6% | 107.0 | 0.00 | 0.696 |
+
+## Poly8 (8 Langs): Claude-Opus-5.6-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 92 | 100.0% | 99.3 | 0.06 | 0.754 |
+| F14_TRS_REWRITE | 92 | 100.0% | 100.0 | 0.05 | 0.745 |
+| F26_TRS_SEMANTIC_ROUTER | 92 | 100.0% | 99.3 | 0.04 | 0.734 |
+| F28_LANG_NATIVE_SPEC | 92 | 100.0% | 97.2 | 0.05 | 0.727 |
+| F34_PROLOG_HORN_CLAUSES | 92 | 100.0% | 99.2 | 0.05 | 0.730 |
+| F36_MATHEMATICAL_PIECEWISE | 92 | 100.0% | 99.5 | 0.05 | 0.736 |
+
+## Poly8 (8 Langs): Claude-Opus-5.6-Low (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 92 | 98.9% | 98.9 | 0.06 | 0.762 |
+| F14_TRS_REWRITE | 92 | 100.0% | 100.8 | 0.05 | 0.741 |
+| F26_TRS_SEMANTIC_ROUTER | 91 | 100.0% | 98.7 | 0.04 | 0.729 |
+| F28_LANG_NATIVE_SPEC | 92 | 100.0% | 97.5 | 0.05 | 0.730 |
+| F34_PROLOG_HORN_CLAUSES | 92 | 100.0% | 97.7 | 0.05 | 0.730 |
+| F36_MATHEMATICAL_PIECEWISE | 92 | 100.0% | 99.7 | 0.05 | 0.735 |
+
+## Poly8 (8 Langs): Claude-Sonnet-5.6-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 94 | 100.0% | 91.5 | 0.03 | 0.745 |
+| F14_TRS_REWRITE | 93 | 100.0% | 89.4 | 0.03 | 0.729 |
+| F26_TRS_SEMANTIC_ROUTER | 90 | 100.0% | 89.6 | 0.02 | 0.725 |
+| F28_LANG_NATIVE_SPEC | 94 | 100.0% | 90.0 | 0.03 | 0.710 |
+| F34_PROLOG_HORN_CLAUSES | 93 | 100.0% | 90.2 | 0.02 | 0.718 |
+| F36_MATHEMATICAL_PIECEWISE | 92 | 100.0% | 91.2 | 0.02 | 0.703 |
+
+## Poly8 (8 Langs): Claude-Sonnet-5.6-Low (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 93 | 100.0% | 91.1 | 0.03 | 0.747 |
+| F14_TRS_REWRITE | 93 | 100.0% | 89.2 | 0.02 | 0.726 |
+| F26_TRS_SEMANTIC_ROUTER | 93 | 100.0% | 89.0 | 0.02 | 0.724 |
+| F28_LANG_NATIVE_SPEC | 94 | 100.0% | 88.4 | 0.03 | 0.698 |
+| F34_PROLOG_HORN_CLAUSES | 93 | 100.0% | 89.9 | 0.02 | 0.712 |
+| F36_MATHEMATICAL_PIECEWISE | 91 | 98.9% | 90.0 | 0.02 | 0.709 |
+
+## Poly8 (8 Langs): Claude-Opus-5.5-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 92 | 98.9% | 111.2 | 0.02 | 0.757 |
+| F14_TRS_REWRITE | 91 | 97.8% | 103.4 | 0.01 | 0.744 |
+| F26_TRS_SEMANTIC_ROUTER | 92 | 98.9% | 105.2 | 0.01 | 0.746 |
+| F28_LANG_NATIVE_SPEC | 92 | 100.0% | 100.9 | 0.01 | 0.730 |
+| F34_PROLOG_HORN_CLAUSES | 92 | 97.8% | 103.5 | 0.01 | 0.737 |
+| F36_MATHEMATICAL_PIECEWISE | 92 | 98.9% | 106.3 | 0.02 | 0.738 |
+
+## Poly8 (8 Langs): Claude-Opus-5.5-Low (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 91 | 100.0% | 94.7 | 0.01 | 0.739 |
+| F14_TRS_REWRITE | 92 | 100.0% | 90.1 | 0.01 | 0.715 |
+| F26_TRS_SEMANTIC_ROUTER | 92 | 100.0% | 89.6 | 0.01 | 0.717 |
+| F28_LANG_NATIVE_SPEC | 90 | 100.0% | 85.9 | 0.01 | 0.698 |
+| F34_PROLOG_HORN_CLAUSES | 91 | 98.9% | 90.8 | 0.01 | 0.712 |
+| F36_MATHEMATICAL_PIECEWISE | 90 | 100.0% | 92.8 | 0.01 | 0.712 |
+
+## Poly8 (8 Langs): Claude-Sonnet-5.5-Medium (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 92 | 100.0% | 96.3 | 0.01 | 0.722 |
+| F14_TRS_REWRITE | 90 | 100.0% | 93.4 | 0.01 | 0.723 |
+| F26_TRS_SEMANTIC_ROUTER | 91 | 100.0% | 94.1 | 0.01 | 0.722 |
+| F28_LANG_NATIVE_SPEC | 89 | 100.0% | 90.9 | 0.01 | 0.696 |
+| F34_PROLOG_HORN_CLAUSES | 90 | 98.9% | 92.4 | 0.01 | 0.709 |
+| F36_MATHEMATICAL_PIECEWISE | 92 | 98.9% | 95.1 | 0.01 | 0.710 |
+
+## Poly8 (8 Langs): Claude-Sonnet-5.5-Low (Frontier)
+
+| Format | N Pass | Clean Hygiene | SLOC | Cmt/Code | Diff Churn |
+|---|---:|---:|---:|---:|---:|
+| F0_EN_PROSE | 92 | 100.0% | 89.2 | 0.01 | 0.711 |
+| F14_TRS_REWRITE | 89 | 100.0% | 87.6 | 0.00 | 0.717 |
+| F26_TRS_SEMANTIC_ROUTER | 92 | 100.0% | 90.7 | 0.01 | 0.711 |
+| F28_LANG_NATIVE_SPEC | 91 | 100.0% | 88.2 | 0.01 | 0.688 |
+| F34_PROLOG_HORN_CLAUSES | 89 | 100.0% | 87.6 | 0.00 | 0.707 |
+| F36_MATHEMATICAL_PIECEWISE | 89 | 98.9% | 92.4 | 0.01 | 0.714 |
 
 ## Poly8 (8 Langs): Muse-Glimmer-30B-Dense
 

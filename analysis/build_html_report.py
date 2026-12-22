@@ -316,7 +316,7 @@ def build_model_matrix() -> List[Dict[str, Any]]:
             "tier": "frontier",
             "tier_label": "Frontier Cloud",
             "arch": "Google DeepMind Reasoning (Low)",
-            "note": "STAR VALUE: Helium-Low + F28 (94.8%) beats Helium-Medium + Prose (92.7%) at 2.83x fewer thinking tokens.",
+            "note": "Within-effort Poly8 thinking tokens cut -13.6% on F26 (p=0.0014) and -13.8% on F28; 100% Tauri v2 across all formats. Combining Low effort + F28 matches Medium+Prose at lower latency.",
             "sources": {
                 "python": (["helium_low_4suites_3trials.jsonl"], "python_core", None, None),
                 "rust": (["helium_low_4suites_3trials.jsonl"], "rust", None, None),
@@ -384,7 +384,7 @@ def build_model_matrix() -> List[Dict[str, Any]]:
             "tier": "frontier",
             "tier_label": "Frontier Cloud",
             "arch": "OpenAI Codex Reasoning (Low)",
-            "note": "STAR VALUE: Terra-Low + F14/F34 (93.8% Poly8, 100% Tauri) beats Terra-Medium + Prose (92.7% / 83.3%) at 3.4x fewer think tokens!",
+            "note": "Within-effort Poly8 thinking tokens cut -68.1% on F26 (p=0.0001) & -49.8% on F34 (p=0.0018); all 5 structured specs hit 100% Tauri v2 vs 83.3% Prose.",
             "sources": {
                 "python": (["codex_terra_low_4suites.jsonl"], "python_core", None, None),
                 "rust": (["codex_terra_low_4suites.jsonl"], "rust", None, None),
@@ -392,6 +392,210 @@ def build_model_matrix() -> List[Dict[str, Any]]:
                 "sql": (["codex_terra_low_4suites.jsonl"], "sql", None, None),
                 "tauri": (["codex_terra_low_tauri_v2.jsonl"], None, None, None),
                 "poly8": "codex_terra_low_poly8.jsonl",
+            },
+        },
+        {
+            "id": "grok_47_medium",
+            "name": "Grok-4.7 (Medium)",
+            "url": "https://x.ai/grok",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "xAI Grok Reasoning (Medium)",
+            "note": "All 5/5 structured specs significantly cut Poly8 thinking tokens (-23% to -29%, p=0.0001), latency (-25.3%), and billed USD cost (-15.9% on F26, p<0.001).",
+            "sources": {
+                "python": (["grok_47_medium_4suites.jsonl"], "python_core", None, None),
+                "rust": (["grok_47_medium_4suites.jsonl"], "rust", None, None),
+                "js": (["grok_47_medium_4suites.jsonl"], "js", None, None),
+                "sql": (["grok_47_medium_4suites.jsonl"], "sql", None, None),
+                "tauri": (["grok_47_medium_tauri_v2.jsonl"], None, None, None),
+                "poly8": "grok_47_medium_poly8.jsonl",
+            },
+        },
+        {
+            "id": "grok_47_low",
+            "name": "Grok-4.7 (Low)",
+            "url": "https://x.ai/grok",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "xAI Grok Reasoning (Low)",
+            "note": "All 5/5 structured specs significantly cut Poly8 thinking tokens (-26% to -33%, p=0.0001), latency (-22.3%), and USD cost (-11.7% on F26, p<0.001).",
+            "sources": {
+                "python": (["grok_47_low_4suites.jsonl"], "python_core", None, None),
+                "rust": (["grok_47_low_4suites.jsonl"], "rust", None, None),
+                "js": (["grok_47_low_4suites.jsonl"], "js", None, None),
+                "sql": (["grok_47_low_4suites.jsonl"], "sql", None, None),
+                "tauri": (["grok_47_low_tauri_v2.jsonl"], None, None, None),
+                "poly8": "grok_47_low_poly8.jsonl",
+            },
+        },
+        {
+            "id": "grok_46_medium",
+            "name": "Grok-4.6 (Medium)",
+            "url": "https://x.ai/grok",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "xAI Grok Reasoning (Medium)",
+            "note": "4/5 structured specs significantly cut Poly8 thinking tokens (F26 -28.7%, p=0.0008; output -22.0%; USD cost -8.0%, p=0.001).",
+            "sources": {
+                "python": (["grok_46_medium_4suites.jsonl"], "python_core", None, None),
+                "rust": (["grok_46_medium_4suites.jsonl"], "rust", None, None),
+                "js": (["grok_46_medium_4suites.jsonl"], "js", None, None),
+                "sql": (["grok_46_medium_4suites.jsonl"], "sql", None, None),
+                "tauri": (["grok_46_medium_tauri_v2.jsonl"], None, None, None),
+                "poly8": "grok_46_medium_poly8.jsonl",
+            },
+        },
+        {
+            "id": "grok_46_low",
+            "name": "Grok-4.6 (Low)",
+            "url": "https://x.ai/grok",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "xAI Grok Reasoning (Low)",
+            "note": "Minimal thinking budget at Low effort; F26 cuts Poly8 output tokens -8.3% (p=0.043) at matched accuracy.",
+            "sources": {
+                "python": (["grok_46_low_4suites.jsonl"], "python_core", None, None),
+                "rust": (["grok_46_low_4suites.jsonl"], "rust", None, None),
+                "js": (["grok_46_low_4suites.jsonl"], "js", None, None),
+                "sql": (["grok_46_low_4suites.jsonl"], "sql", None, None),
+                "tauri": (["grok_46_low_tauri_v2.jsonl"], None, None, None),
+                "poly8": "grok_46_low_poly8.jsonl",
+            },
+        },
+        {
+            "id": "claude_opus56_medium",
+            "name": "Claude-Opus-5.6 (Medium)",
+            "url": "https://www.anthropic.com/claude",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "Anthropic Claude Reasoning (Medium)",
+            "note": "100% Tauri v2 across all formats; exact 95.8% Poly8 across all 6 formats while F26 cuts thinking -19.9% (p=0.0001), output -7.7%, latency -8.4%.",
+            "sources": {
+                "python": (["claude_opus56_medium_4suites.jsonl"], "python_core", None, None),
+                "rust": (["claude_opus56_medium_4suites.jsonl"], "rust", None, None),
+                "js": (["claude_opus56_medium_4suites.jsonl"], "js", None, None),
+                "sql": (["claude_opus56_medium_4suites.jsonl"], "sql", None, None),
+                "tauri": (["claude_opus56_medium_tauri_v2.jsonl"], None, None, None),
+                "poly8": "claude_opus56_medium_poly8.jsonl",
+            },
+        },
+        {
+            "id": "claude_opus56_low",
+            "name": "Claude-Opus-5.6 (Low)",
+            "url": "https://www.anthropic.com/claude",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "Anthropic Claude Reasoning (Low)",
+            "note": "100% Tauri v2; 4/5 structured specs significantly cut Poly8 thinking tokens (F26 -23.5%, p=0.0001; output -8.9%; latency -9.7%, p=0.0004).",
+            "sources": {
+                "python": (["claude_opus56_low_4suites.jsonl"], "python_core", None, None),
+                "rust": (["claude_opus56_low_4suites.jsonl"], "rust", None, None),
+                "js": (["claude_opus56_low_4suites.jsonl"], "js", None, None),
+                "sql": (["claude_opus56_low_4suites.jsonl"], "sql", None, None),
+                "tauri": (["claude_opus56_low_tauri_v2.jsonl"], None, None, None),
+                "poly8": "claude_opus56_low_poly8.jsonl",
+            },
+        },
+        {
+            "id": "claude_sonnet56_medium",
+            "name": "Claude-Sonnet-5.6 (Medium)",
+            "url": "https://www.anthropic.com/claude",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "Anthropic Claude Reasoning (Medium)",
+            "note": "97.9% Poly8 ceiling; F26 cuts thinking -13.2% (p=0.001) & latency -6.4% (p=0.003). Caveat: F36 Piecewise increases Sonnet thinking +14.9%.",
+            "sources": {
+                "python": (["claude_sonnet56_medium_4suites.jsonl"], "python_core", None, None),
+                "rust": (["claude_sonnet56_medium_4suites.jsonl"], "rust", None, None),
+                "js": (["claude_sonnet56_medium_4suites.jsonl"], "js", None, None),
+                "sql": (["claude_sonnet56_medium_4suites.jsonl"], "sql", None, None),
+                "tauri": (["claude_sonnet56_medium_tauri_v2.jsonl"], None, None, None),
+                "poly8": "claude_sonnet56_medium_poly8.jsonl",
+            },
+        },
+        {
+            "id": "claude_sonnet56_low",
+            "name": "Claude-Sonnet-5.6 (Low)",
+            "url": "https://www.anthropic.com/claude",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "Anthropic Claude Reasoning (Low)",
+            "note": "96.9-97.9% Poly8; F26 cuts thinking -16.0% (p=0.0044), output -8.2%, latency -7.2% (p=0.003). Caveat: F36 increases Sonnet thinking +16.6%.",
+            "sources": {
+                "python": (["claude_sonnet56_low_4suites.jsonl"], "python_core", None, None),
+                "rust": (["claude_sonnet56_low_4suites.jsonl"], "rust", None, None),
+                "js": (["claude_sonnet56_low_4suites.jsonl"], "js", None, None),
+                "sql": (["claude_sonnet56_low_4suites.jsonl"], "sql", None, None),
+                "tauri": (["claude_sonnet56_low_tauri_v2.jsonl"], None, None, None),
+                "poly8": "claude_sonnet56_low_poly8.jsonl",
+            },
+        },
+        {
+            "id": "claude_opus55_medium",
+            "name": "Claude-Opus-5.5 (Medium)",
+            "url": "https://www.anthropic.com/claude",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "Anthropic Claude Reasoning (Medium)",
+            "note": "Previous-generation Anthropic flagship evaluated across all 13 languages & 6 Poly8 formats for generational comparison.",
+            "sources": {
+                "python": (["claude_opus55_medium_4suites.jsonl"], "python_core", None, None),
+                "rust": (["claude_opus55_medium_4suites.jsonl"], "rust", None, None),
+                "js": (["claude_opus55_medium_4suites.jsonl"], "js", None, None),
+                "sql": (["claude_opus55_medium_4suites.jsonl"], "sql", None, None),
+                "tauri": (["claude_opus55_medium_tauri_v2.jsonl"], None, None, None),
+                "poly8": "claude_opus55_medium_poly8.jsonl",
+            },
+        },
+        {
+            "id": "claude_opus55_low",
+            "name": "Claude-Opus-5.5 (Low)",
+            "url": "https://www.anthropic.com/claude",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "Anthropic Claude Reasoning (Low)",
+            "note": "Previous-generation Anthropic flagship at Low effort across all 13 languages.",
+            "sources": {
+                "python": (["claude_opus55_low_4suites.jsonl"], "python_core", None, None),
+                "rust": (["claude_opus55_low_4suites.jsonl"], "rust", None, None),
+                "js": (["claude_opus55_low_4suites.jsonl"], "js", None, None),
+                "sql": (["claude_opus55_low_4suites.jsonl"], "sql", None, None),
+                "tauri": (["claude_opus55_low_tauri_v2.jsonl"], None, None, None),
+                "poly8": "claude_opus55_low_poly8.jsonl",
+            },
+        },
+        {
+            "id": "claude_sonnet55_medium",
+            "name": "Claude-Sonnet-5.5 (Medium)",
+            "url": "https://www.anthropic.com/claude",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "Anthropic Claude Reasoning (Medium)",
+            "note": "Previous-generation Anthropic Sonnet at Medium effort across all 13 languages.",
+            "sources": {
+                "python": (["claude_sonnet55_medium_4suites.jsonl"], "python_core", None, None),
+                "rust": (["claude_sonnet55_medium_4suites.jsonl"], "rust", None, None),
+                "js": (["claude_sonnet55_medium_4suites.jsonl"], "js", None, None),
+                "sql": (["claude_sonnet55_medium_4suites.jsonl"], "sql", None, None),
+                "tauri": (["claude_sonnet55_medium_tauri_v2.jsonl"], None, None, None),
+                "poly8": "claude_sonnet55_medium_poly8.jsonl",
+            },
+        },
+        {
+            "id": "claude_sonnet55_low",
+            "name": "Claude-Sonnet-5.5 (Low)",
+            "url": "https://www.anthropic.com/claude",
+            "tier": "frontier",
+            "tier_label": "Frontier Cloud",
+            "arch": "Anthropic Claude Reasoning (Low)",
+            "note": "Previous-generation Anthropic Sonnet at Low effort across all 13 languages.",
+            "sources": {
+                "python": (["claude_sonnet55_low_4suites.jsonl"], "python_core", None, None),
+                "rust": (["claude_sonnet55_low_4suites.jsonl"], "rust", None, None),
+                "js": (["claude_sonnet55_low_4suites.jsonl"], "js", None, None),
+                "sql": (["claude_sonnet55_low_4suites.jsonl"], "sql", None, None),
+                "tauri": (["claude_sonnet55_low_tauri_v2.jsonl"], None, None, None),
+                "poly8": "claude_sonnet55_low_poly8.jsonl",
             },
         },
         # --- 26B-35B Local Flagships ---
@@ -720,7 +924,9 @@ def build_model_matrix() -> List[Dict[str, Any]]:
 def main() -> None:
     audit = json.loads((RESULTS / "master_13lang_audit.json").read_text(encoding="utf-8"))
     qual = json.loads((RESULTS / "code_quality_audit_full.json").read_text(encoding="utf-8"))
-    models = build_model_matrix()
+    v2_path = REPO_ROOT / "v2" / "results" / "v2_master_summary.json"
+    v2_data = json.loads(v2_path.read_text(encoding="utf-8")) if v2_path.exists() else {}
+    models = [m for m in build_model_matrix() if any(v is not None for v in m["cells"].values())]
 
     # Count total clean rows locally
     total_files = len(glob.glob(str(RESULTS / "*.jsonl")))
@@ -753,6 +959,8 @@ def main() -> None:
         ("Helium", "https://deepmind.google/models/gemini/"),
         ("GPT-6.2-Sol", "https://openai.com/codex/"),
         ("GPT-6.1-Terra", "https://openai.com/codex/"),
+        ("Grok-4", "https://x.ai/grok"),
+        ("Claude-", "https://www.anthropic.com/claude"),
         ("Muse-Glimmer", "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B"),
         ("Gemma4-26B", "https://huggingface.co/google/gemma-4-26B-A4B-it"),
         ("Gemma-4-26B", "https://huggingface.co/google/gemma-4-26B-A4B-it"),
@@ -921,13 +1129,21 @@ def main() -> None:
         ("Poly8 (8 Langs): Helium-Low (Frontier)", "poly8"),
         ("Poly8 (8 Langs): GPT-6.2-Sol-Medium (Frontier)", "poly8"),
         ("Poly8 (8 Langs): GPT-6.1-Terra-Low (Frontier)", "poly8"),
+        ("Poly8 (8 Langs): Grok-4.7-Medium (Frontier)", "poly8"),
+        ("Poly8 (8 Langs): Claude-Opus-5.6-Medium (Frontier)", "poly8"),
+        ("Poly8 (8 Langs): Claude-Sonnet-5.6-Medium (Frontier)", "poly8"),
+        ("Poly8 (8 Langs): Claude-Opus-5.5-Medium (Frontier)", "poly8"),
         ("Tauri v2: Neon-Medium (Frontier)", "poly8"),
         ("Tauri v2: Helium-Low (Frontier)", "poly8"),
         ("Tauri v2: GPT-6.2-Sol-Medium (Frontier)", "poly8"),
+        ("Tauri v2: Grok-4.7-Medium (Frontier)", "poly8"),
+        ("Tauri v2: Claude-Opus-5.6-Medium (Frontier)", "poly8"),
         ("Tauri v2: Muse-Glimmer-30B-Dense", "poly8"),
         ("Rust6: Neon-Medium (Frontier)", "rust"),
         ("Rust6: Helium-Low (Frontier)", "rust"),
         ("Rust6: GPT-6.2-Sol-Medium (Frontier)", "rust"),
+        ("Rust6: Grok-4.7-Medium (Frontier)", "rust"),
+        ("Rust6: Claude-Opus-5.6-Medium (Frontier)", "rust"),
         ("Rust6: Ternary-Bonsai-2.5-27B (1.76b)", "rust"),
         ("Held-Out Py12: Helium-Medium (Frontier)", "py"),
         ("CL-81 Py: Muse-Glimmer-30B (3-seed)", "py"),
@@ -966,6 +1182,117 @@ def main() -> None:
             f"<tr><td class='sticky-col'>{link_model(qlabel)}</td>"
             f"<td><span class='pill pill-pos'>{esc(SHORT_FMT.get(bf, bf))}</span></td>"
             f"<td>{m1}</td><td>{m2}</td><td>Diff Churn: {ch_str}</td></tr>"
+        )
+
+    # All-4-Lab Frontier Cross-Lab Within-Effort Efficiency Table (F26 vs Complete Prose)
+    crosslab_rows_html = []
+    crosslab_data = audit.get("frontier_crosslab_poly8", {})
+    n_reasoning_tiers = 0
+    n_f26_think_sig = 0
+    n_f26_out_sig = 0
+    tot_pairs_down = 0
+    tot_pairs_up = 0
+    tot_pairs_all = 0
+    for mname, d in crosslab_data.items():
+        th = d["think"]
+        ot = d["output"]
+        lt = d["latency"]
+        cs = d.get("cost")
+        tot_pairs_down += d.get("sig_down_of_5", 0)
+        tot_pairs_up += d.get("sig_up_of_5", 0)
+        tot_pairs_all += 5
+        if th["mean_b"] > 10:
+            n_reasoning_tiers += 1
+            if th["p_two_sided"] < 0.05 and th["pct_change"] < 0:
+                n_f26_think_sig += 1
+            if ot["p_two_sided"] < 0.05 and ot["pct_change"] < 0:
+                n_f26_out_sig += 1
+        th_cls = "pos" if (th["pct_change"] < 0 and th["p_two_sided"] < 0.05) else ("neg" if (th["pct_change"] > 0 and th["p_two_sided"] < 0.05) else "neu")
+        ot_cls = "pos" if (ot["pct_change"] < 0 and ot["p_two_sided"] < 0.05) else "neu"
+        lt_cls = "pos" if (lt["pct_change"] < 0 and lt["p_two_sided"] < 0.05) else "neu"
+        if cs and cs.get("mean_b", 0) > 0:
+            cs_cls = "pos" if (cs["pct_change"] < 0 and cs["p_two_sided"] < 0.05) else "neu"
+            cs_td = f"<td><span class='pill pill-{cs_cls}'>{cs['pct_change']:+.1f}% (p={cs['p_two_sided']:.3f})</span></td>"
+        else:
+            cs_td = "<td class='num muted'>—</td>"
+        crosslab_rows_html.append(
+            f"<tr><td class='sticky-col'>{link_model(mname)}</td>"
+            f"<td class='num'>{d['f26_acc']:.1f}% <span class='muted'>vs {d['prose_acc']:.1f}%</span></td>"
+            f"<td><span class='pill pill-{th_cls}'>{th['pct_change']:+.1f}% (p={th['p_two_sided']:.4f})</span></td>"
+            f"<td><span class='pill pill-{ot_cls}'>{ot['pct_change']:+.1f}% (p={ot['p_two_sided']:.3f})</span></td>"
+            f"<td><span class='pill pill-{lt_cls}'>{lt['pct_change']:+.1f}% (p={lt['p_two_sided']:.3f})</span></td>"
+            f"{cs_td}"
+            f"<td class='num'><strong>{d['sig_down_of_5']}/5</strong>"
+            + (f" <span class='muted'>(up {d['sig_up_of_5']})</span>" if d.get("sig_up_of_5") else "")
+            + "</td></tr>"
+        )
+
+    # V2 Tables (Track 2, Track 1, Clean CL-53, Official Sampling vs T=0.6)
+    v2_t2_html = []
+    t2_arms = ["D0", "D0_RETRY", "SCHEMA_E5", "D1", "D2", "D3"]
+    for mname, d in v2_data.get("track2_boxd_t0", {}).get("models", {}).items():
+        arms = d.get("arms", {})
+        is_pool = mname.startswith("POOLED")
+        lbl = "<strong>Pooled 6 Local Models (4B–27B)</strong>" if is_pool else link_model(mname)
+        tds = []
+        for a in t2_arms:
+            if a in arms:
+                s = arms[a]
+                cls = "num best-val" if (is_pool and a in ("D1", "D2", "D3")) else "num"
+                tds.append(f"<td class='{cls}'>{s['rate']:.1f}% <span class='muted'>({s['passed']}/{s['n']})</span></td>")
+            else:
+                tds.append("<td class='num muted'>—</td>")
+        v2_t2_html.append(f"<tr><td class='sticky-col'>{lbl}</td>{''.join(tds)}</tr>")
+
+    v2_t1_html = []
+    t1_arms = ["P", "M", "M+", "E5", "F26", "F28", "F36"]
+    for mname, d in v2_data.get("track1_pilot", {}).items():
+        arms = d.get("arms", {})
+        is_pool = mname.startswith("POOLED")
+        lbl = "<strong>Pooled Pilot (30B + Frontier)</strong>" if is_pool else link_model(mname)
+        tds = [f"<td class='num{' best-val' if is_pool and a in ('M+','F28') else ''}'>{arms[a]['rate']:.1f}%</td>" if a in arms else "<td class='num muted'>—</td>" for a in t1_arms]
+        v2_t1_html.append(f"<tr><td class='sticky-col'>{lbl}</td><td class='num muted'>{d['n']}</td>{''.join(tds)}</tr>")
+
+    v2_cl53_html = []
+    cl53_arms = ["P_RAW", "M_PLUS", "E5_CONTRACT", "F26_ROUTER", "F28_NATIVE", "F36_PIECEWISE"]
+    for mname, d in v2_data.get("cl53_clean", {}).get("models", {}).items():
+        arms = d.get("arms", {})
+        pm = d.get("perm_best", {"delta_pp": 0.0, "p_two_sided": 1.0})
+        dcls = "pos" if (pm["delta_pp"] > 0 and pm["p_two_sided"] < 0.05) else ("neg" if pm["delta_pp"] < 0 else "neu")
+        tds = [f"<td class='num'>{arms[a]['rate']:.1f}%</td>" if a in arms else "<td class='num muted'>—</td>" for a in cl53_arms]
+        v2_cl53_html.append(
+            f"<tr><td class='sticky-col'>{link_model(mname)}</td><td class='muted'>{esc(d['sampling'])}</td>"
+            f"<td class='num muted'>{d['n']}</td>{''.join(tds)}"
+            f"<td><span class='pill pill-{dcls}'>{esc(d['best'])} ({pm['delta_pp']:+.1f} pp, p={pm['p_two_sided']:.4f})</span></td></tr>"
+        )
+    for pname, d in v2_data.get("cl53_clean", {}).get("pooled", {}).items():
+        arms = d.get("arms", {})
+        perms = d.get("perms", {})
+        best_a = max(perms, key=lambda a: perms[a]["delta_pp"]) if perms else "NONE"
+        pm = perms.get(best_a, {"delta_pp": 0.0, "p_two_sided": 1.0})
+        dcls = "pos" if (pm["delta_pp"] > 0 and pm["p_two_sided"] < 0.05) else "neu"
+        tds = [f"<td class='num'><strong>{arms[a]['rate']:.1f}%</strong></td>" if a in arms else "<td class='num muted'>—</td>" for a in cl53_arms]
+        v2_cl53_html.append(
+            f"<tr><td class='sticky-col'><strong>{esc(pname)}</strong></td><td class='muted'>Official</td>"
+            f"<td class='num muted'>{d['n']}</td>{''.join(tds)}"
+            f"<td><span class='pill pill-{dcls}'>{esc(best_a)} ({pm['delta_pp']:+.1f} pp, p={pm['p_two_sided']:.4f})</span></td></tr>"
+        )
+
+    v2_off_html = []
+    for mname, d in v2_data.get("official_sampling_py20", {}).items():
+        off_s = d.get("official", {})
+        t06_s = d.get("t06", {})
+        off_pr = off_s.get("F0_EN_PROSE", {"rate": 0.0})["rate"]
+        t06_pr = t06_s.get("F0_EN_PROSE", {"rate": 0.0})["rate"]
+        off_b = max([(f, s) for f, s in off_s.items() if f != "F0_EN_PROSE"], key=lambda kv: kv[1]["rate"]) if len(off_s) > 1 else ("—", {"rate": 0.0})
+        t06_b = max([(f, s) for f, s in t06_s.items() if f != "F0_EN_PROSE"], key=lambda kv: kv[1]["rate"]) if len(t06_s) > 1 else ("—", {"rate": 0.0})
+        sh = d.get("shift_pp", 0.0)
+        scls = "pos" if sh > 1.0 else ("neg" if sh < -1.0 else "neu")
+        v2_off_html.append(
+            f"<tr><td class='sticky-col'>{link_model(mname)}</td><td class='muted'>{esc(d['sampling'])}</td>"
+            f"<td class='num'>{t06_pr:.1f}%</td><td class='num'>{esc(SHORT_FMT.get(t06_b[0], t06_b[0]))} ({t06_b[1]['rate']:.1f}%)</td>"
+            f"<td class='num'>{off_pr:.1f}%</td><td class='num'>{esc(SHORT_FMT.get(off_b[0], off_b[0]))} ({off_b[1]['rate']:.1f}%)</td>"
+            f"<td><span class='pill pill-{scls}'>{sh:+.1f} pp avg</span></td></tr>"
         )
 
     # Complete Spec Catalog rows (F0..F36 + Optical)
@@ -1345,13 +1672,13 @@ def main() -> None:
   <header class="hero">
     <div class="hero-top">
       <div>
-        <span class="eyebrow">spec-prompting &middot; Empirical Playbook &middot; 2026-12-20 &middot; <a class="model-link" href="https://github.com/jfornghnd/spec-prompting" target="_blank" rel="noopener noreferrer">GitHub</a></span>
+        <span class="eyebrow">spec-prompting &middot; Empirical Playbook &middot; 2026-12-22 &middot; <a class="model-link" href="https://github.com/jfornghnd/spec-prompting" target="_blank" rel="noopener noreferrer">GitHub</a></span>
         <h1>Better Sub-Agent Coding That Reduces Token Use</h1>
         <p class="subtitle">
-          A practical, evidence-backed playbook for <strong>lead agents delegating code tasks to sub-agents</strong> &mdash; built from
+          A peer-review-hardened empirical playbook for <strong>lead agents delegating code tasks to sub-agents</strong> &mdash; built from
           <strong>{total_clean:,} verified compiler &amp; runtime evaluations</strong> across
-          <strong>{len(models)} LLMs (4B to Frontier Cloud)</strong>, <strong>13 programming languages/frameworks</strong>, and <strong>{len(ALL_SPECS_CATALOG)} prompt specs</strong>.
-          Humans prompt their lead agent in plain English; the lead agent emits the winning pure-ASCII spec below for the target sub-agent &amp; language.
+          <strong>{len(models)} model tiers (4 frontier labs + 17 local models)</strong>, <strong>13 programming languages/frameworks</strong>, and <strong>{len(ALL_SPECS_CATALOG)} prompt specs</strong>.
+          Humans prompt their lead agent in plain English; the lead agent emits the pure-ASCII spec below for the target sub-agent.
         </p>
       </div>
       <button class="theme-btn" id="themeToggle" type="button">Switch to Light Theme</button>
@@ -1359,20 +1686,20 @@ def main() -> None:
 
     <div class="kpi-grid">
       <div class="kpi">
-        <div class="kpi-num pareto">2.83&times; Fewer Think Tokens</div>
-        <div class="kpi-label"><code>Helium-Low + F28</code> (94.8%) beat <code>Helium-Medium + Prose</code> (92.7%) across 8 languages at -64.7% thinking tokens &amp; -37.6% latency</div>
+        <div class="kpi-num pareto">{n_f26_think_sig} / {n_reasoning_tiers} Frontier Tiers</div>
+        <div class="kpi-label"><strong>Within-effort Poly8 efficiency (All 4 Labs):</strong> <code>F26</code> cuts thinking tokens <strong>-8% to -68%</strong>, total output <strong>-5% to -22%</strong>, and latency <strong>-6% to -25%</strong> at identical accuracy (<code>{tot_pairs_down}/{tot_pairs_all}</code> pairs sig down vs <code>{tot_pairs_up}</code> up)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-num pos">+17.2 pp (p = 0.0002)</div>
-        <div class="kpi-label">4B–8B dense models on external Python: English Prose ranked <strong>dead last (15/15)</strong> on all three models (<code>F36</code> up to +24.2 pp)</div>
+        <div class="kpi-num pos">+19.4 to +23.6 pp</div>
+        <div class="kpi-label"><strong>V2 Realistic Delegation (12 mini-repos, 6 local models):</strong> Frontier lead handoffs lift <code>D0</code> Direct (<code>55.6%</code>; retry <code>+0.0 pp</code>) to <code>75.0%–79.2%</code> (<code>p = 0.0021–0.0042</code>)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-num pos">50–100% Quant Recovery</div>
-        <div class="kpi-label">1.76-bit <code>Ternary-Bonsai-27B</code> + <code>F26</code> gained +15.0 pp Python &amp; +16.7 pp Rust — matching full 4-bit 27B accuracy</div>
+        <div class="kpi-num pos">+18.2 pp (p = 0.0002)</div>
+        <div class="kpi-label"><strong>4B–8B Small Dense Python (53 non-leak tasks):</strong> <code>F36</code> jumped <code>37.7% &rarr; 56.0%</code> over prose (see V2 tab for matched-system-prompt <code>CL-53</code> &amp; official-sampling checks)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-num">12 / 12 Significant</div>
-        <div class="kpi-label">Every paired thinking-token &amp; latency test (Helium Cloud + 30B Local Laptop) passed permutation testing (<code>p = 0.0001</code>–<code>0.0275</code>)</div>
+        <div class="kpi-num">{len(models)} Models &times; 13 Langs</div>
+        <div class="kpi-label">Google <code>Neon</code>/<code>Helium</code>, OpenAI <code>GPT-6.2/6.1</code>, xAI <code>Grok-4.7/4.6</code>, Anthropic <code>Claude Opus/Sonnet 5.6/5.5</code> + 17 local models (<code>4B–35B</code>)</div>
       </div>
     </div>
   </header>
@@ -1399,15 +1726,15 @@ def main() -> None:
 
   <!-- 2. GLANCEABLE MASTER MATRIX -->
   <section class="section" id="matrix">
-    <h2>2. Master Lookup Matrix: Model &times; Language &rarr; Winning Spec</h2>
+    <h2>2. Master Lookup Matrix: Highest Observed Spec per Cell (Exploratory)</h2>
     <p class="section-sub">
-      Every cell shows the <strong>recommended spec</strong>, its <strong>pass rate</strong>, and its <strong>gain vs. English Prose</strong> (or thinking-token savings on frontier models tied at 100%).
-      <strong>Click any cell</strong> to inspect every format tested for that exact model &amp; language in the Instant Lookup card above.
+      Every cell shows the <strong>highest-observed spec</strong>, its <strong>pass rate</strong>, and its <strong>delta vs. complete acceptance-spec English prose (<code>F0_EN_PROSE</code>)</strong> (or within-effort thinking-token savings on frontier models tied on accuracy).
+      <strong>Exploratory discipline:</strong> each Poly8/Tauri cell has <code>6</code> tasks; taking <code>max(5 specs) - Prose</code> per cell produces ~<code>+3.2 pp</code> by random chance alone (shuffle test across 17 local models). Use Section 4's pooled <code>p</code>-values for validated claims. <strong>Click any cell</strong> to inspect every format tested.
     </p>
 
     <div class="toolbar">
       <div class="btn-group" id="tierFilters">
-        <button class="fbtn active" data-tier="all" type="button">All Models (25)</button>
+        <button class="fbtn active" data-tier="all" type="button">All Models ({len(models)})</button>
         <button class="fbtn" data-tier="frontier" type="button">Frontier Cloud</button>
         <button class="fbtn" data-tier="flagship" type="button">26B–35B Local Flagships</button>
         <button class="fbtn" data-tier="specialized" type="button">Quantized / Coder / SSM</button>
@@ -1546,7 +1873,8 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
     <p class="section-sub">Switch tabs to inspect raw pass rates, thinking-token savings, permutation <code>p</code>-values, quantization recovery, optical vision, and objective code quality.</p>
 
     <div class="tabs" data-tabgroup="tables">
-      <button class="tab-btn active" data-tab="tb-pareto" type="button">Frontier &amp; Local Reasoning Pareto</button>
+      <button class="tab-btn active" data-tab="tb-pareto" type="button">All-4-Lab Frontier Efficiency</button>
+      <button class="tab-btn" data-tab="tb-v2" type="button">V2 Delegation &amp; Official Sampling</button>
       <button class="tab-btn" data-tab="tb-poly8" type="button">Poly8 (8 Languages)</button>
       <button class="tab-btn" data-tab="tb-tauri" type="button">Tauri v2 (Rust &harr; TS)</button>
       <button class="tab-btn" data-tab="tb-scaling" type="button">4B&rarr;35B Scaling Law</button>
@@ -1556,18 +1884,30 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
     </div>
 
     <div class="tab-panel active" id="tb-pareto">
-      <h3 style="margin:0 0 10px;font-size:15.5px;">Accuracy + Thinking Tokens + Latency Across Frontier Cloud (Helium &amp; Neon)</h3>
+      <h3 style="margin:0 0 8px;font-size:15.5px;">All-4-Lab Frontier Poly8 Within-Effort Efficiency Matrix (<code>F26</code> vs. Complete Prose, 48 Tasks)</h3>
+      <p class="section-sub" style="margin-bottom:12px;">Every comparison is strictly <strong>within the same reasoning-effort tier</strong> (task-cluster sign-flip permutation test, 10,000 permutations). Caveats: <code>Claude-Sonnet-5.6</code> on <code>F36</code> <em>increased</em> thinking tokens (+14.9%–16.6%), and Tauri v2 (6 tasks) shows thinking-token increases on structured specs. On Claude, billed USD deltas are smaller than thinking/latency cuts because structured input prompts are slightly longer than prose.</p>
+      <div class="table-wrap" style="margin-bottom:22px;">
+        <table>
+          <thead><tr>
+            <th class="sticky-col">Frontier Tier (Poly8, 48 Tasks)</th><th class="num">F26 vs Prose Acc</th>
+            <th>Thinking &Delta; (p)</th><th>Total Output &Delta; (p)</th><th>Latency &Delta; (p)</th>
+            <th>Billed Cost &Delta; (p)</th><th class="num">Sig Think Down / 5</th>
+          </tr></thead>
+          <tbody>{"".join(crosslab_rows_html)}</tbody>
+        </table>
+      </div>
+      <h3 style="margin:0 0 10px;font-size:15.5px;">Within-Effort Accuracy + Thinking Tokens + Latency Across Frontier Cloud Suites</h3>
       <div class="table-wrap" style="margin-bottom:20px;">
         <table>
           <thead><tr>
             <th class="sticky-col">Model &amp; Suite</th><th class="num">N</th><th class="num">Prose Acc</th>
-            <th>Best Structured</th><th class="num">Prose Think</th><th class="num">Struct Think</th>
+            <th>Highest-Observed Spec</th><th class="num">Prose Think</th><th class="num">Struct Think</th>
             <th>Think &Delta;</th><th class="num">Latency (Prose &rarr; Struct)</th>
           </tr></thead>
           <tbody>{"".join(frontier_rows_html)}</tbody>
         </table>
       </div>
-      <h3 style="margin:0 0 10px;font-size:15.5px;">Paired Task-Cluster Permutation Tests on Thinking Tokens &amp; Latency (12 / 12 Significant)</h3>
+      <h3 style="margin:0 0 10px;font-size:15.5px;">Paired Task-Cluster Permutation Tests on Thinking Tokens &amp; Latency</h3>
       <div class="table-wrap">
         <table>
           <thead><tr>
@@ -1575,6 +1915,56 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
             <th class="num">Prose Mean</th><th class="num">Struct Mean</th><th>Change</th><th>Two-Sided p</th>
           </tr></thead>
           <tbody>{"".join(think_p_html)}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tb-v2">
+      <h3 style="margin:0 0 8px;font-size:15.5px;">V2 Track 2: Realistic GitHub-Issue &amp; Short-Chat Delegation (12 Multi-File Mini-Repos, 0-Leak Frozen Lead)</h3>
+      <p class="section-sub" style="margin-bottom:12px;">When local sub-agents (4B–27B) receive messy real-world GitHub issues or short chat prompts directly (<code>D0</code>: 55.6%), even a second visible-only retry turn gives <strong>+0.0 pp</strong> (<code>D0_RETRY</code>: 55.6%). Having a frontier lead (<code>GPT-6.2-Sol-Medium</code>, 0/36 solution leaks) emit a structured spec lifts pass rate to <strong>75.0%–79.2% (+19.4 to +23.6 pp, p = 0.0021–0.0042)</strong>. Note: lead clarification drives the bulk of the lift; <code>D3</code> vs <code>D1</code> Markdown (+4.2 pp) is n.s. on 12 tasks (<code>p = 0.50</code>).</p>
+      <div class="table-wrap" style="margin-bottom:22px;">
+        <table>
+          <thead><tr>
+            <th class="sticky-col">Local Sub-Agent (T=0.0)</th><th class="num">D0 Direct</th><th class="num">D0 Retry</th>
+            <th class="num">Schema E5</th><th class="num">D1 Lead&rarr;MD</th><th class="num">D2 Lead&rarr;Contract</th><th class="num">D3 Lead&rarr;ASCII Spec</th>
+          </tr></thead>
+          <tbody>{"".join(v2_t2_html)}</tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:0 0 8px;font-size:15.5px;">V2 Track 1: 7-Arm English-to-Spec Spectrum (18 Fresh Complex Python Tasks)</h3>
+      <p class="section-sub" style="margin-bottom:12px;">On complex multi-part Python tasks, clean hierarchical structure (<code>F28</code> Native Docstrings &amp; <code>M+</code> Expanded Markdown, tied #1 at <strong>98.1%</strong>) outperforms flat first-match rule tables (<code>E5</code>/<code>F26</code> 85.2%) and lossy piecewise specs (<code>F36</code> 70.4%).</p>
+      <div class="table-wrap" style="margin-bottom:22px;">
+        <table>
+          <thead><tr>
+            <th class="sticky-col">Model</th><th class="num">N</th><th class="num">P (Prose)</th><th class="num">M (MD)</th>
+            <th class="num">M+ (Exp MD)</th><th class="num">E5</th><th class="num">F26</th><th class="num">F28</th><th class="num">F36</th>
+          </tr></thead>
+          <tbody>{"".join(v2_t1_html)}</tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:0 0 8px;font-size:15.5px;">Clean Parity-Verified CL-53 Ablation (Zero Signature Leaks, Zero Doubled Negatives, Matched System Prompt)</h3>
+      <p class="section-sub" style="margin-bottom:12px;">Isolates pure format effect on the 53 non-leaking CL tasks with identical canonical field coverage and identical system prompt across all 6 arms. (Earlier pre-fix Box D <code>T=0.0</code> CL-53 rows were withdrawn due to a field-rendering bug.)</p>
+      <div class="table-wrap" style="margin-bottom:22px;">
+        <table>
+          <thead><tr>
+            <th class="sticky-col">Model</th><th>Sampling</th><th class="num">N</th><th class="num">P_RAW</th><th class="num">M_PLUS</th>
+            <th class="num">E5</th><th class="num">F26</th><th class="num">F28</th><th class="num">F36</th><th>Best vs P_RAW (p)</th>
+          </tr></thead>
+          <tbody>{"".join(v2_cl53_html) or "<tr><td colspan='10' class='muted'>Official-sampling CL-53 sweep pending harvest.</td></tr>"}</tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:0 0 8px;font-size:15.5px;">Official Model-Card Sampling (<code>T=1.0</code>) vs. Unified <code>T=0.6</code> Comparison Lines (Core PY20)</h3>
+      <p class="section-sub" style="margin-bottom:12px;">All main v1 tables use unified <code>T=0.6</code> for apples-to-apples control. Below are additional comparison lines at each model card's official recommended sampling parameters.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th class="sticky-col">Model</th><th>Official Sampling</th><th class="num">T=0.6 Prose</th><th class="num">T=0.6 Best Struct</th>
+            <th class="num">Official Prose</th><th class="num">Official Best Struct</th><th>Avg Shift</th>
+          </tr></thead>
+          <tbody>{"".join(v2_off_html) or "<tr><td colspan='7' class='muted'>Official-sampling comparison lines pending harvest.</td></tr>"}</tbody>
         </table>
       </div>
     </div>
@@ -1591,7 +1981,7 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
           <tbody>{"".join(poly8_rows_html)}</tbody>
         </table>
       </div>
-      <h3 style="margin:0 0 10px;font-size:15.5px;">By Language (All 9 Local Models Pooled, 972 Runs / Language)</h3>
+      <h3 style="margin:0 0 10px;font-size:15.5px;">By Language (All 17 Local Models Pooled)</h3>
       <div class="table-wrap">
         <table>
           <thead><tr>
@@ -1690,6 +2080,14 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
       <div class="caveat">
         <h3>4. Never Lossily Paraphrase With a Small Model</h3>
         <p>Asking a small model to rewrite prose into TRS dropped accuracy -12.5 to -27.5 pp because it dropped edge cases. Always construct structured specs deterministically (or via a frontier orchestrator) and mirror all bans into <code>FORBID</code> with guards ordered top-to-bottom.</p>
+      </div>
+      <div class="caveat">
+        <h3>5. Complete Prose Still Edges Out Local Poly8 &amp; Tauri Accuracy</h3>
+        <p>When your prose prompt is already a <em>complete acceptance specification</em>, pooled local Poly8 pass rates slightly favor Prose (<code>34.1%</code> vs <code>31.4–32.6%</code>). Structured specs deliver their biggest local accuracy lift when replacing <em>messy/underspecified</em> real-world issues (V2 Track 2: <code>+19.4 to +23.6 pp</code>).</p>
+      </div>
+      <div class="caveat">
+        <h3>6. Task-Specific Thinking-Token Caveats (Tauri v2 &amp; Sonnet F36)</h3>
+        <p>While Poly8 shows consistent thinking-token savings across all 4 frontier labs, <code>Claude-Sonnet-5.6</code> spent <strong>+14.9%–16.6% more</strong> thinking tokens on <code>F36</code> Piecewise, and dense Rust&harr;TS <strong>Tauri v2</strong> contracts saw thinking-token increases on structured specs (post-regrade frontier accuracy is 100% on Opus/Helium/Neon).</p>
       </div>
     </div>
   </section>

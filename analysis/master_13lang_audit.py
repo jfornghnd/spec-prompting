@@ -159,10 +159,11 @@ def cluster_metric_permutation_test(
             ge += 1
     p_val = (ge + 1) / (n_perm + 1)
     pct = 100.0 * (ma - mb) / mb if mb else 0.0
+    digits = 4 if (abs(ma) < 1.0 and abs(mb) < 1.0) else 1
     return {
         "n_tasks": len(common),
-        "mean_a": round(ma, 1),
-        "mean_b": round(mb, 1),
+        "mean_a": round(ma, digits),
+        "mean_b": round(mb, digits),
         "pct_change": round(pct, 1),
         "p_two_sided": round(p_val, 4),
     }
@@ -215,6 +216,18 @@ def main() -> None:
         ("GPT-6.2-Sol-Low (Frontier)", ["codex_sol_low_poly8.jsonl"]),
         ("GPT-6.1-Terra-Medium (Frontier)", ["codex_terra_medium_poly8.jsonl"]),
         ("GPT-6.1-Terra-Low (Frontier)", ["codex_terra_low_poly8.jsonl"]),
+        ("Grok-4.7-Medium (Frontier)", ["grok_47_medium_poly8.jsonl"]),
+        ("Grok-4.7-Low (Frontier)", ["grok_47_low_poly8.jsonl"]),
+        ("Grok-4.6-Medium (Frontier)", ["grok_46_medium_poly8.jsonl"]),
+        ("Grok-4.6-Low (Frontier)", ["grok_46_low_poly8.jsonl"]),
+        ("Claude-Opus-5.6-Medium (Frontier)", ["claude_opus56_medium_poly8.jsonl"]),
+        ("Claude-Opus-5.6-Low (Frontier)", ["claude_opus56_low_poly8.jsonl"]),
+        ("Claude-Sonnet-5.6-Medium (Frontier)", ["claude_sonnet56_medium_poly8.jsonl"]),
+        ("Claude-Sonnet-5.6-Low (Frontier)", ["claude_sonnet56_low_poly8.jsonl"]),
+        ("Claude-Opus-5.5-Medium (Frontier)", ["claude_opus55_medium_poly8.jsonl"]),
+        ("Claude-Opus-5.5-Low (Frontier)", ["claude_opus55_low_poly8.jsonl"]),
+        ("Claude-Sonnet-5.5-Medium (Frontier)", ["claude_sonnet55_medium_poly8.jsonl"]),
+        ("Claude-Sonnet-5.5-Low (Frontier)", ["claude_sonnet55_low_poly8.jsonl"]),
         ("Muse-Glimmer-1.5-30B-Dense", ["poly8_muse_glimmer_30b_t06.jsonl"]),
         ("Qwen3.8-27B-Base", ["poly8_qwen38_27b_base_t06.jsonl"]),
         ("Qwen3.8-27B-Coder", ["poly8_qwen38_27b_coder_t06.jsonl"]),
@@ -294,6 +307,18 @@ def main() -> None:
         ("GPT-6.2-Sol-Low (Frontier)", ["codex_sol_low_tauri_v2.jsonl"]),
         ("GPT-6.1-Terra-Medium (Frontier)", ["codex_terra_medium_tauri_v2.jsonl"]),
         ("GPT-6.1-Terra-Low (Frontier)", ["codex_terra_low_tauri_v2.jsonl"]),
+        ("Grok-4.7-Medium (Frontier)", ["grok_47_medium_tauri_v2.jsonl"]),
+        ("Grok-4.7-Low (Frontier)", ["grok_47_low_tauri_v2.jsonl"]),
+        ("Grok-4.6-Medium (Frontier)", ["grok_46_medium_tauri_v2.jsonl"]),
+        ("Grok-4.6-Low (Frontier)", ["grok_46_low_tauri_v2.jsonl"]),
+        ("Claude-Opus-5.6-Medium (Frontier)", ["claude_opus56_medium_tauri_v2.jsonl"]),
+        ("Claude-Opus-5.6-Low (Frontier)", ["claude_opus56_low_tauri_v2.jsonl"]),
+        ("Claude-Sonnet-5.6-Medium (Frontier)", ["claude_sonnet56_medium_tauri_v2.jsonl"]),
+        ("Claude-Sonnet-5.6-Low (Frontier)", ["claude_sonnet56_low_tauri_v2.jsonl"]),
+        ("Claude-Opus-5.5-Medium (Frontier)", ["claude_opus55_medium_tauri_v2.jsonl"]),
+        ("Claude-Opus-5.5-Low (Frontier)", ["claude_opus55_low_tauri_v2.jsonl"]),
+        ("Claude-Sonnet-5.5-Medium (Frontier)", ["claude_sonnet55_medium_tauri_v2.jsonl"]),
+        ("Claude-Sonnet-5.5-Low (Frontier)", ["claude_sonnet55_low_tauri_v2.jsonl"]),
         ("Muse-Glimmer-1.5-30B-Dense", ["poly9_tauri_muse_glimmer_30b_t06.jsonl"]),
         ("Qwen3.8-27B-Base", ["poly9_tauri_qwen38_27b_base_t06.jsonl"]),
         ("Qwen3.8-27B-Coder", ["poly9_tauri_qwen38_27b_coder_t06.jsonl"]),
@@ -363,6 +388,42 @@ def main() -> None:
         ("GPT-6.2-Sol-Medium | Poly8 (8 Languages)", "codex_sol_medium_poly8.jsonl", None),
         ("GPT-6.2-Sol-Low | Tauri v2", "codex_sol_low_tauri_v2.jsonl", None),
         ("GPT-6.2-Sol-Medium | Tauri v2", "codex_sol_medium_tauri_v2.jsonl", None),
+        ("Grok-4.7-Low | 4-Suite Core", "grok_47_low_4suites.jsonl", None),
+        ("Grok-4.7-Medium | 4-Suite Core", "grok_47_medium_4suites.jsonl", None),
+        ("Grok-4.7-Low | Poly8 (8 Languages)", "grok_47_low_poly8.jsonl", None),
+        ("Grok-4.7-Medium | Poly8 (8 Languages)", "grok_47_medium_poly8.jsonl", None),
+        ("Grok-4.7-Low | Tauri v2", "grok_47_low_tauri_v2.jsonl", None),
+        ("Grok-4.7-Medium | Tauri v2", "grok_47_medium_tauri_v2.jsonl", None),
+        ("Grok-4.6-Low | 4-Suite Core", "grok_46_low_4suites.jsonl", None),
+        ("Grok-4.6-Medium | 4-Suite Core", "grok_46_medium_4suites.jsonl", None),
+        ("Grok-4.6-Low | Poly8 (8 Languages)", "grok_46_low_poly8.jsonl", None),
+        ("Grok-4.6-Medium | Poly8 (8 Languages)", "grok_46_medium_poly8.jsonl", None),
+        ("Grok-4.6-Low | Tauri v2", "grok_46_low_tauri_v2.jsonl", None),
+        ("Grok-4.6-Medium | Tauri v2", "grok_46_medium_tauri_v2.jsonl", None),
+        ("Claude-Opus-5.6-Low | 4-Suite Core", "claude_opus56_low_4suites.jsonl", None),
+        ("Claude-Opus-5.6-Medium | 4-Suite Core", "claude_opus56_medium_4suites.jsonl", None),
+        ("Claude-Opus-5.6-Low | Poly8 (8 Languages)", "claude_opus56_low_poly8.jsonl", None),
+        ("Claude-Opus-5.6-Medium | Poly8 (8 Languages)", "claude_opus56_medium_poly8.jsonl", None),
+        ("Claude-Opus-5.6-Low | Tauri v2", "claude_opus56_low_tauri_v2.jsonl", None),
+        ("Claude-Opus-5.6-Medium | Tauri v2", "claude_opus56_medium_tauri_v2.jsonl", None),
+        ("Claude-Sonnet-5.6-Low | 4-Suite Core", "claude_sonnet56_low_4suites.jsonl", None),
+        ("Claude-Sonnet-5.6-Medium | 4-Suite Core", "claude_sonnet56_medium_4suites.jsonl", None),
+        ("Claude-Sonnet-5.6-Low | Poly8 (8 Languages)", "claude_sonnet56_low_poly8.jsonl", None),
+        ("Claude-Sonnet-5.6-Medium | Poly8 (8 Languages)", "claude_sonnet56_medium_poly8.jsonl", None),
+        ("Claude-Sonnet-5.6-Low | Tauri v2", "claude_sonnet56_low_tauri_v2.jsonl", None),
+        ("Claude-Sonnet-5.6-Medium | Tauri v2", "claude_sonnet56_medium_tauri_v2.jsonl", None),
+        ("Claude-Opus-5.5-Low | 4-Suite Core", "claude_opus55_low_4suites.jsonl", None),
+        ("Claude-Opus-5.5-Medium | 4-Suite Core", "claude_opus55_medium_4suites.jsonl", None),
+        ("Claude-Opus-5.5-Low | Poly8 (8 Languages)", "claude_opus55_low_poly8.jsonl", None),
+        ("Claude-Opus-5.5-Medium | Poly8 (8 Languages)", "claude_opus55_medium_poly8.jsonl", None),
+        ("Claude-Opus-5.5-Low | Tauri v2", "claude_opus55_low_tauri_v2.jsonl", None),
+        ("Claude-Opus-5.5-Medium | Tauri v2", "claude_opus55_medium_tauri_v2.jsonl", None),
+        ("Claude-Sonnet-5.5-Low | 4-Suite Core", "claude_sonnet55_low_4suites.jsonl", None),
+        ("Claude-Sonnet-5.5-Medium | 4-Suite Core", "claude_sonnet55_medium_4suites.jsonl", None),
+        ("Claude-Sonnet-5.5-Low | Poly8 (8 Languages)", "claude_sonnet55_low_poly8.jsonl", None),
+        ("Claude-Sonnet-5.5-Medium | Poly8 (8 Languages)", "claude_sonnet55_medium_poly8.jsonl", None),
+        ("Claude-Sonnet-5.5-Low | Tauri v2", "claude_sonnet55_low_tauri_v2.jsonl", None),
+        ("Claude-Sonnet-5.5-Medium | Tauri v2", "claude_sonnet55_medium_tauri_v2.jsonl", None),
     ]
     md.append("\n## 3. Frontier Cloud Reasoning-Token & Latency Pareto Scaling (Helium & Neon)\n")
     md.append("| Model & Suite | N | Prose Acc | Best Struct Acc | Prose Think | Best Struct Think | Think Delta | Prose Lat(s) | Best Lat(s) |")
@@ -513,7 +574,8 @@ def main() -> None:
     pooled_tests = [
         ("Helium-Medium Poly8 (8 Langs)", load_rows(["helium_medium_poly8.jsonl"]), "F28_LANG_NATIVE_SPEC"),
         ("Helium-Low Poly8 (8 Langs)", load_rows(["helium_low_poly8.jsonl"]), "F28_LANG_NATIVE_SPEC"),
-        ("Helium-Low+Med Poly8 Pooled", all_poly8_frontier_rows, "F28_LANG_NATIVE_SPEC"),
+        ("Helium-Low+Med Poly8 Pooled", load_rows(["helium_low_poly8.jsonl", "helium_medium_poly8.jsonl"]), "F28_LANG_NATIVE_SPEC"),
+        ("All Frontier Models Poly8 Pooled", all_poly8_frontier_rows, "F28_LANG_NATIVE_SPEC"),
         ("All Local Models Poly8 Pooled", all_poly8_local_rows, "F28_LANG_NATIVE_SPEC"),
         ("All Local Models Poly8 Pooled", all_poly8_local_rows, "F34_PROLOG_HORN_CLAUSES"),
         ("All Local Models Poly8 Pooled", all_poly8_local_rows, "F14_TRS_REWRITE"),
@@ -554,6 +616,19 @@ def main() -> None:
         ("GPT-6.2-Sol-Medium Poly8 (8 Langs)", load_rows(["codex_sol_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "elapsed_s"),
         ("GPT-6.1-Terra-Medium Poly8 (8 Langs)", load_rows(["codex_terra_medium_poly8.jsonl"]), "F14_TRS_REWRITE", "thinking_tokens"),
         ("GPT-6.1-Terra-Low Poly8 (8 Langs)", load_rows(["codex_terra_low_poly8.jsonl"]), "F34_PROLOG_HORN_CLAUSES", "thinking_tokens"),
+        ("Grok-4.7-Medium Poly8 (8 Langs)", load_rows(["grok_47_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Grok-4.7-Medium Poly8 (8 Langs)", load_rows(["grok_47_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "elapsed_s"),
+        ("Grok-4.7-Low Poly8 (8 Langs)", load_rows(["grok_47_low_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Grok-4.6-Medium Poly8 (8 Langs)", load_rows(["grok_46_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Claude-Opus-5.6-Medium Poly8 (8 Langs)", load_rows(["claude_opus56_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Claude-Opus-5.6-Medium Poly8 (8 Langs)", load_rows(["claude_opus56_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "elapsed_s"),
+        ("Claude-Opus-5.6-Low Poly8 (8 Langs)", load_rows(["claude_opus56_low_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Claude-Sonnet-5.6-Medium Poly8 (8 Langs)", load_rows(["claude_sonnet56_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Claude-Sonnet-5.6-Low Poly8 (8 Langs)", load_rows(["claude_sonnet56_low_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Claude-Opus-5.5-Medium Poly8 (8 Langs)", load_rows(["claude_opus55_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Claude-Opus-5.5-Low Poly8 (8 Langs)", load_rows(["claude_opus55_low_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Claude-Sonnet-5.5-Medium Poly8 (8 Langs)", load_rows(["claude_sonnet55_medium_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
+        ("Claude-Sonnet-5.5-Low Poly8 (8 Langs)", load_rows(["claude_sonnet55_low_poly8.jsonl"]), "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens"),
     ]
     think_out: Dict[str, Any] = {}
     for label, rows, fmt, metric in think_tests:
@@ -563,6 +638,65 @@ def main() -> None:
         think_out[f"{label} :: {short_fmt(fmt)} :: {metric}"] = res
         md.append(f"| {label} | {short_fmt(fmt)} | `{metric}` | {res['n_tasks']} | {res['mean_a']} | {res['mean_b']} | **{res['pct_change']:+.1f}%** | **{res['p_two_sided']:.4f}** |")
     report["thinking_token_tests"] = think_out
+
+    # ------------------------------------------------------------------
+    # 10. All-4-Lab Frontier Poly8 Within-Effort Efficiency Matrix (F26 vs Complete Prose)
+    # ------------------------------------------------------------------
+    md.append("\n## 10. All-4-Lab Frontier Poly8 Within-Effort Efficiency Matrix (F26 vs Complete Prose)\n")
+    md.append("| Frontier Tier | N | F26 Acc | Prose Acc | Think Δ (p) | Output Δ (p) | Latency Δ (p) | Cost Δ (p) | Sig Think Down / 5 |")
+    md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    crosslab_out: Dict[str, Any] = {}
+    f_all5 = ["F14_TRS_REWRITE", "F26_TRS_SEMANTIC_ROUTER", "F28_LANG_NATIVE_SPEC", "F34_PROLOG_HORN_CLAUSES", "F36_MATHEMATICAL_PIECEWISE"]
+    for name, files in poly8_models:
+        if "Frontier" not in name:
+            continue
+        rows = load_rows(files)
+        if not rows:
+            continue
+        st = fmt_stats(rows)
+        if "F26_TRS_SEMANTIC_ROUTER" not in st or "F0_EN_PROSE" not in st:
+            continue
+        # Ensure output_tokens & elapsed_s populated uniformly
+        for r in rows:
+            if r.get("output_tokens") is None and r.get("completion_tokens") is not None:
+                r["output_tokens"] = r["completion_tokens"]
+            if r.get("elapsed_s") is None and r.get("duration_s") is not None:
+                r["elapsed_s"] = r["duration_s"]
+        th = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens", "F0_EN_PROSE")
+        ot = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "output_tokens", "F0_EN_PROSE")
+        lt = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "elapsed_s", "F0_EN_PROSE")
+        cs = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "cost_usd", "F0_EN_PROSE")
+        sig_down = 0
+        sig_up = 0
+        for ff in f_all5:
+            tff = cluster_metric_permutation_test(rows, ff, "thinking_tokens", "F0_EN_PROSE")
+            if tff["p_two_sided"] < 0.05:
+                if tff["pct_change"] < 0:
+                    sig_down += 1
+                elif tff["pct_change"] > 0:
+                    sig_up += 1
+        f26_r = st["F26_TRS_SEMANTIC_ROUTER"]["rate"]
+        pr_r = st["F0_EN_PROSE"]["rate"]
+        cs_str = f"{cs['pct_change']:+.1f}% ({cs['p_two_sided']:.3f})" if cs["mean_b"] > 0 else "—"
+        crosslab_out[name] = {
+            "n": len(rows),
+            "f26_acc": f26_r,
+            "prose_acc": pr_r,
+            "think": th,
+            "output": ot,
+            "latency": lt,
+            "cost": cs if cs["mean_b"] > 0 else None,
+            "sig_down_of_5": sig_down,
+            "sig_up_of_5": sig_up,
+        }
+        md.append(
+            f"| {name} | {len(rows)} | {f26_r:.1f}% | {pr_r:.1f}% | "
+            f"{th['pct_change']:+.1f}% ({th['p_two_sided']:.4f}) | "
+            f"{ot['pct_change']:+.1f}% ({ot['p_two_sided']:.3f}) | "
+            f"{lt['pct_change']:+.1f}% ({lt['p_two_sided']:.3f}) | "
+            f"{cs_str} | {sig_down}/5 (up {sig_up}) |"
+        )
+    report["frontier_crosslab_poly8"] = crosslab_out
 
     # Save outputs
     (RESULTS / "master_13lang_audit.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

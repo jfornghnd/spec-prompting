@@ -1,15 +1,15 @@
 # spec-prompting
 
-**Better sub-agent coding that reduces token use — pure-ASCII prompt specs backed by 62,131+ real-compiler tests across 25 LLMs and 13 languages.**
+**Better sub-agent coding that reduces token use — pure-ASCII prompt specs backed by 74,464+ real-compiler tests across 37 model tiers (4 frontier labs + 17 local models) and 13 languages.**
 
-[![Interactive Playbook](https://img.shields.io/badge/Interactive_Playbook-25_Models_%C3%97_13_Languages-2563eb?style=for-the-badge)](https://jfornghnd.github.io/spec-prompting/)
+[![Interactive Playbook](https://img.shields.io/badge/Interactive_Playbook-37_Models_%C3%97_13_Languages-2563eb?style=for-the-badge)](https://jfornghnd.github.io/spec-prompting/)
 [![For Coding Agents](https://img.shields.io/badge/For_Agents-README--FOR--AGENTS.md-10b981?style=for-the-badge)](README-FOR-AGENTS.md)
 [![License: Unlicense](https://img.shields.io/badge/License-Unlicense-64748b?style=for-the-badge)](LICENSE)
 
-> **You don't hand-write formal specs.** Humans prompt their lead agent in plain English; the lead agent compiles the task into the winning pure-ASCII spec below before delegating to a coding sub-agent:
+> **You don't hand-write formal specs.** Humans prompt their lead agent in plain English; the lead agent compiles the task into a pure-ASCII spec before delegating to a coding sub-agent:
 >
 > ```text
-> Human (Plain English) ──► Lead Agent ──► Pure-ASCII Spec (F28 / F26 / F14 / F29 / F36) ──► Coding Sub-Agent
+> Human (Plain English) ──► Lead Agent ──► Pure-ASCII Spec (F26 / F28 / F14 / F29 / F36) ──► Coding Sub-Agent
 > ```
 
 ---
@@ -18,54 +18,86 @@
 
 - **Live Web Playbook (GitHub Pages):** **[jfornghnd.github.io/spec-prompting](https://jfornghnd.github.io/spec-prompting/)**
 - **Offline Single-File HTML:** [`PROMPT_FORMAT_PLAYBOOK.html`](PROMPT_FORMAT_PLAYBOOK.html) *(zero external dependencies — download and open in any browser)*
-- **Machine-Dense Reference for Orchestrator & Coding Agents:** **[`README-FOR-AGENTS.md`](README-FOR-AGENTS.md)** *(verbatim wire templates, routing table, and 5 causally proven authoring laws)*
+- **Machine-Dense Reference for Orchestrator & Coding Agents:** **[`README-FOR-AGENTS.md`](README-FOR-AGENTS.md)** *(verbatim wire templates auto-rendered directly from `formats/renderers.py`, empirical matrix, and causal authoring laws)*
 
 ---
 
-## Headline Empirical Findings (62,131 Clean Verified Runs)
+## Peer-Review-Hardened Headline Findings (74,464 Clean Verified Runs)
 
-Every single evaluation was compiled and executed against real toolchains (`rustc`, `g++ -fsanitize=undefined`, `go test -race`, `tsc --strict`, `React + jsdom`, `Three.js`, live `PostgreSQL 16`, `OpenJDK 21`, `Bash 5`, headless `Tauri v2`, `Node.js ES2022`, `SQLite3`, and `Python 3`) across **25 models from 6 labs** (Google DeepMind, OpenAI, Meta, Alibaba Qwen, Thinking Machines, NVIDIA, PrismML) and **39 prompt formats (`F0`–`F36` + Optical Vision)**.
+Every evaluation was compiled and executed against real toolchains (`rustc`, `g++ -fsanitize=undefined`, `go test -race`, `tsc --strict`, `React + jsdom`, `Three.js`, live `PostgreSQL 16`, `OpenJDK 21`, `Bash 5`, headless `Tauri v2`, `Node.js ES2022`, `SQLite3`, and `Python 3`) across **37 model tiers from 4 frontier labs** (Google DeepMind `Neon`/`Helium`, OpenAI `GPT-6.2/6.1`, xAI `Grok-4.7/4.6`, Anthropic `Claude Opus/Sonnet 5.6/5.5`) + **17 local models (`4B–35B`)**.
 
-1. **Free Reasoning-Tier Upgrade Across 3 Independent Labs (`16 / 16` paired permutation tests significant, `p = 0.0001`–`0.0275`):**
-   - **Google `Helium` (8-language `Poly8`):** `Helium-Low + F28` (**`94.8%`**, `846` think tok, `9.8s`) **beat `Helium-Medium + Prose` (`92.7%`, `2,394` think tok, `15.7s`) by `+2.1 pp` at `2.83×` fewer thinking tokens (`-64.7%`) and `37.6%` lower latency.** On `Helium-Medium`, all 5/5 structured specs beat Prose on accuracy, thinking tokens, latency, clean hygiene, and diff churn simultaneously (`F28` **`95.8%`, `+3.1 pp`**, latency `p = 0.0001`).
-   - **OpenAI `GPT-6.1-Terra` & `GPT-6.2-Sol`:** `GPT-6.1-Terra-Low + F14/F34` (**`93.8%`** `Poly8`, **`100.0%`** `Tauri v2`) **beat `GPT-6.1-Terra-Medium + Prose` (`92.7%` `Poly8`, `83.3%` `Tauri v2`) at `3.4×` fewer thinking tokens (`-49.8%`, `p = 0.0018`)** — rescuing `Tauri v2` by **`+16.7 pp`**! On `GPT-6.2-Sol-Medium`, `F26` matched Prose at `95.8%` while cutting **thinking tokens `-35.6%` (`p = 0.0001`)** and **latency `-13.1%` (`p = 0.0003`)**.
-   - **Local 30B Reasoning (`Muse-Glimmer-1.5-30B`):** `effort=low + F29` on Rust6 (**`91.7%`, `+16.7 pp`** over `low` Prose) matched `effort=medium` Prose (`91.7%`) at **`6.5×` fewer reasoning characters** and **`2.5×` lower latency**; `F26` cut Python reasoning characters **`-26.2%` (`p = 0.0006`)** on `low` and **`-29.7%` (`p = 0.0001`)** on `medium`.
+### 1. Cross-Lab Frontier Efficiency Win (`15/19` Reasoning Tiers Cut Thinking Tokens Within-Effort)
+On `Poly8` (`48` tasks across 8 languages, paired task-cluster permutation test strictly **within the exact same effort tier**), `F26_TRS_SEMANTIC_ROUTER` vs. complete acceptance-spec English prose (`F0_EN_PROSE`) cuts thinking tokens (`-8%` to `-68%`), total output tokens (`-5%` to `-22%`), and wall-clock latency (`-6%` to `-25%`) with **zero statistically significant accuracy loss** (`55/100` frontier model×format pairs significantly reduced thinking tokens vs. only `3/100` increasing):
 
-2. **Capacity-Inversion Scaling Law (4B Edge Models Gain Up to `+24.2` Points / `1.8×` Higher Pass Rate):**
-   - On external 62-task Python (`cartridge-looper`), **English Prose finished dead last (`15th / 15`) on all three 4B–8B dense models** (`Qwen3-4B`, `Gemma-4-E4B`, `Qwen3-8B`).
-   - Pooled across 4B–8B, **`F36_MATHEMATICAL_PIECEWISE` gained `+17.20 pp` (`95% CI [+9.14, +25.81]`, `p = 0.0002`)** — reaching **`+24.2 pp`** on `Gemma-4-E4B` (`40.3% → 64.5%`, `p = 0.0004`) and **`+22.6 pp`** on `Qwen3-4B` (`29.0% → 51.6%`, `1.78×`, `p = 0.0007`).
+| Frontier Tier (Poly8, 48 Tasks) | `F26` vs Prose Acc | Thinking Δ (p) | Total Output Δ (p) | Latency Δ (p) | Billed Cost Δ (p) | Sig Think Down / 5 |
+|---|---:|---:|---:|---:|---:|---:|
+| Neon-Medium (Frontier) | 97.9% vs 100.0% | **-7.7%** (`p=0.0205`) | **-7.2%** (`p=0.004`) | -5.3% (`p=0.146`) | — | `2/5` |
+| Neon-Low (Frontier) | 97.9% vs 99.0% | **-7.7%** (`p=0.0024`) | **-4.7%** (`p=0.008`) | -11.0% (`p=0.001`) | — | `3/5` |
+| Helium-Medium (Frontier) | 94.8% vs 92.7% | **-12.1%** (`p=0.0001`) | **-9.7%** (`p=0.000`) | -7.2% (`p=0.311`) | — | `4/5` |
+| Helium-Low (Frontier) | 92.7% vs 92.7% | **-13.6%** (`p=0.0014`) | **-7.9%** (`p=0.000`) | -9.7% (`p=0.005`) | — | `4/5` |
+| GPT-6.2-Sol-Medium (Frontier) | 95.8% vs 95.8% | **-35.6%** (`p=0.0001`) | **-14.7%** (`p=0.000`) | -13.1% (`p=0.000`) | — | `5/5` |
+| GPT-6.2-Sol-Low (Frontier) | 93.8% vs 93.8% | **+0.0%** (`p=1.0000`) | **+0.7%** (`p=0.723`) | -1.6% (`p=0.304`) | — | `0/5` |
+| GPT-6.1-Terra-Medium (Frontier) | 89.6% vs 92.7% | **-33.5%** (`p=0.0003`) | **-9.1%** (`p=0.000`) | -8.0% (`p=0.000`) | — | `5/5` |
+| GPT-6.1-Terra-Low (Frontier) | 90.6% vs 90.6% | **-68.1%** (`p=0.0001`) | **-8.6%** (`p=0.000`) | -5.8% (`p=0.004`) | — | `5/5` |
+| Grok-4.7-Medium (Frontier) | 94.7% vs 91.7% | **-23.9%** (`p=0.0001`) | **-22.5%** (`p=0.000`) | -25.3% (`p=0.000`) | -15.9% (p=0.000) | `5/5` |
+| Grok-4.7-Low (Frontier) | 92.7% vs 91.7% | **-26.1%** (`p=0.0001`) | **-21.9%** (`p=0.000`) | -22.3% (`p=0.000`) | -11.7% (p=0.000) | `5/5` |
+| Grok-4.6-Medium (Frontier) | 88.5% vs 89.6% | **-28.7%** (`p=0.0008`) | **-22.0%** (`p=0.000`) | -13.5% (`p=0.180`) | -8.0% (p=0.001) | `4/5` |
+| Grok-4.6-Low (Frontier) | 82.3% vs 83.3% | **-62.7%** (`p=0.2126`) | **-8.3%** (`p=0.043`) | +7.2% (`p=0.708`) | -0.3% (p=0.788) | `0/5` |
+| Claude-Opus-5.6-Medium (Frontier) | 95.8% vs 95.8% | **-19.9%** (`p=0.0001`) | **-7.7%** (`p=0.001`) | -8.4% (`p=0.001`) | -2.9% (p=0.175) | `4/5` |
+| Claude-Opus-5.6-Low (Frontier) | 94.8% vs 95.8% | **-23.5%** (`p=0.0001`) | **-8.9%** (`p=0.001`) | -9.7% (`p=0.000`) | -3.8% (p=0.064) | `4/5` |
+| Claude-Sonnet-5.6-Medium (Frontier) | 93.8% vs 97.9% | **-13.2%** (`p=0.0010`) | **-7.4%** (`p=0.000`) | -6.4% (`p=0.003`) | -2.6% (p=0.163) | `1/5` (up 1) |
+| Claude-Sonnet-5.6-Low (Frontier) | 96.9% vs 96.9% | **-16.0%** (`p=0.0044`) | **-8.2%** (`p=0.000`) | -7.2% (`p=0.003`) | -1.5% (p=0.509) | `1/5` (up 1) |
+| Claude-Opus-5.5-Medium (Frontier) | 95.8% vs 95.8% | **-5.8%** (`p=0.5554`) | **-6.0%** (`p=0.016`) | -6.1% (`p=0.031`) | -5.6% (p=0.023) | `1/5` |
+| Claude-Opus-5.5-Low (Frontier) | 95.8% vs 94.8% | **-31.5%** (`p=0.0025`) | **-6.5%** (`p=0.000`) | -6.1% (`p=0.000`) | -0.2% (p=0.855) | `2/5` |
+| Claude-Sonnet-5.5-Medium (Frontier) | 94.8% vs 95.8% | **+3.7%** (`p=0.6741`) | **-1.3%** (`p=0.520`) | -0.7% (`p=0.783`) | -1.1% (p=0.548) | `0/5` (up 1) |
+| Claude-Sonnet-5.5-Low (Frontier) | 95.8% vs 95.8% | **+3.1%** (`p=0.7703`) | **+2.1%** (`p=0.365`) | +2.0% (`p=0.448`) | +6.6% (p=0.000) | `0/5` |
 
-3. **Extreme 1.76-Bit Quantization Recovery (`50–100%` of Lost Accuracy Recovered):**
-   - On 1.76-bit `Ternary-Bonsai-2.5-27B` (`Q2_0`), structured specs beat Prose across Core Python (`F26` **`+15.0 pp`**), Rust (`F26` **`+16.7 pp`**, matching full 4-bit `Qwen3.8-27B`!), and external `CL-81` (`F3` **`+7.4 pp`**).
+- *Honest cost & task caveats:* On `Grok`, net billed USD cost drops `-8%` to `-16%` (`p ≤ 0.001`). On `Claude`, billed USD savings are smaller (`-1.5%` to `-3.8%`) because `F26`'s structured input prompt is slightly longer than prose. Avoid `F36` Piecewise on `Claude-Sonnet-5.6` (it *increased* thinking `+15–17%`), and note that dense Rust↔TS `Tauri v2` contracts saw thinking-token increases on structured specs.
 
-4. **MoE vs. Dense & Live 48-Layer Router Mechanism:**
-   - At matched 20B–35B total parameters, **Sparse MoEs receive ~1.5× larger accuracy lifts** (`+8.5 pp` avg vs `+5.6 pp` for 4-bit Dense) because structured pure-ASCII specs **broaden 8-expert coalitions (`r = +0.815`) and damp late-loop routing churn (`TV12`)**, whereas ultra-compressed/Unicode specs (`F8`, `F9`) starve semantic experts and collapse (`37.5%–50%`).
+### 2. Realistic Multi-File Delegation (`V2 Track 2`) & Controlled Ablations
+Our v1 baseline `F0_EN_PROSE` is a **complete acceptance specification** (every edge case spelled out), not a messy chat prompt or GitHub issue. In **V2 Track 2**, we tested 12 realistic GitHub-issue and short-chat multi-file mini-repos across 6 local sub-agents (`4B–27B`):
 
-5. **Cleaner Code, Not Just More Passes (Zero-LLM-Judge Objective Audit):**
-   - On passing solutions only, structured specs cut frontier Rust comment bloat `-29%` to `-44%`, cut bugfix diff churn (`-14.7%` on `Neon-Medium` `F29`), achieve `100%` zero-warning `rustc -D warnings`, and beat Prose on Python AST clean-lint & 8-language `Poly8` static hygiene.
+### V2 Realistic GitHub-Issue & Short-Chat Delegation (12 Multi-File Mini-Repos, 6 Local Models 4B–27B)
+| Arm | Pooled Pass Rate (`N=72`/arm) | Delta vs `D0` | Cluster `p` |
+|---|---:|---:|---:|
+| `D0` Direct (raw issue/chat) | **55.6%** (40/72) | baseline | — |
+| `D0_RETRY` (visible-only turn 2) | **55.6%** (40/72) | **+0.0 pp** | **`1.0000`** |
+| `SCHEMA_E5` (static schema header) | **66.7%** (48/72) | **+11.1 pp** | **`0.0621`** |
+| `D1` (0-leak Frontier Lead → Markdown) | **75.0%** (54/72) | **+19.4 pp** | **`0.0042`** |
+| `D2` (0-leak Frontier Lead → English Contract) | **77.8%** (56/72) | **+22.2 pp** | **`0.0021`** |
+| `D3` (0-leak Frontier Lead → Pure-ASCII Spec) | **79.2%** (57/72) | **+23.6 pp** | **`0.0034`** |
+
+*Nuance: Frontier lead clarification drives the bulk of the gain (`+19.4 pp` for `D1`); `D3` vs `D1` Markdown (`+4.2 pp`, `p = 0.5021`) is positive but not statistically significant on 12 tasks.*
+
+### Clean Parity-Verified `CL-53` Ablation (Zero Signature Leaks, Zero Doubled Negatives, Matched System Prompt)
+| Model | Sampling | `P_RAW` | `M_PLUS` | `E5` | `F26` | `F28` | `F36` | Best vs `P_RAW` (`p`) |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Gemma4-E4B-Dense | T=1.0, p=0.95, k=64 | 56.6% | 60.4% | 62.3% | 56.6% | 66.0% | 60.4% | `F28_NATIVE` (+9.4pp, `p=0.3049`) |
+| Gemma4-12B-Dense | T=1.0, p=0.95, k=64 | 67.9% | 77.4% | 69.8% | 67.9% | 73.6% | 69.8% | `M_PLUS` (+9.4pp, `p=0.3000`) |
+| **Pooled Small 4B-8B (3 models)** | Official | **56.6%** | **60.4%** | **62.3%** | **56.6%** | **66.0%** | **60.4%** | **`F28_NATIVE` (+9.4pp, `p=0.3049`)** |
+| **Pooled All Clean CL-53 Models** | Official | **62.3%** | **68.9%** | **66.0%** | **62.3%** | **69.8%** | **65.1%** | **`F28_NATIVE` (+7.5pp, `p=0.1727`)** |
+
+### Official Model-Card Sampling (`T=1.0`) vs. Unified `T=0.6` Comparison Lines (Core `PY20`)
+| Model | Official Sampling | `T=0.6` Prose | `T=0.6` Best Struct | Official Prose | Official Best Struct | Avg Shift |
+|---|---|---:|---|---:|---|---:|
+| Gemma4-E4B-Dense | T=1.0, p=0.95, k=64 | 25.0% | `F14 TRS` (20.0%) | 18.3% | `F14 TRS` (20.0%) | -1.8 pp |
+| Gemma4-12B-Dense | T=1.0, p=0.95, k=64 | 38.3% | `F14 TRS` (50.0%) | 43.3% | `F3 Hoare` (51.7%) | +2.7 pp |
+
+
+### 3. Small Dense `4B–8B` Single-Function Python & Causal Spec-Authoring Laws
+- **V1 `CL-62` (restricted to the 53 non-signature-leaking tasks, unified `T=0.6`):** Pooled across `Qwen3-4B`, `Gemma-4-E4B`, and `Qwen3-8B`, `F36` jumped `37.7% → 56.0%` (**`+18.24 pp`, `p = 0.0002`**) and `F26` jumped to `52.2%` (**`+14.47 pp`, `p = 0.0024`**). See the clean matched-system-prompt `CL-53` table above for isolated format-only deltas.
+- **V2 Track 1 (18 fresh complex Python tasks, 30B + Frontier):** Hierarchical specs (`F28` Native Docstrings & `M+` Expanded Markdown, tied **`98.1%`**) beat flat first-match rule tables (`F26`/`E5` `85.2%`) and lossy piecewise (`F36` `70.4%`).
+- **Four Causal Laws:** (1) **Pure ASCII only** (Unicode logic glyphs `F8` collapsed to `~50%`), (2) **Closed-World Forbidden-List Law** (`0/5 → 5/5`, `p = 0.0156` when mirroring implied bans into `[FORBID]`), (3) **Sequential Rule-Order Literalism** (hoist base guards to `R1`), (4) **Never lossily paraphrase with a small model** (`D5` drops `-12.5` to `-27.5 pp`).
 
 ---
 
-## Quick Spec Picker
+## Honest Guardrails — What Did *Not* Hold Up & When to Keep Prose
 
-| Target Sub-Agent Tier | Default Winning Spec | Expected Impact vs. English Prose |
-|---|---|---|
-| **Google `Helium-Low` / `Helium-Medium`** | **`F28_LANG_NATIVE_SPEC`** (or `F26`) | `+2.1` to `+3.1 pp` `Poly8`, `-10%` to `-20%` thinking tokens (`Low+F28 > Med+Prose`) |
-| **Google `Neon-Low` / `Neon-Medium`** | **`F26_TRS_SEMANTIC_ROUTER`** / **`F29`** *(or Prose at 100%)* | `-8%` to `-16%` thinking tokens & `-15%` Rust diff churn at `98–100%` ceiling |
-| **OpenAI `GPT-6.1-Terra` / `GPT-6.2-Sol`** | **`F14_TRS_REWRITE`** (`Terra`) / **`F26`** (`Sol-Med`) | `+16.7 pp` `Tauri v2` (`Terra`), `-33%` to `-50%` thinking tokens (`p ≤ 0.0018`) |
-| **26B–35B Local Flagship (`Muse-Glimmer`, `Gemma-4`, `Qwen4`, `Inkling`)** | **`F28`** (Polyglot/Tauri) · **`F26`** (Pure Rust) · **`F14`** (SQL/Inkling) · **`F29`** (Bugfixes) | `+3` to `+20 pp` accuracy (`+11.1 pp` Tauri on Muse & Inkling; `3×` SQL on Inkling) |
-| **1.76-Bit Quantized (`Ternary-Bonsai-27B`)** | **`F26_TRS_SEMANTIC_ROUTER`** / **`F3_HOARE_FORMAL`** | `+7` to `+17 pp` (recovers `50–100%` of extreme quantization loss) |
-| **4B–14B Small / Mid Dense (`Gemma-4-E4B/12B`, `Qwen3-4B/8B/14B`)** | **`F36_MATHEMATICAL_PIECEWISE`** / **`F34_PROLOG_HORN_CLAUSES`** / **`F26`** | **`+16` to `+24 pp`** on Python (`p = 0.0002`); `+6.9 pp` on `Gemma-4-12B` `Poly8` |
-| **JavaScript ES2022 Sub-Agents** | **`F5_MINJSON_NATIVE`** | `+20.4 pp` pooled (`p = 0.0074`) |
-
----
-
-## Honest Guardrails — When *Not* to Use Structured Specs
-
-1. **3D Spatial Geometry (`Three.js`) on zero-think local models:** Dropped **`-11.7 pp`** when 3D coordinate/camera prose was compressed into symbolic rules (frontier models hit `100%` across all formats). Keep natural English for local 3D geometry.
-2. **Hybrid Mamba-2 SSM without `<think>` (`Nemotron-Cascade-3-30B`):** Structured specs still boost compact single-function specs (`CL-81` `F26 +4.9 pp`), but break down on long multi-constraint specs when `<think>` scratchpads are disabled.
-3. **`F28` doc-comment mirroring on pure Rust (`Muse-Glimmer` & `Gemma-4`):** Use **`F26`** instead of `F28` on pure Rust for those two models; `F28` stays #1 on `Poly8` and `Tauri v2`.
-4. **Never ask a small model to paraphrase prose into a spec:** Zero-shot small-model self-compilation dropped `-12.5` to `-27.5 pp` by dropping edge cases. Always emit specs deterministically or from a frontier lead agent.
+1. **No general accuracy boost on local `Poly8` or `Tauri v2` vs. complete acceptance-spec prose:** Pooled across all 17 local models on `Poly8` (`48` tasks), complete prose (`34.1%`) slightly edges out every structured format (`31.4%–32.6%`; `F26` is `-2.7 pp, p = 0.018`). Taking `max(5 specs) - Prose` per 6-task cell produces `+3.2 pp` by random label shuffling alone, so the per-cell lookup table is strictly **exploratory**.
+2. **3D Spatial Geometry (`Three.js`) on zero-think local models:** Dropped **`-11.7 pp`** under symbolic compression (frontier models hit `100%` either way). Keep natural English for local 3D geometry.
+3. **Hybrid Mamba-2 SSM without `<think>` (`Nemotron-Cascade-3-30B`):** Keep prose on long multi-constraint specs unless `<think>` is enabled.
+4. **Effort tier vs. format attribution:** When comparing `Low + Spec` against `Medium + Prose`, most of the `2–3×` token cut comes from lowering reasoning effort `Medium → Low`; the format's own within-effort contribution is the **`8–36%`** thinking-token reduction shown in the table above.
+5. **Regrade & withdrawal transparency:** Tauri v2 (`tauri_algo_02` missing test imports & `tauri_agent_01` rejecting `export async function`) and 9 Postgres-timeout-affected `Poly8` files were fixed and fully regraded (`+135` Tauri false negatives & `+2` Postgres false negatives recovered, `0` regressions). An earlier pre-fix `CL-53` Box D sweep with a field-rendering bug was formally withdrawn and replaced with the parity-verified `CL-53` suite above.
 
 ---
 
@@ -73,18 +105,18 @@ Every single evaluation was compiled and executed against real toolchains (`rust
 
 ```text
 spec-prompting/
-├── README.md                          # Human-facing overview & headline findings
-├── README-FOR-AGENTS.md               # Ultra-dense routing table, wire templates & laws for AI agents
-├── PROMPT_FORMAT_PLAYBOOK.html        # Standalone offline interactive 25x13 lookup playbook
+├── README.md                          # Human-facing overview & peer-review-hardened findings
+├── README-FOR-AGENTS.md               # Ultra-dense agent protocol + auto-rendered verbatim wire templates
+├── PROMPT_FORMAT_PLAYBOOK.html        # Standalone offline interactive 37x13 lookup playbook
 ├── docs/index.html                    # GitHub Pages entry point (identical to playbook)
 ├── formats/                           # All 39 prompt spec renderers (F0..F36)
 ├── bench/                             # Verified 13-language benchmark suites & real-toolchain verifiers
-├── analysis/                          # Statistical permutation tests, objective code-quality & HTML builder
+├── analysis/                          # Statistical permutation tests, V2 audit, code-quality & HTML builder
 ├── probe/                             # Live 48-layer 3-loop MoE router C++ tracer & analysis scripts
 ├── specs/RUST_WINNING_PROMPT_SPECS.md # Deep-dive Rust prompt specification guide
-└── reports/                           # Full master 13-language statistical & code-quality audit ledgers
+└── reports/                           # Full master 13-language, V2 & objective code-quality audit ledgers
 ```
 
 ## License
 
-Released into the public domain under [The Unlicense](LICENSE).
+Public Domain (The Unlicense) — see [`LICENSE`](LICENSE).
