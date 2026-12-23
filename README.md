@@ -1,6 +1,8 @@
 # spec-prompting
 
-**Structured prompt specs that cut frontier reasoning & output tokens — backed by 74,464 retained real-compiler V1 runs (`53,374` in the `37 × 13` matrix) plus V2 controlled suites across 37 model tiers (4 frontier labs + 17 local models) and 13 languages.**
+### Structured Prompt Specs That Cut Frontier Reasoning & Output Tokens
+
+Across **4 frontier labs (20 tiers, 48 polyglot tasks)**, compiling coding prompts into pure-ASCII specs (`F26`) cuts within-effort thinking tokens **-8% to -68%**, output tokens **-5% to -22%**, and latency **-6% to -25%** at equivalent accuracy (`-0.38 pp`, `p = 0.42`) — though longer spec headers can raise total `input + output` tokens on some models. For weaker local sub-agents on messy issues, having a lead clarify the task into clean Markdown or a contract boosts pass rates **+18 to +24 pp** (while formal notation itself does not beat clean expanded Markdown for local accuracy). Backed by **74,464 retained V1 compiler-verified runs** (`53,374` in the `37 × 13` matrix) + V2 controlled suites across **37 model tiers and 13 languages**.
 
 [![Interactive Playbook](https://img.shields.io/badge/Interactive_Playbook-37_Models_%C3%97_13_Languages-2563eb?style=for-the-badge)](https://jfornghnd.github.io/spec-prompting/)
 [![For Coding Agents](https://img.shields.io/badge/For_Agents-README--FOR--AGENTS.md-10b981?style=for-the-badge)](README-FOR-AGENTS.md)
