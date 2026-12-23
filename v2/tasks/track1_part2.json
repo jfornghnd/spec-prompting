@@ -1,0 +1,908 @@
+[
+  {
+    "id": "p1_13",
+    "category": "repair_refactor",
+    "title": "Event-Time Sliding-Window Aggregator with Watermark and Out-of-Order Flush",
+    "goal": "Repair an event-time sliding-window aggregator so it enforces monotonic watermarks, half-open non-negative windows, exact late-event drops, and deterministic watermark plus end-of-stream flushes without mutating inputs.",
+    "signature": "def aggregate_sliding_windows(events: list[dict], window_size: int, slide: int, allowed_lateness: int) -> list[dict]:",
+    "starter_code": "def aggregate_sliding_windows(events: list[dict], window_size: int, slide: int, allowed_lateness: int) -> list[dict]:\n    if window_size <= 0 or slide <= 0 or allowed_lateness < 0:\n        raise ValueError(\"invalid window configuration\")\n\n    active = {}\n    output = []\n    watermark = None\n\n    while events:\n        ev = events.pop(0)\n        ts = ev[\"ts\"]\n        if ts < 0:\n            continue\n        if watermark is not None and ts <= watermark:\n            continue\n\n        watermark = ts - allowed_lateness\n        k_min = (ts - window_size) // slide\n        k_max = ts // slide\n        for k in range(k_min, k_max + 1):\n            start = k * slide\n            end = start + window_size\n            key = (start, ev[\"key\"])\n            if key not in active:\n                active[key] = [0, 0, end]\n            active[key][0] += 1\n            active[key][1] += ev[\"value\"]\n\n        for (start, k_name), acc in active.items():\n            count, total, end = acc\n            if end < watermark:\n                output.append({\n                    \"key\": k_name,\n                    \"window_start\": start,\n                    \"window_end\": end,\n                    \"count\": count,\n                    \"total\": total,\n                })\n\n    for (start, k_name), acc in active.items():\n        count, total, end = acc\n        output.append({\n            \"key\": k_name,\n            \"window_start\": start,\n            \"window_end\": end,\n            \"count\": count,\n            \"total\": total,\n        })\n    return output",
+    "narrative_p": "Implement or repair aggregate_sliding_windows(events: list[dict], window_size: int, slide: int, allowed_lateness: int) -> list[dict] to aggregate an incoming stream of event dictionaries of the form {\"ts\": int, \"key\": str, \"value\": int} into aligned event-time sliding windows. First validate parameters: if window_size <= 0, slide <= 0, or allowed_lateness < 0, raise ValueError. If events is empty, return an empty list. Process events strictly in arrival order without mutating the input list or any event dictionary.\n\nIgnore any event whose timestamp satisfies ts < 0 so that negative timestamps neither alter watermark state nor contribute to any window. Maintain max_ts as the maximum timestamp seen among all accepted events so far; once at least one event has been accepted, define watermark = max_ts - allowed_lateness so the watermark is monotonically non-decreasing. When watermark is initialized and an arriving event has ts < watermark, drop the late event without modifying max_ts or any window. Every accepted event updates max_ts and watermark, and is added to every half-open sliding window spanning from start inclusive to start + window_size exclusive where start >= 0, start % slide == 0, and start <= ts < start + window_size, incrementing that (window_start, key) bucket's count by 1 and adding value to its total.\n\nImmediately after each accepted event updates the watermark, close and remove from active state every active window whose window_end <= watermark, appending each closed window as {\"key\": key, \"window_start\": start, \"window_end\": end, \"count\": count, \"total\": total} in ascending (window_start, key) order. After all events have been processed, flush all remaining active windows in ascending (window_start, key) order. Every emitted window record must appear at most once in the output, and the caller's events list and dicts must never be mutated. For example, aggregate_sliding_windows([{\"ts\": 5, \"key\": \"a\", \"value\": 10}, {\"ts\": 15, \"key\": \"a\", \"value\": 20}], 10, 5, 5) produces [{\"key\": \"a\", \"window_start\": 0, \"window_end\": 10, \"count\": 1, \"total\": 10}, {\"key\": \"a\", \"window_start\": 5, \"window_end\": 15, \"count\": 1, \"total\": 10}, {\"key\": \"a\", \"window_start\": 10, \"window_end\": 20, \"count\": 1, \"total\": 20}, {\"key\": \"a\", \"window_start\": 15, \"window_end\": 25, \"count\": 1, \"total\": 20}], and aggregate_sliding_windows([{\"ts\": 20, \"key\": \"x\", \"value\": 4}, {\"ts\": 14, \"key\": \"x\", \"value\": 99}], 10, 10, 5) produces [{\"key\": \"x\", \"window_start\": 20, \"window_end\": 30, \"count\": 1, \"total\": 4}].",
+    "core_clauses": [
+      {
+        "id": "R1",
+        "english_clause": "Validate parameters: if window_size <= 0, slide <= 0, or allowed_lateness < 0, raise ValueError.",
+        "condition_en": "window_size <= 0 or slide <= 0 or allowed_lateness < 0",
+        "action_en": "raise ValueError",
+        "condition_ascii": "window_size <= 0 OR slide <= 0 OR allowed_lateness < 0",
+        "action_ascii": "RAISE ValueError",
+        "parity_keywords": ["window_size", "allowed_lateness", "ValueError"]
+      },
+      {
+        "id": "R2",
+        "english_clause": "If events is empty, return an empty list.",
+        "condition_en": "len(events) == 0",
+        "action_en": "return an empty list",
+        "condition_ascii": "len(events) == 0",
+        "action_ascii": "RETURN empty_list",
+        "parity_keywords": ["empty", "return"]
+      },
+      {
+        "id": "R3",
+        "english_clause": "Ignore any event with ts < 0 without changing watermark state or windows.",
+        "condition_en": "event ts < 0",
+        "action_en": "skip the event without altering max_ts, watermark, or active windows",
+        "condition_ascii": "ev.ts < 0",
+        "action_ascii": "SKIP event AND NOT modify(max_ts, watermark, active)",
+        "parity_keywords": ["ts < 0", "negative"]
+      },
+      {
+        "id": "R4",
+        "english_clause": "Track max_ts as the maximum timestamp of accepted events and set watermark = max_ts - allowed_lateness; if watermark is initialized and ts < watermark, drop the late event without altering max_ts or windows.",
+        "condition_en": "watermark != None and event ts < watermark",
+        "action_en": "drop the late event without modifying max_ts or active windows",
+        "condition_ascii": "watermark != None AND ev.ts < watermark",
+        "action_ascii": "DROP event AND NOT modify(max_ts, active)",
+        "parity_keywords": ["max_ts", "watermark", "ts < watermark"]
+      },
+      {
+        "id": "R5",
+        "english_clause": "For each accepted event, update max_ts and watermark, and add the event's count and value to every half-open window with start >= 0, start % slide == 0, and start <= ts < start + window_size.",
+        "condition_en": "event is accepted (watermark == None or event ts >= watermark)",
+        "action_en": "set max_ts = max(max_ts, ts), set watermark = max_ts - allowed_lateness, and accumulate count and value into every window where start >= 0 and start % slide == 0 and start <= ts < start + window_size",
+        "condition_ascii": "watermark == None OR ev.ts >= watermark",
+        "action_ascii": "max_ts = max(max_ts, ev.ts); watermark = max_ts - allowed_lateness; FOR all start WHERE start >= 0 AND start % slide == 0 AND start <= ev.ts < start + window_size: accumulate(start, ev.key, 1, ev.value)",
+        "parity_keywords": ["half-open", "start % slide == 0", "start <= ts < start + window_size"]
+      },
+      {
+        "id": "R6",
+        "english_clause": "Immediately after each accepted event updates watermark, close and remove every active window with window_end <= watermark and append them sorted by (window_start, key) ascending.",
+        "condition_en": "after accepting an event, any active window has window_end <= watermark",
+        "action_en": "remove all such windows from active state and emit them sorted by (window_start, key) ascending",
+        "condition_ascii": "EXISTS active_window WITH window_end <= watermark",
+        "action_ascii": "REMOVE matching active_windows AND EMIT sorted_by(window_start, key)",
+        "parity_keywords": ["window_end <= watermark", "remove", "(window_start, key)"]
+      },
+      {
+        "id": "R7",
+        "english_clause": "After processing all events in arrival order, flush all remaining active windows sorted by (window_start, key) ascending.",
+        "condition_en": "all input events have been processed",
+        "action_en": "flush all remaining active windows sorted by (window_start, key) ascending and return output",
+        "condition_ascii": "end_of_stream == True",
+        "action_ascii": "EMIT remaining active_windows sorted_by(window_start, key) AND RETURN output",
+        "parity_keywords": ["arrival order", "flush", "remaining"]
+      }
+    ],
+    "entailed_clauses": [
+      {
+        "id": "E1",
+        "derives_from": ["R4", "R5"],
+        "english_clause": "An arriving event with ts == watermark is not late and is accepted into matching windows.",
+        "condition_en": "watermark != None and event ts == watermark",
+        "action_en": "accept the event into matching windows and do not drop it",
+        "condition_ascii": "watermark != None AND ev.ts == watermark",
+        "action_ascii": "ACCEPT event AND NOT drop(event)"
+      },
+      {
+        "id": "E2",
+        "derives_from": ["R4", "R5"],
+        "english_clause": "An out-of-order accepted event with watermark <= ts < max_ts does not decrease max_ts or watermark.",
+        "condition_en": "watermark != None and watermark <= event ts < max_ts",
+        "action_en": "accept the event while keeping max_ts and watermark unchanged and not moving watermark backward",
+        "condition_ascii": "watermark != None AND watermark <= ev.ts < max_ts",
+        "action_ascii": "ACCEPT event AND keep(max_ts, watermark) AND NOT decrease(watermark)"
+      },
+      {
+        "id": "E3",
+        "derives_from": ["R5"],
+        "english_clause": "A window ending at ts (window_end == ts) excludes that event, and windows with start < 0 are never created even when ts < window_size.",
+        "condition_en": "candidate window has start < 0 or start + window_size == event ts",
+        "action_en": "do not include the event in that candidate window",
+        "condition_ascii": "start < 0 OR start + window_size == ev.ts",
+        "action_ascii": "NOT assign(event, candidate_window)"
+      },
+      {
+        "id": "E4",
+        "derives_from": ["R6", "R7"],
+        "english_clause": "A window with window_end == watermark closes immediately during that watermark flush and is not re-emitted at end-of-stream.",
+        "condition_en": "active window has window_end == watermark",
+        "action_en": "emit and delete it immediately during watermark flush so it is not emitted again at end-of-stream",
+        "condition_ascii": "window_end == watermark",
+        "action_ascii": "EMIT_AND_DELETE(window) AND NOT re_emit_at_end(window)"
+      }
+    ],
+    "ordered_rule_ids": ["R1", "R2", "R3", "R4", "E1", "E2", "E3", "R5", "E4", "R6", "R7"],
+    "invariants": [
+      {
+        "id": "I1",
+        "explicit": true,
+        "text": "Watermark is monotonically non-decreasing across the entire event stream.",
+        "text_ascii": "monotonic_non_decreasing(watermark)"
+      },
+      {
+        "id": "I2",
+        "explicit": true,
+        "text": "Every emitted (window_start, key) record appears at most once in the output and has window_start >= 0 and window_end == window_start + window_size.",
+        "text_ascii": "unique(window_start, key) AND window_start >= 0 AND window_end == window_start + window_size"
+      }
+    ],
+    "forbids": [
+      {
+        "id": "B1",
+        "explicit": true,
+        "text": "mutate the input events list or any event dictionary",
+        "text_ascii": "mutate(events)"
+      },
+      {
+        "id": "B2",
+        "explicit": true,
+        "text": "reorder the input events before processing them in arrival order",
+        "text_ascii": "presort(events)"
+      }
+    ],
+    "examples": [
+      {
+        "input": "aggregate_sliding_windows([{\"ts\": 5, \"key\": \"a\", \"value\": 10}, {\"ts\": 15, \"key\": \"a\", \"value\": 20}], 10, 5, 5)",
+        "output": "[{\"key\": \"a\", \"window_start\": 0, \"window_end\": 10, \"count\": 1, \"total\": 10}, {\"key\": \"a\", \"window_start\": 5, \"window_end\": 15, \"count\": 1, \"total\": 10}, {\"key\": \"a\", \"window_start\": 10, \"window_end\": 20, \"count\": 1, \"total\": 20}, {\"key\": \"a\", \"window_start\": 15, \"window_end\": 25, \"count\": 1, \"total\": 20}]"
+      },
+      {
+        "input": "aggregate_sliding_windows([{\"ts\": 20, \"key\": \"x\", \"value\": 4}, {\"ts\": 14, \"key\": \"x\", \"value\": 99}], 10, 10, 5)",
+        "output": "[{\"key\": \"x\", \"window_start\": 20, \"window_end\": 30, \"count\": 1, \"total\": 4}]"
+      }
+    ],
+    "reference_solution": "def aggregate_sliding_windows(events: list[dict], window_size: int, slide: int, allowed_lateness: int) -> list[dict]:\n    if window_size <= 0 or slide <= 0 or allowed_lateness < 0:\n        raise ValueError(\"invalid window configuration\")\n    if not events:\n        return []\n\n    active: dict[tuple[int, str], list[int]] = {}\n    output: list[dict] = []\n    max_ts: int | None = None\n\n    for ev in events:\n        ts = ev[\"ts\"]\n        if ts < 0:\n            continue\n        watermark = None if max_ts is None else max_ts - allowed_lateness\n        if watermark is not None and ts < watermark:\n            continue\n\n        if max_ts is None or ts > max_ts:\n            max_ts = ts\n        watermark = max_ts - allowed_lateness\n\n        k_min = max(0, (ts - window_size) // slide + 1)\n        k_max = ts // slide\n        ev_key = ev[\"key\"]\n        ev_val = ev[\"value\"]\n        for k in range(k_min, k_max + 1):\n            start = k * slide\n            end = start + window_size\n            bucket = (start, ev_key)\n            if bucket not in active:\n                active[bucket] = [0, 0, end]\n            active[bucket][0] += 1\n            active[bucket][1] += ev_val\n\n        to_flush = sorted(\n            (bucket for bucket, acc in active.items() if acc[2] <= watermark),\n            key=lambda b: (b[0], b[1]),\n        )\n        for bucket in to_flush:\n            count, total, end = active.pop(bucket)\n            output.append({\n                \"key\": bucket[1],\n                \"window_start\": bucket[0],\n                \"window_end\": end,\n                \"count\": count,\n                \"total\": total,\n            })\n\n    for bucket in sorted(active.keys(), key=lambda b: (b[0], b[1])):\n        count, total, end = active[bucket]\n        output.append({\n            \"key\": bucket[1],\n            \"window_start\": bucket[0],\n            \"window_end\": end,\n            \"count\": count,\n            \"total\": total,\n        })\n    return output",
+    "broken_variant": "def aggregate_sliding_windows(events: list[dict], window_size: int, slide: int, allowed_lateness: int) -> list[dict]:\n    if window_size <= 0 or slide <= 0 or allowed_lateness < 0:\n        raise ValueError(\"invalid window configuration\")\n\n    active = {}\n    output = []\n    watermark = None\n\n    while events:\n        ev = events.pop(0)\n        ts = ev[\"ts\"]\n        if ts < 0:\n            continue\n        if watermark is not None and ts <= watermark:\n            continue\n\n        watermark = ts - allowed_lateness\n        k_min = (ts - window_size) // slide\n        k_max = ts // slide\n        for k in range(k_min, k_max + 1):\n            start = k * slide\n            end = start + window_size\n            key = (start, ev[\"key\"])\n            if key not in active:\n                active[key] = [0, 0, end]\n            active[key][0] += 1\n            active[key][1] += ev[\"value\"]\n\n        for (start, k_name), acc in active.items():\n            count, total, end = acc\n            if end < watermark:\n                output.append({\n                    \"key\": k_name,\n                    \"window_start\": start,\n                    \"window_end\": end,\n                    \"count\": count,\n                    \"total\": total,\n                })\n\n    for (start, k_name), acc in active.items():\n        count, total, end = acc\n        output.append({\n            \"key\": k_name,\n            \"window_start\": start,\n            \"window_end\": end,\n            \"count\": count,\n            \"total\": total,\n        })\n    return output",
+    "test_code": "import copy\n\n# 1. Parameter validation and empty input\nfor bad in [(0, 5, 0), (10, 0, 0), (10, 5, -1), (-5, 5, 0)]:\n    try:\n        aggregate_sliding_windows([], *bad)\n        raise AssertionError(f\"expected ValueError for {bad}\")\n    except ValueError:\n        pass\nassert aggregate_sliding_windows([], 10, 5, 2) == []\n\n# 2. Non-mutation, negative ts ignored, non-negative starts, half-open boundary\nev1 = [\n    {\"ts\": -3, \"key\": \"neg\", \"value\": 999},\n    {\"ts\": 2, \"key\": \"k1\", \"value\": 7},\n    {\"ts\": 10, \"key\": \"k1\", \"value\": 3},\n]\nsnap1 = copy.deepcopy(ev1)\nres1 = aggregate_sliding_windows(ev1, 10, 5, 0)\nassert ev1 == snap1, \"input events mutated\"\n# ts=2 -> [0,10); ts=10 -> watermark=10, flushes [0,10) immediately; ts=10 belongs to [5,15) and [10,20), NOT [0,10)\nassert res1 == [\n    {\"key\": \"k1\", \"window_start\": 0, \"window_end\": 10, \"count\": 1, \"total\": 7},\n    {\"key\": \"k1\", \"window_start\": 5, \"window_end\": 15, \"count\": 1, \"total\": 3},\n    {\"key\": \"k1\", \"window_start\": 10, \"window_end\": 20, \"count\": 1, \"total\": 3},\n], f\"got {res1}\"\n\n# 3. Monotonic watermark: out-of-order accepted event must NOT move watermark backward\nev2 = [\n    {\"ts\": 25, \"key\": \"m\", \"value\": 1},   # max_ts=25, wm=20; in [20,30)\n    {\"ts\": 20, \"key\": \"m\", \"value\": 2},   # ts==wm (accepted!), max_ts stays 25, wm stays 20; in [20,30)\n    {\"ts\": 19, \"key\": \"m\", \"value\": 100}, # ts < wm (20), MUST be dropped even though prev ts was 20\n]\nres2 = aggregate_sliding_windows(ev2, 10, 10, 5)\nassert res2 == [\n    {\"key\": \"m\", \"window_start\": 20, \"window_end\": 30, \"count\": 2, \"total\": 3},\n], f\"got {res2}\"\n\n# 4. Exact window_end == watermark early flush, sorted by (window_start, key), no duplicate emission\nev3 = [\n    {\"ts\": 8, \"key\": \"z\", \"value\": 5},\n    {\"ts\": 3, \"key\": \"b\", \"value\": 2},\n    {\"ts\": 4, \"key\": \"a\", \"value\": 1},\n    {\"ts\": 25, \"key\": \"c\", \"value\": 9},   # wm=20 -> flushes [0,10) for a,b,z and [5,15) for z (end=15<=20) and [10,20) none\n    {\"ts\": 22, \"key\": \"a\", \"value\": 4},   # accepted (22>=20), in [15,25) and [20,30)\n]\nres3 = aggregate_sliding_windows(ev3, 10, 5, 5)\n# Windows flushed at ts=25 (wm=20): (0,'a'), (0,'b'), (0,'z'), (5,'z')\n# Remaining flushed at end: (15,'a'), (20,'a'), (20,'c'), (25,'c')\nexpected3 = [\n    {\"key\": \"a\", \"window_start\": 0, \"window_end\": 10, \"count\": 1, \"total\": 1},\n    {\"key\": \"b\", \"window_start\": 0, \"window_end\": 10, \"count\": 1, \"total\": 2},\n    {\"key\": \"z\", \"window_start\": 0, \"window_end\": 10, \"count\": 1, \"total\": 5},\n    {\"key\": \"z\", \"window_start\": 5, \"window_end\": 15, \"count\": 1, \"total\": 5},\n    {\"key\": \"a\", \"window_start\": 15, \"window_end\": 25, \"count\": 1, \"total\": 4},\n    {\"key\": \"a\", \"window_start\": 20, \"window_end\": 30, \"count\": 1, \"total\": 4},\n    {\"key\": \"c\", \"window_start\": 20, \"window_end\": 30, \"count\": 1, \"total\": 9},\n    {\"key\": \"c\", \"window_start\": 25, \"window_end\": 35, \"count\": 1, \"total\": 9},\n]\nassert res3 == expected3, f\"got {res3}\"\nseen = [(r[\"window_start\"], r[\"key\"]) for r in res3]\nassert len(seen) == len(set(seen)), \"duplicate window emitted\"\n\n# 5. Watermark flush order vs later arrivals: early flush appears before later active windows\nev4 = [\n    {\"ts\": 5, \"key\": \"b\", \"value\": 1},   # [0,10), [5,15)\n    {\"ts\": 15, \"key\": \"a\", \"value\": 2},  # wm=10 -> flushes [0,10) for b NOW\n    {\"ts\": 12, \"key\": \"b\", \"value\": 3},  # wm=10 -> accepted into [5,15) and [10,20)\n]\nres4 = aggregate_sliding_windows(ev4, 10, 5, 5)\nassert res4[0] == {\"key\": \"b\", \"window_start\": 0, \"window_end\": 10, \"count\": 1, \"total\": 1}\nassert res4[1:] == [\n    {\"key\": \"b\", \"window_start\": 5, \"window_end\": 15, \"count\": 2, \"total\": 4},\n    {\"key\": \"a\", \"window_start\": 10, \"window_end\": 20, \"count\": 1, \"total\": 2},\n    {\"key\": \"b\", \"window_start\": 10, \"window_end\": 20, \"count\": 1, \"total\": 3},\n    {\"key\": \"a\", \"window_start\": 15, \"window_end\": 25, \"count\": 1, \"total\": 2},\n], f\"got {res4}\"\n\n# 6. All negative timestamps\nassert aggregate_sliding_windows([{\"ts\": -1, \"key\": \"a\", \"value\": 5}], 10, 5, 0) == []\n\nprint('ALL_OK')"
+  },
+  {
+    "id": "p1_14",
+    "category": "repair_refactor",
+    "title": "Hierarchical RBAC Permission Resolver with Explicit Deny, Wildcard Roles and Cycles",
+    "goal": "Repair a hierarchical RBAC access resolver so it safely traverses cyclic role inheritance graphs, always includes the global wildcard role when defined, enforces dot-boundary resource wildcards, and applies explicit deny precedence across all inheritance levels.",
+    "signature": "def resolve_rbac_access(roles: dict[str, dict], user_roles: list[str], resource: str, action: str) -> dict:",
+    "starter_code": "def resolve_rbac_access(roles: dict[str, dict], user_roles: list[str], resource: str, action: str) -> dict:\n    def _match(perm: str) -> bool:\n        parts = perm.split(\":\")\n        if len(parts) != 2 or not parts[0] or not parts[1]:\n            return False\n        res_pat, act_pat = parts\n        if act_pat != \"*\" and act_pat != action:\n            return False\n        if res_pat == \"*\" or res_pat == resource:\n            return True\n        if res_pat.endswith(\".*\") and len(res_pat) > 2:\n            return resource.startswith(res_pat[:-2])\n        return False\n\n    if not user_roles and \"*\" in roles:\n        user_roles.append(\"*\")\n\n    effective = []\n    def _collect(role_name: str) -> None:\n        if role_name not in roles:\n            return\n        effective.append(role_name)\n        for parent in roles[role_name].get(\"parents\", []):\n            _collect(parent)\n\n    for r in user_roles:\n        _collect(r)\n\n    matched_allow = []\n    matched_deny = []\n    for role_name in effective:\n        spec = roles[role_name]\n        for perm in spec.get(\"allow\", []):\n            if _match(perm):\n                matched_allow.append(f\"{role_name}/{perm}\")\n                return {\n                    \"allowed\": True,\n                    \"decision\": \"allow\",\n                    \"matched_allow\": matched_allow,\n                    \"matched_deny\": matched_deny,\n                    \"effective_roles\": effective,\n                }\n        for perm in spec.get(\"deny\", []):\n            if _match(perm):\n                matched_deny.append(f\"{role_name}/{perm}\")\n\n    if matched_deny:\n        return {\n            \"allowed\": False,\n            \"decision\": \"deny\",\n            \"matched_allow\": matched_allow,\n            \"matched_deny\": matched_deny,\n            \"effective_roles\": effective,\n        }\n    return {\n        \"allowed\": False,\n        \"decision\": \"default_deny\",\n        \"matched_allow\": matched_allow,\n        \"matched_deny\": matched_deny,\n        \"effective_roles\": effective,\n    }",
+    "narrative_p": "Repair resolve_rbac_access(roles: dict[str, dict], user_roles: list[str], resource: str, action: str) -> dict so that it accurately resolves hierarchical role-based access control decisions without mutating roles or user_roles. Each entry in roles maps a role name to a dictionary that may optionally define lists under \"parents\", \"allow\", and \"deny\" (each defaulting to empty when omitted). Starting from all role names in user_roles that exist in roles, together with the global wildcard role \"*\" whenever \"*\" is present as a key in roles, collect all transitively reachable known roles by following \"parents\" links while ignoring unknown role names and terminating safely when the inheritance graph contains cycles or diamond paths.\n\nEach permission string has the form \"<res_pat>:<act_pat>\"; ignore any malformed string that does not split into exactly two non-empty parts around a single colon. An action pattern matches action if act_pat == \"*\" or act_pat == action. A resource pattern matches resource if res_pat == \"*\", or res_pat == resource, or res_pat ends with \".*\" with a non-empty prefix before \".*\" and resource begins with that prefix followed by \".\" and at least one additional character. Evaluate every allow and deny permission across all reachable effective roles and collect sorted, deduplicated strings formatted as \"<role_name>/<permission>\" into matched_allow and matched_deny, along with sorted, deduplicated effective_roles.\n\nExplicit deny has strict precedence over allow across all inheritance depths: if matched_deny is non-empty, return allowed as False and decision as \"deny\" (still reporting all matched_allow entries); otherwise if matched_allow is non-empty, return allowed as True and decision as \"allow\"; otherwise return allowed as False and decision as \"default_deny\". Return a dictionary with keys \"allowed\", \"decision\", \"matched_allow\", \"matched_deny\", and \"effective_roles\". For example, resolve_rbac_access({\"viewer\": {\"allow\": [\"docs.*:read\"]}, \"editor\": {\"parents\": [\"viewer\"], \"allow\": [\"docs.spec:write\"]}}, [\"editor\"], \"docs.spec\", \"read\") produces {\"allowed\": True, \"decision\": \"allow\", \"matched_allow\": [\"viewer/docs.*:read\"], \"matched_deny\": [], \"effective_roles\": [\"editor\", \"viewer\"]}, and resolve_rbac_access({\"*\": {\"deny\": [\"secrets.*:*\"]}, \"admin\": {\"allow\": [\"*:*\"]}}, [\"admin\"], \"secrets.keys\", \"read\") produces {\"allowed\": False, \"decision\": \"deny\", \"matched_allow\": [\"admin/*:*\"], \"matched_deny\": [\"*/secrets.*:*\"], \"effective_roles\": [\"*\", \"admin\"]}.",
+    "core_clauses": [
+      {
+        "id": "R1",
+        "english_clause": "Seed role traversal with every role in user_roles that exists in roles, plus the global wildcard role '*' whenever '*' exists in roles, and ignore unknown role names.",
+        "condition_en": "role name is in user_roles or role name == '*' and role name is in roles",
+        "action_en": "include role name as a traversal seed and ignore unknown names",
+        "condition_ascii": "(role IN user_roles OR role == '*') AND role IN roles",
+        "action_ascii": "ADD_SEED(role) AND IGNORE(unknown_roles)",
+        "parity_keywords": ["wildcard role", "user_roles", "unknown"]
+      },
+      {
+        "id": "R2",
+        "english_clause": "Traverse parents links transitively using cycle-safe deduplication so every reachable known role appears once in sorted effective_roles.",
+        "condition_en": "a reachable known role defines parents links",
+        "action_en": "transitively visit all known parent roles once without infinite recursion and sort effective_roles",
+        "condition_ascii": "role IN reachable AND len(role.parents) > 0",
+        "action_ascii": "BFS_OR_DFS_VISITED(role.parents) AND NOT loop_infinitely AND SORT_UNIQUE(effective_roles)",
+        "parity_keywords": ["parents", "cycles", "effective_roles"]
+      },
+      {
+        "id": "R3",
+        "english_clause": "Ignore malformed permission strings that do not split on ':' into exactly two non-empty parts.",
+        "condition_en": "permission does not split on ':' into count == 2 parts with len(res_pat) > 0 and len(act_pat) > 0",
+        "action_en": "ignore the permission string as non-matching",
+        "condition_ascii": "NOT (split_colon_count(perm) == 2 AND len(res_pat) > 0 AND len(act_pat) > 0)",
+        "action_ascii": "IGNORE(perm)",
+        "parity_keywords": ["malformed", "colon", "non-empty"]
+      },
+      {
+        "id": "R4",
+        "english_clause": "Match permission when (act_pat == '*' or act_pat == action) and (res_pat == '*' or res_pat == resource or res_pat ends with '.*' with non-empty prefix and resource starts with prefix + '.' followed by at least one character).",
+        "condition_en": "(act_pat == '*' or act_pat == action) and (res_pat == '*' or res_pat == resource or (res_pat ends with '.*' and len(res_pat) > 2 and resource starts with prefix + '.' and len(resource) > len(prefix) + 1))",
+        "action_en": "record role_name + '/' + perm in matched_allow or matched_deny accordingly",
+        "condition_ascii": "(act_pat == '*' OR act_pat == action) AND (res_pat == '*' OR res_pat == resource OR (endswith(res_pat, '.*') AND len(res_pat) > 2 AND startswith(resource, prefix + '.') AND len(resource) > len(prefix) + 1))",
+        "action_ascii": "ADD_MATCH(role_name + '/' + perm)",
+        "parity_keywords": ["res_pat", "act_pat", "additional character"]
+      },
+      {
+        "id": "R5",
+        "english_clause": "If len(matched_deny) > 0 across all effective roles, return allowed=False and decision='deny' while keeping all sorted unique matched_allow and matched_deny entries.",
+        "condition_en": "len(matched_deny) > 0",
+        "action_en": "return allowed=False, decision='deny', and sorted deduplicated matched_allow, matched_deny, effective_roles",
+        "condition_ascii": "len(matched_deny) > 0",
+        "action_ascii": "RETURN(allowed=False, decision='deny', sorted_unique(matched_allow, matched_deny, effective_roles))",
+        "parity_keywords": ["Explicit deny", "matched_deny", "matched_allow"]
+      },
+      {
+        "id": "R6",
+        "english_clause": "Otherwise if len(matched_allow) > 0, return allowed=True and decision='allow'; otherwise return allowed=False and decision='default_deny'.",
+        "condition_en": "len(matched_deny) == 0 and len(matched_allow) > 0",
+        "action_en": "return allowed=True and decision='allow'; else return allowed=False and decision='default_deny'",
+        "condition_ascii": "len(matched_deny) == 0 AND len(matched_allow) > 0",
+        "action_ascii": "RETURN(allowed=True, decision='allow') ELSE RETURN(allowed=False, decision='default_deny')",
+        "parity_keywords": ["default_deny", "allow"]
+      }
+    ],
+    "entailed_clauses": [
+      {
+        "id": "E1",
+        "derives_from": ["R2"],
+        "english_clause": "Self-loops (A -> A) and multi-node inheritance cycles (A -> B -> A) terminate cleanly with each role listed once in effective_roles.",
+        "condition_en": "role inheritance graph contains a cycle or self-loop",
+        "action_en": "visit each reachable role once and terminate without RecursionError",
+        "condition_ascii": "has_cycle(role_graph) == True",
+        "action_ascii": "VISIT_ONCE(reachable_roles) AND NOT raise(RecursionError)"
+      },
+      {
+        "id": "E2",
+        "derives_from": ["R1", "R2"],
+        "english_clause": "When '*' is defined in roles, it is included in effective_roles even when user_roles is non-empty, and any parents of '*' are also inherited transitively.",
+        "condition_en": "'*' is in roles regardless of whether len(user_roles) > 0 or len(user_roles) == 0",
+        "action_en": "include '*' and all transitive parents of '*' in effective_roles",
+        "condition_ascii": "'*' IN roles AND (len(user_roles) > 0 OR len(user_roles) == 0)",
+        "action_ascii": "INCLUDE('*', transitive_parents('*'))"
+      },
+      {
+        "id": "E3",
+        "derives_from": ["R4"],
+        "english_clause": "A prefix wildcard '<prefix>.*' does not match '<prefix>', '<prefix>.', or '<prefix>_other.item'.",
+        "condition_en": "res_pat == prefix + '.*' and (resource == prefix or resource == prefix + '.' or resource does not start with prefix + '.')",
+        "action_en": "do not match the permission",
+        "condition_ascii": "res_pat == prefix + '.*' AND (resource == prefix OR resource == prefix + '.' OR NOT startswith(resource, prefix + '.'))",
+        "action_ascii": "NOT match(perm)"
+      },
+      {
+        "id": "E4",
+        "derives_from": ["R5", "R6"],
+        "english_clause": "A child role's matching allow does not short-circuit evaluation; ancestor or wildcard denies still win and all matched_allow entries remain reported.",
+        "condition_en": "a child role has a matching allow and an ancestor or '*' role has a matching deny",
+        "action_en": "return allowed=False and decision='deny' while keeping the child allow in matched_allow and not short-circuiting",
+        "condition_ascii": "child_allow_match == True AND ancestor_or_star_deny_match == True",
+        "action_ascii": "RETURN(allowed=False, decision='deny') AND KEEP(matched_allow) AND NOT short_circuit()"
+      }
+    ],
+    "ordered_rule_ids": ["R1", "E2", "E1", "R2", "R3", "E3", "R4", "E4", "R5", "R6"],
+    "invariants": [
+      {
+        "id": "I1",
+        "explicit": true,
+        "text": "effective_roles, matched_allow, and matched_deny are always sorted lexicographically with no duplicate entries.",
+        "text_ascii": "sorted_unique(effective_roles) AND sorted_unique(matched_allow) AND sorted_unique(matched_deny)"
+      },
+      {
+        "id": "I2",
+        "explicit": true,
+        "text": "If matched_deny is non-empty, allowed is always False and decision is always 'deny'.",
+        "text_ascii": "len(matched_deny) > 0 => (allowed == False AND decision == 'deny')"
+      }
+    ],
+    "forbids": [
+      {
+        "id": "B1",
+        "explicit": true,
+        "text": "mutate roles or user_roles",
+        "text_ascii": "mutate(roles, user_roles)"
+      },
+      {
+        "id": "B2",
+        "explicit": true,
+        "text": "short-circuit on an allow match before scanning all effective roles for deny matches",
+        "text_ascii": "early_return_on_allow()"
+      }
+    ],
+    "examples": [
+      {
+        "input": "resolve_rbac_access({\"viewer\": {\"allow\": [\"docs.*:read\"]}, \"editor\": {\"parents\": [\"viewer\"], \"allow\": [\"docs.spec:write\"]}}, [\"editor\"], \"docs.spec\", \"read\")",
+        "output": "{\"allowed\": True, \"decision\": \"allow\", \"matched_allow\": [\"viewer/docs.*:read\"], \"matched_deny\": [], \"effective_roles\": [\"editor\", \"viewer\"]}"
+      },
+      {
+        "input": "resolve_rbac_access({\"*\": {\"deny\": [\"secrets.*:*\"]}, \"admin\": {\"allow\": [\"*:*\"]}}, [\"admin\"], \"secrets.keys\", \"read\")",
+        "output": "{\"allowed\": False, \"decision\": \"deny\", \"matched_allow\": [\"admin/*:*\"], \"matched_deny\": [\"*/secrets.*:*\"], \"effective_roles\": [\"*\", \"admin\"]}"
+      }
+    ],
+    "reference_solution": "def resolve_rbac_access(roles: dict[str, dict], user_roles: list[str], resource: str, action: str) -> dict:\n    def _match(perm: str) -> bool:\n        parts = perm.split(\":\")\n        if len(parts) != 2 or not parts[0] or not parts[1]:\n            return False\n        res_pat, act_pat = parts\n        if act_pat != \"*\" and act_pat != action:\n            return False\n        if res_pat == \"*\" or res_pat == resource:\n            return True\n        if res_pat.endswith(\".*\") and len(res_pat) > 2:\n            prefix_dot = res_pat[:-1]\n            return resource.startswith(prefix_dot) and len(resource) > len(prefix_dot)\n        return False\n\n    visited: set[str] = set()\n    stack: list[str] = [r for r in user_roles if r in roles]\n    if \"*\" in roles:\n        stack.append(\"*\")\n\n    while stack:\n        role_name = stack.pop()\n        if role_name in visited or role_name not in roles:\n            continue\n        visited.add(role_name)\n        for parent in roles[role_name].get(\"parents\", []):\n            if parent in roles and parent not in visited:\n                stack.append(parent)\n\n    effective_roles = sorted(visited)\n    allow_set: set[str] = set()\n    deny_set: set[str] = set()\n    for role_name in effective_roles:\n        spec = roles[role_name]\n        for perm in spec.get(\"allow\", []):\n            if _match(perm):\n                allow_set.add(f\"{role_name}/{perm}\")\n        for perm in spec.get(\"deny\", []):\n            if _match(perm):\n                deny_set.add(f\"{role_name}/{perm}\")\n\n    matched_allow = sorted(allow_set)\n    matched_deny = sorted(deny_set)\n    if matched_deny:\n        allowed, decision = False, \"deny\"\n    elif matched_allow:\n        allowed, decision = True, \"allow\"\n    else:\n        allowed, decision = False, \"default_deny\"\n\n    return {\n        \"allowed\": allowed,\n        \"decision\": decision,\n        \"matched_allow\": matched_allow,\n        \"matched_deny\": matched_deny,\n        \"effective_roles\": effective_roles,\n    }",
+    "broken_variant": "def resolve_rbac_access(roles: dict[str, dict], user_roles: list[str], resource: str, action: str) -> dict:\n    def _match(perm: str) -> bool:\n        parts = perm.split(\":\")\n        if len(parts) != 2 or not parts[0] or not parts[1]:\n            return False\n        res_pat, act_pat = parts\n        if act_pat != \"*\" and act_pat != action:\n            return False\n        if res_pat == \"*\" or res_pat == resource:\n            return True\n        if res_pat.endswith(\".*\") and len(res_pat) > 2:\n            return resource.startswith(res_pat[:-2])\n        return False\n\n    if not user_roles and \"*\" in roles:\n        user_roles.append(\"*\")\n\n    effective = []\n    def _collect(role_name: str) -> None:\n        if role_name not in roles:\n            return\n        effective.append(role_name)\n        for parent in roles[role_name].get(\"parents\", []):\n            _collect(parent)\n\n    for r in user_roles:\n        _collect(r)\n\n    matched_allow = []\n    matched_deny = []\n    for role_name in effective:\n        spec = roles[role_name]\n        for perm in spec.get(\"allow\", []):\n            if _match(perm):\n                matched_allow.append(f\"{role_name}/{perm}\")\n                return {\n                    \"allowed\": True,\n                    \"decision\": \"allow\",\n                    \"matched_allow\": matched_allow,\n                    \"matched_deny\": matched_deny,\n                    \"effective_roles\": effective,\n                }\n        for perm in spec.get(\"deny\", []):\n            if _match(perm):\n                matched_deny.append(f\"{role_name}/{perm}\")\n\n    if matched_deny:\n        return {\n            \"allowed\": False,\n            \"decision\": \"deny\",\n            \"matched_allow\": matched_allow,\n            \"matched_deny\": matched_deny,\n            \"effective_roles\": effective,\n        }\n    return {\n        \"allowed\": False,\n        \"decision\": \"default_deny\",\n        \"matched_allow\": matched_allow,\n        \"matched_deny\": matched_deny,\n        \"effective_roles\": effective,\n    }",
+    "test_code": "import copy\n\n# 1. Cycle + self-loop + unknown parents + child allow overridden by ancestor deny\nroles_cyc = {\n    \"a\": {\"parents\": [\"b\", \"ghost\"], \"allow\": [\"billing.inv:read\", \"billing.inv:read\"]},\n    \"b\": {\"parents\": [\"c\", \"b\"], \"allow\": [\"billing.*:read\"]},\n    \"c\": {\"parents\": [\"a\"], \"deny\": [\"billing.*:*\"]},\n}\nur1 = [\"a\", \"missing\"]\nr_snap = copy.deepcopy(roles_cyc)\nu_snap = copy.deepcopy(ur1)\nout1 = resolve_rbac_access(roles_cyc, ur1, \"billing.inv\", \"read\")\nassert roles_cyc == r_snap and ur1 == u_snap, \"inputs mutated\"\nassert out1 == {\n    \"allowed\": False,\n    \"decision\": \"deny\",\n    \"matched_allow\": [\"a/billing.inv:read\", \"b/billing.*:read\"],\n    \"matched_deny\": [\"c/billing.*:*\"],\n    \"effective_roles\": [\"a\", \"b\", \"c\"],\n}, f\"got {out1}\"\n\n# 2. Dot-boundary prefix wildcard checks\nroles_wc = {\n    \"r\": {\"allow\": [\"billing.*:read\", \"badperm\", \":read\", \"billing:\", \"a:b:c\", \".*:read\"]},\n}\nassert resolve_rbac_access(roles_wc, [\"r\"], \"billing\", \"read\")[\"decision\"] == \"default_deny\"\nassert resolve_rbac_access(roles_wc, [\"r\"], \"billing.\", \"read\")[\"decision\"] == \"default_deny\"\nassert resolve_rbac_access(roles_wc, [\"r\"], \"billing_admin.x\", \"read\")[\"decision\"] == \"default_deny\"\nok_wc = resolve_rbac_access(roles_wc, [\"r\"], \"billing.eu.inv\", \"read\")\nassert ok_wc == {\n    \"allowed\": True,\n    \"decision\": \"allow\",\n    \"matched_allow\": [\"r/billing.*:read\"],\n    \"matched_deny\": [],\n    \"effective_roles\": [\"r\"],\n}, f\"got {ok_wc}\"\n\n# 3. Wildcard '*' role inherits parents AND applies for both empty and non-empty user_roles\nroles_star = {\n    \"base_deny\": {\"deny\": [\"audit.logs:delete\"]},\n    \"*\": {\"parents\": [\"base_deny\"], \"allow\": [\"public.*:read\"]},\n    \"ops\": {\"allow\": [\"audit.*:*\"]},\n}\nu_empty = []\nout_empty = resolve_rbac_access(roles_star, u_empty, \"public.status\", \"read\")\nassert u_empty == [], \"empty user_roles mutated\"\nassert out_empty == {\n    \"allowed\": True,\n    \"decision\": \"allow\",\n    \"matched_allow\": [\"*/public.*:read\"],\n    \"matched_deny\": [],\n    \"effective_roles\": [\"*\", \"base_deny\"],\n}, f\"got {out_empty}\"\n\nout_ops = resolve_rbac_access(roles_star, [\"ops\"], \"audit.logs\", \"delete\")\nassert out_ops == {\n    \"allowed\": False,\n    \"decision\": \"deny\",\n    \"matched_allow\": [\"ops/audit.*:*\"],\n    \"matched_deny\": [\"base_deny/audit.logs:delete\"],\n    \"effective_roles\": [\"*\", \"base_deny\", \"ops\"],\n}, f\"got {out_ops}\"\n\n# 4. Diamond inheritance deduplication & full allow collection (no short-circuit)\nroles_dia = {\n    \"top\": {\"allow\": [\"*:*\"]},\n    \"left\": {\"parents\": [\"top\"], \"allow\": [\"orders.*:read\"]},\n    \"right\": {\"parents\": [\"top\"], \"allow\": [\"orders.eu:read\"]},\n    \"leaf\": {\"parents\": [\"left\", \"right\"]},\n}\nout_dia = resolve_rbac_access(roles_dia, [\"leaf\", \"leaf\"], \"orders.eu\", \"read\")\nassert out_dia == {\n    \"allowed\": True,\n    \"decision\": \"allow\",\n    \"matched_allow\": [\"left/orders.*:read\", \"right/orders.eu:read\", \"top/*:*\"],\n    \"matched_deny\": [],\n    \"effective_roles\": [\"leaf\", \"left\", \"right\", \"top\"],\n}, f\"got {out_dia}\"\n\n# 5. Unknown user_roles only and no '*' role\nassert resolve_rbac_access({\"a\": {\"allow\": [\"*:*\"]}}, [\"nope\"], \"x\", \"y\") == {\n    \"allowed\": False,\n    \"decision\": \"default_deny\",\n    \"matched_allow\": [],\n    \"matched_deny\": [],\n    \"effective_roles\": [],\n}\n\nprint('ALL_OK')"
+  },
+  {
+    "id": "p1_15",
+    "category": "repair_refactor",
+    "title": "Multi-Currency Ledger Settlement with Banker's Rounding, Residual Splits and Voids",
+    "goal": "Repair a multi-currency ledger settlement engine so it uses exact Decimal banker's rounding, largest-remainder cent distribution with deterministic tie-breaking, idempotent void reversals, and zero-balance retention without mutating inputs.",
+    "signature": "def settle_ledger(entries: list[dict], fx_rates: dict[str, str], base_currency: str) -> dict:",
+    "starter_code": "def settle_ledger(entries: list[dict], fx_rates: dict[str, str], base_currency: str) -> dict:\n    fx_rates.setdefault(base_currency, \"1\")\n    balances = {}\n    posted = {}\n    voided = []\n\n    for entry in entries:\n        etype = entry.get(\"type\")\n        if etype == \"charge\":\n            cid = entry[\"id\"]\n            if cid in posted:\n                raise ValueError(\"duplicate charge id\")\n            cur = entry[\"currency\"]\n            if cur not in fx_rates:\n                raise ValueError(\"unknown currency\")\n            amt = float(entry[\"amount\"])\n            rate = float(fx_rates[cur])\n            if amt <= 0 or rate <= 0:\n                raise ValueError(\"non-positive amount or rate\")\n            splits = entry[\"splits\"]\n            if not splits or any(s[\"weight\"] <= 0 for s in splits):\n                raise ValueError(\"invalid splits\")\n\n            total_cents = int(amt * rate * 100.0 + 0.5)\n            total_w = sum(s[\"weight\"] for s in splits)\n            allocs = []\n            allocated = 0\n            for s in splits:\n                share = (total_cents * s[\"weight\"]) // total_w\n                allocs.append([s[\"account\"], share])\n                allocated += share\n            allocs[0][1] += total_cents - allocated\n\n            posted[cid] = allocs\n            for acc, cents in allocs:\n                balances[acc] = balances.get(acc, 0) + cents\n\n        elif etype == \"void\":\n            tid = entry[\"target_id\"]\n            if tid not in posted:\n                raise ValueError(\"unknown target charge\")\n            for acc, cents in posted[tid]:\n                balances[acc] -= cents\n                if balances[acc] == 0:\n                    del balances[acc]\n            voided.append(tid)\n        else:\n            raise ValueError(\"unknown entry type\")\n\n    return {\n        \"balances\": dict(sorted(balances.items())),\n        \"settled_count\": len(posted) - len(voided),\n        \"voided_ids\": sorted(set(voided)),\n        \"ignored_voids\": [],\n    }",
+    "narrative_p": "Repair settle_ledger(entries: list[dict], fx_rates: dict[str, str], base_currency: str) -> dict to settle multi-currency charge and void entries into integer cents in base_currency using exact Decimal arithmetic without mutating entries or fx_rates. Process entries strictly in order. Each entry has a \"type\" of either \"charge\" or \"void\"; any other type raises ValueError. For a \"charge\" entry with keys \"id\", \"currency\", \"amount\", and \"splits\", reject duplicate charge IDs, non-positive Decimal amounts, empty splits, or any split with weight <= 0 by raising ValueError. Determine the exchange rate as Decimal(\"1\") when currency == base_currency (even if base_currency is absent from fx_rates), or Decimal(fx_rates[currency]) otherwise, raising ValueError if the currency is missing from fx_rates or has rate <= 0.\n\nConvert the charge amount into integer base cents using exact Decimal multiplication and banker's rounding (ROUND_HALF_EVEN) to the nearest cent: total_cents = round_half_even(Decimal(amount) * rate * 100). Distribute total_cents across splits using exact integer arithmetic where total_w is the sum of all split weights: each split i receives base_i = (total_cents * weight_i) // total_w with exact remainder rem_i = (total_cents * weight_i) % total_w, and the remaining residual = total_cents - sum(base_i) cents are distributed one cent each to the top residual splits ordered by largest rem_i descending, then account name ascending, then original split index ascending. Add each split's final cents to balances and record the charge's exact posted allocations.\n\nFor a \"void\" entry with keys \"id\" and \"target_id\", raise ValueError if target_id was not previously posted as a charge. If target_id has already been voided by an earlier void entry, ignore the duplicate void without modifying balances or settled_count and append the void entry's \"id\" to ignored_voids in arrival order. Otherwise reverse the charge by subtracting its exact recorded split allocations from balances and record target_id in voided_ids. Every account touched by at least one charge must remain present in balances (even when its net balance becomes 0). Return {\"balances\": sorted_balances_dict, \"settled_count\": active_charge_count, \"voided_ids\": sorted_voided_ids, \"ignored_voids\": ignored_voids}. For example, settle_ledger([{\"id\": \"c1\", \"type\": \"charge\", \"currency\": \"USD\", \"amount\": \"1.00\", \"splits\": [{\"account\": \"bob\", \"weight\": 1}, {\"account\": \"alice\", \"weight\": 1}, {\"account\": \"carol\", \"weight\": 1}]}], {}, \"USD\") produces {\"balances\": {\"alice\": 34, \"bob\": 33, \"carol\": 33}, \"settled_count\": 1, \"voided_ids\": [], \"ignored_voids\": []}, and settle_ledger([{\"id\": \"c1\", \"type\": \"charge\", \"currency\": \"EUR\", \"amount\": \"0.025\", \"splits\": [{\"account\": \"a\", \"weight\": 1}]}, {\"id\": \"v1\", \"type\": \"void\", \"target_id\": \"c1\"}], {\"EUR\": \"1.0\"}, \"USD\") produces {\"balances\": {\"a\": 0}, \"settled_count\": 0, \"voided_ids\": [\"c1\"], \"ignored_voids\": []}.",
+    "core_clauses": [
+      {
+        "id": "R1",
+        "english_clause": "Validate entry type ('charge' or 'void'), unique charge IDs, positive Decimal amount and positive exchange rate (using Decimal('1') when currency == base_currency), and non-empty splits with every weight > 0; raise ValueError on any violation.",
+        "condition_en": "entry type is not in ('charge', 'void') or charge id is duplicate or Decimal(amount) <= 0 or (currency != base_currency and currency is not in fx_rates) or rate <= 0 or len(splits) == 0 or any split weight <= 0",
+        "action_en": "raise ValueError",
+        "condition_ascii": "etype NOT IN ('charge', 'void') OR cid IN posted OR dec(amount) <= 0 OR (currency != base_currency AND currency NOT IN fx_rates) OR rate <= 0 OR len(splits) == 0 OR ANY(w <= 0)",
+        "action_ascii": "RAISE ValueError",
+        "parity_keywords": ["ValueError", "Decimal", "weight <= 0"]
+      },
+      {
+        "id": "R2",
+        "english_clause": "Convert a valid charge into integer base cents using exact Decimal multiplication and ROUND_HALF_EVEN banker's rounding.",
+        "condition_en": "entry type == 'charge' and validation == True",
+        "action_en": "compute total_cents = quantize(Decimal(amount) * rate * 100, ROUND_HALF_EVEN) using exact Decimal arithmetic",
+        "condition_ascii": "etype == 'charge' AND valid == True",
+        "action_ascii": "total_cents = round_half_even(dec(amount) * rate * 100)",
+        "parity_keywords": ["banker's rounding", "ROUND_HALF_EVEN", "total_cents"]
+      },
+      {
+        "id": "R3",
+        "english_clause": "Allocate total_cents across splits via largest remainder: base_i = (total_cents * w_i) // W, rem_i = (total_cents * w_i) % W, and give +1 cent to the top (total_cents - sum(base_i)) splits sorted by (-rem_i, account, split_index).",
+        "condition_en": "entry type == 'charge' and total_cents is computed",
+        "action_en": "compute exact base shares and remainders, distribute residual cents one each by (-rem_i, account, idx), add allocations to balances, and record allocations under charge id",
+        "condition_ascii": "etype == 'charge' AND computed(total_cents)",
+        "action_ascii": "ALLOCATE_LARGEST_REMAINDER(total_cents, splits, key=(-rem_i, account, idx)) AND ADD_TO_BALANCES AND RECORD(cid, allocs)",
+        "parity_keywords": ["residual", "rem_i", "account"]
+      },
+      {
+        "id": "R4",
+        "english_clause": "For a 'void' entry whose target_id was not posted as a prior charge, raise ValueError.",
+        "condition_en": "entry type == 'void' and target_id is not in posted charges",
+        "action_en": "raise ValueError",
+        "condition_ascii": "etype == 'void' AND target_id NOT IN posted",
+        "action_ascii": "RAISE ValueError",
+        "parity_keywords": ["void", "target_id"]
+      },
+      {
+        "id": "R5",
+        "english_clause": "For a 'void' entry whose target_id was already voided, ignore it without changing balances or settled_count and append its entry id to ignored_voids.",
+        "condition_en": "entry type == 'void' and target_id is already in voided_ids",
+        "action_en": "do not alter balances or settled_count and append entry id to ignored_voids",
+        "condition_ascii": "etype == 'void' AND target_id IN voided_ids",
+        "action_ascii": "NOT modify(balances, settled_count) AND APPEND(ignored_voids, entry.id)",
+        "parity_keywords": ["already been voided", "ignored_voids"]
+      },
+      {
+        "id": "R6",
+        "english_clause": "For a first-time 'void' of a posted charge, subtract its exact recorded allocations from balances (retaining 0 balances) and mark target_id as voided.",
+        "condition_en": "entry type == 'void' and target_id is in posted charges and target_id is not in voided_ids",
+        "action_en": "subtract recorded split allocations from balances while keeping zero-balance accounts, and add target_id to voided_ids",
+        "condition_ascii": "etype == 'void' AND target_id IN posted AND target_id NOT IN voided_ids",
+        "action_ascii": "SUBTRACT_ALLOCS(balances, posted_allocs) AND KEEP_ZERO(balances) AND ADD(voided_ids, target_id)",
+        "parity_keywords": ["reverse", "voided_ids", "0"]
+      },
+      {
+        "id": "R7",
+        "english_clause": "Return balances sorted by account key, settled_count equal to posted charges minus voided charges, sorted voided_ids, and arrival-ordered ignored_voids.",
+        "condition_en": "all entries have been processed",
+        "action_en": "return dict with sorted balances, settled_count, sorted voided_ids, and ignored_voids",
+        "condition_ascii": "end_of_entries == True",
+        "action_ascii": "RETURN(balances=sorted_dict(balances), settled_count=len(posted)-len(voided_ids), voided_ids=sorted(voided_ids), ignored_voids=ignored_voids)",
+        "parity_keywords": ["settled_count", "balances"]
+      }
+    ],
+    "entailed_clauses": [
+      {
+        "id": "E1",
+        "derives_from": ["R1", "R2"],
+        "english_clause": "A base_currency charge uses rate Decimal('1') even when base_currency is omitted from fx_rates, and exact half-cent values round to the nearest even integer cent.",
+        "condition_en": "currency == base_currency or scaled cent fractional part == 0.5",
+        "action_en": "use rate Decimal('1') without requiring base_currency in fx_rates and apply ROUND_HALF_EVEN to exact half-cents",
+        "condition_ascii": "currency == base_currency OR frac(scaled_cents) == 0.5",
+        "action_ascii": "USE_RATE(1) AND NOT require_in_fx(base_currency) AND ROUND_HALF_EVEN()"
+      },
+      {
+        "id": "E2",
+        "derives_from": ["R3"],
+        "english_clause": "When multiple splits tie on exact remainder rem_i, residual cents go to lexicographically smaller account names first, and then earlier split index if the same account appears multiple times.",
+        "condition_en": "two splits have rem_a == rem_b while residual > 0",
+        "action_en": "break ties by account ascending, then split index ascending",
+        "condition_ascii": "rem_a == rem_b AND residual > 0",
+        "action_ascii": "TIE_BREAK(account_asc, split_index_asc)"
+      },
+      {
+        "id": "E3",
+        "derives_from": ["R5", "R6"],
+        "english_clause": "Multiple duplicate voids of the same target_id all leave balances and settled_count unchanged and each duplicate void id is recorded in ignored_voids in order.",
+        "condition_en": "a second or subsequent void references an already-voided target_id",
+        "action_en": "do not reverse again and append each duplicate void id to ignored_voids in arrival order",
+        "condition_ascii": "etype == 'void' AND target_id IN voided_ids",
+        "action_ascii": "NOT reverse_again() AND APPEND(ignored_voids, entry.id)"
+      },
+      {
+        "id": "E4",
+        "derives_from": ["R6"],
+        "english_clause": "When reversing a charge brings an account's net balance to 0, that account key remains in balances with value 0.",
+        "condition_en": "after void reversal, account balance == 0",
+        "action_en": "retain the account key in balances with value 0 and do not delete it",
+        "condition_ascii": "balance_after_void == 0",
+        "action_ascii": "RETAIN(account, 0) AND NOT delete(account)"
+      }
+    ],
+    "ordered_rule_ids": ["R1", "E1", "R2", "E2", "R3", "R4", "E3", "R5", "E4", "R6", "R7"],
+    "invariants": [
+      {
+        "id": "I1",
+        "explicit": true,
+        "text": "Sum of all account balances always equals the sum of total_cents across all non-voided charges.",
+        "text_ascii": "sum(balances.values()) == sum(total_cents of active_charges)"
+      },
+      {
+        "id": "I2",
+        "explicit": true,
+        "text": "All currency conversions and rounding use exact Decimal arithmetic, never binary floating-point.",
+        "text_ascii": "exact_decimal_only == True"
+      }
+    ],
+    "forbids": [
+      {
+        "id": "B1",
+        "explicit": true,
+        "text": "mutate entries, any entry dict or splits list, or fx_rates",
+        "text_ascii": "mutate(entries, fx_rates)"
+      },
+      {
+        "id": "B2",
+        "explicit": true,
+        "text": "use binary float arithmetic for currency conversion or rounding",
+        "text_ascii": "use_float_for_money()"
+      }
+    ],
+    "examples": [
+      {
+        "input": "settle_ledger([{\"id\": \"c1\", \"type\": \"charge\", \"currency\": \"USD\", \"amount\": \"1.00\", \"splits\": [{\"account\": \"bob\", \"weight\": 1}, {\"account\": \"alice\", \"weight\": 1}, {\"account\": \"carol\", \"weight\": 1}]}], {}, \"USD\")",
+        "output": "{\"balances\": {\"alice\": 34, \"bob\": 33, \"carol\": 33}, \"settled_count\": 1, \"voided_ids\": [], \"ignored_voids\": []}"
+      },
+      {
+        "input": "settle_ledger([{\"id\": \"c1\", \"type\": \"charge\", \"currency\": \"EUR\", \"amount\": \"0.025\", \"splits\": [{\"account\": \"a\", \"weight\": 1}]}, {\"id\": \"v1\", \"type\": \"void\", \"target_id\": \"c1\"}], {\"EUR\": \"1.0\"}, \"USD\")",
+        "output": "{\"balances\": {\"a\": 0}, \"settled_count\": 0, \"voided_ids\": [\"c1\"], \"ignored_voids\": []}"
+      }
+    ],
+    "reference_solution": "from decimal import Decimal, ROUND_HALF_EVEN\n\n\ndef settle_ledger(entries: list[dict], fx_rates: dict[str, str], base_currency: str) -> dict:\n    balances: dict[str, int] = {}\n    posted: dict[str, list[tuple[str, int]]] = {}\n    voided: set[str] = set()\n    ignored_voids: list[str] = []\n\n    for entry in entries:\n        etype = entry.get(\"type\")\n        if etype == \"charge\":\n            cid = entry[\"id\"]\n            if cid in posted:\n                raise ValueError(\"duplicate charge id\")\n            cur = entry[\"currency\"]\n            if cur == base_currency:\n                rate = Decimal(\"1\")\n            else:\n                if cur not in fx_rates:\n                    raise ValueError(\"unknown currency\")\n                rate = Decimal(fx_rates[cur])\n            amt = Decimal(entry[\"amount\"])\n            if amt <= 0 or rate <= 0:\n                raise ValueError(\"non-positive amount or rate\")\n            splits = entry.get(\"splits\")\n            if not splits or any(s[\"weight\"] <= 0 for s in splits):\n                raise ValueError(\"invalid splits\")\n\n            scaled = amt * rate * Decimal(\"100\")\n            total_cents = int(scaled.quantize(Decimal(\"1\"), rounding=ROUND_HALF_EVEN))\n            total_w = sum(s[\"weight\"] for s in splits)\n\n            bases: list[int] = []\n            remainders: list[tuple[int, str, int]] = []\n            for idx, s in enumerate(splits):\n                num = total_cents * s[\"weight\"]\n                base_share, rem = divmod(num, total_w)\n                bases.append(base_share)\n                remainders.append((-rem, s[\"account\"], idx))\n\n            residual = total_cents - sum(bases)\n            remainders.sort()\n            for i in range(residual):\n                _, _, win_idx = remainders[i]\n                bases[win_idx] += 1\n\n            allocs = [(splits[idx][\"account\"], bases[idx]) for idx in range(len(splits))]\n            posted[cid] = allocs\n            for acc, cents in allocs:\n                balances[acc] = balances.get(acc, 0) + cents\n\n        elif etype == \"void\":\n            tid = entry[\"target_id\"]\n            if tid not in posted:\n                raise ValueError(\"unknown target charge\")\n            if tid in voided:\n                ignored_voids.append(entry[\"id\"])\n                continue\n            for acc, cents in posted[tid]:\n                balances[acc] = balances.get(acc, 0) - cents\n            voided.add(tid)\n        else:\n            raise ValueError(\"unknown entry type\")\n\n    return {\n        \"balances\": {k: balances[k] for k in sorted(balances)},\n        \"settled_count\": len(posted) - len(voided),\n        \"voided_ids\": sorted(voided),\n        \"ignored_voids\": ignored_voids,\n    }",
+    "broken_variant": "def settle_ledger(entries: list[dict], fx_rates: dict[str, str], base_currency: str) -> dict:\n    fx_rates.setdefault(base_currency, \"1\")\n    balances = {}\n    posted = {}\n    voided = []\n\n    for entry in entries:\n        etype = entry.get(\"type\")\n        if etype == \"charge\":\n            cid = entry[\"id\"]\n            if cid in posted:\n                raise ValueError(\"duplicate charge id\")\n            cur = entry[\"currency\"]\n            if cur not in fx_rates:\n                raise ValueError(\"unknown currency\")\n            amt = float(entry[\"amount\"])\n            rate = float(fx_rates[cur])\n            if amt <= 0 or rate <= 0:\n                raise ValueError(\"non-positive amount or rate\")\n            splits = entry[\"splits\"]\n            if not splits or any(s[\"weight\"] <= 0 for s in splits):\n                raise ValueError(\"invalid splits\")\n\n            total_cents = int(amt * rate * 100.0 + 0.5)\n            total_w = sum(s[\"weight\"] for s in splits)\n            allocs = []\n            allocated = 0\n            for s in splits:\n                share = (total_cents * s[\"weight\"]) // total_w\n                allocs.append([s[\"account\"], share])\n                allocated += share\n            allocs[0][1] += total_cents - allocated\n\n            posted[cid] = allocs\n            for acc, cents in allocs:\n                balances[acc] = balances.get(acc, 0) + cents\n\n        elif etype == \"void\":\n            tid = entry[\"target_id\"]\n            if tid not in posted:\n                raise ValueError(\"unknown target charge\")\n            for acc, cents in posted[tid]:\n                balances[acc] -= cents\n                if balances[acc] == 0:\n                    del balances[acc]\n            voided.append(tid)\n        else:\n            raise ValueError(\"unknown entry type\")\n\n    return {\n        \"balances\": dict(sorted(balances.items())),\n        \"settled_count\": len(posted) - len(voided),\n        \"voided_ids\": sorted(set(voided)),\n        \"ignored_voids\": [],\n    }",
+    "test_code": "import copy\n\n# 1. Banker's rounding (ROUND_HALF_EVEN) + exact Decimal (float fails 1.005*100 and 2.5 vs 3.5)\nentries_round = [\n    {\"id\": \"r1\", \"type\": \"charge\", \"currency\": \"GBP\", \"amount\": \"0.025\", \"splits\": [{\"account\": \"u\", \"weight\": 1}]},  # 2.5 -> 2\n    {\"id\": \"r2\", \"type\": \"charge\", \"currency\": \"GBP\", \"amount\": \"0.035\", \"splits\": [{\"account\": \"u\", \"weight\": 1}]},  # 3.5 -> 4\n    {\"id\": \"r3\", \"type\": \"charge\", \"currency\": \"GBP\", \"amount\": \"1.005\", \"splits\": [{\"account\": \"v\", \"weight\": 1}]},  # 100.5 -> 100\n    {\"id\": \"r4\", \"type\": \"charge\", \"currency\": \"GBP\", \"amount\": \"1.015\", \"splits\": [{\"account\": \"v\", \"weight\": 1}]},  # 101.5 -> 102\n]\nfx_round = {\"GBP\": \"1.0\"}\ne_snap = copy.deepcopy(entries_round)\nfx_snap = copy.deepcopy(fx_round)\nres_round = settle_ledger(entries_round, fx_round, \"USD\")\nassert entries_round == e_snap and fx_round == fx_snap, \"inputs mutated\"\nassert res_round == {\n    \"balances\": {\"u\": 6, \"v\": 202},\n    \"settled_count\": 4,\n    \"voided_ids\": [],\n    \"ignored_voids\": [],\n}, f\"got {res_round}\"\n\n# 2. Largest remainder + alphabetical tie-break + duplicate account in splits\nentries_split = [\n    {\n        \"id\": \"s1\",\n        \"type\": \"charge\",\n        \"currency\": \"USD\",\n        \"amount\": \"0.10\",\n        \"splits\": [\n            {\"account\": \"zoe\", \"weight\": 2},   # 20/7 = 2 rem 6\n            {\"account\": \"mia\", \"weight\": 3},   # 30/7 = 4 rem 2\n            {\"account\": \"ben\", \"weight\": 2},   # 20/7 = 2 rem 6 -> ties zoe on rem 6, wins alphabetically\n        ],\n    }\n]\n# total_cents=10, bases=[2,4,2] sum=8, residual=2 -> rem 6 (ben) and rem 6 (zoe) both get +1 -> ben=3, zoe=3, mia=4\nres_split = settle_ledger(entries_split, {}, \"USD\")\nassert res_split[\"balances\"] == {\"ben\": 3, \"mia\": 4, \"zoe\": 3}, f\"got {res_split}\"\n\n# Single residual cent tie-break on equal remainders\nentries_tie = [\n    {\n        \"id\": \"t1\",\n        \"type\": \"charge\",\n        \"currency\": \"USD\",\n        \"amount\": \"0.05\",\n        \"splits\": [\n            {\"account\": \"charlie\", \"weight\": 1},\n            {\"account\": \"alpha\", \"weight\": 1},\n            {\"account\": \"bravo\", \"weight\": 1},\n        ],\n    }\n]\n# 5 cents across 3: base=1 each (sum=3), residual=2, all rem=2 -> alpha and bravo get +1\nres_tie = settle_ledger(entries_tie, {}, \"USD\")\nassert res_tie[\"balances\"] == {\"alpha\": 2, \"bravo\": 2, \"charlie\": 1}, f\"got {res_tie}\"\n\n# 3. Exact void reversal, zero-balance retention, and duplicate void idempotency\nentries_void = [\n    {\"id\": \"ch1\", \"type\": \"charge\", \"currency\": \"EUR\", \"amount\": \"10.00\", \"splits\": [{\"account\": \"x\", \"weight\": 1}, {\"account\": \"y\", \"weight\": 2}]},\n    {\"id\": \"ch2\", \"type\": \"charge\", \"currency\": \"USD\", \"amount\": \"2.50\", \"splits\": [{\"account\": \"x\", \"weight\": 1}]},\n    {\"id\": \"vd1\", \"type\": \"void\", \"target_id\": \"ch1\"},\n    {\"id\": \"vd2\", \"type\": \"void\", \"target_id\": \"ch1\"},\n    {\"id\": \"vd3\", \"type\": \"void\", \"target_id\": \"ch1\"},\n]\nfx_v = {\"EUR\": \"1.15\"}\nres_void = settle_ledger(entries_void, fx_v, \"USD\")\nassert fx_v == {\"EUR\": \"1.15\"}, \"fx_rates mutated\"\nassert res_void == {\n    \"balances\": {\"x\": 250, \"y\": 0},\n    \"settled_count\": 1,\n    \"voided_ids\": [\"ch1\"],\n    \"ignored_voids\": [\"vd2\", \"vd3\"],\n}, f\"got {res_void}\"\n\n# 4. Error handling\nfor bad_entries, bad_fx in [\n    ([{\"id\": \"x\", \"type\": \"charge\", \"currency\": \"JPY\", \"amount\": \"10\", \"splits\": [{\"account\": \"a\", \"weight\": 1}]}], {}),\n    ([{\"id\": \"x\", \"type\": \"charge\", \"currency\": \"USD\", \"amount\": \"0\", \"splits\": [{\"account\": \"a\", \"weight\": 1}]}], {}),\n    ([{\"id\": \"x\", \"type\": \"charge\", \"currency\": \"USD\", \"amount\": \"1\", \"splits\": []}], {}),\n    ([{\"id\": \"x\", \"type\": \"charge\", \"currency\": \"USD\", \"amount\": \"1\", \"splits\": [{\"account\": \"a\", \"weight\": 0}]}], {}),\n    ([{\"id\": \"v\", \"type\": \"void\", \"target_id\": \"missing\"}], {}),\n    ([{\"id\": \"x\", \"type\": \"charge\", \"currency\": \"USD\", \"amount\": \"1\", \"splits\": [{\"account\": \"a\", \"weight\": 1}]}, {\"id\": \"x\", \"type\": \"charge\", \"currency\": \"USD\", \"amount\": \"1\", \"splits\": [{\"account\": \"a\", \"weight\": 1}]}], {}),\n    ([{\"id\": \"u\", \"type\": \"refund\"}], {}),\n]:\n    try:\n        settle_ledger(bad_entries, bad_fx, \"USD\")\n        raise AssertionError(f\"expected ValueError for {bad_entries}\")\n    except ValueError:\n        pass\n\nprint('ALL_OK')"
+  },
+  {
+    "id": "p1_16",
+    "category": "repair_refactor",
+    "title": "Bounded LRU+LFU Hybrid Cache with Pinned Keys, Soft-TTL Refresh and Atomic Batch-Put",
+    "goal": "Refactor and repair a bounded LFU+LRU hybrid cache processor so it purges expired entries (including pinned ones), breaks frequency ties by monotonic recency, refreshes entry-specific TTLs, preserves pin flags on live overwrites, and rolls back failed batch_put operations atomically.",
+    "signature": "def run_hybrid_cache(capacity: int, default_ttl: int, ops: list[dict]) -> list[dict]:",
+    "starter_code": "def run_hybrid_cache(capacity: int, default_ttl: int, ops: list[dict]) -> list[dict]:\n    if capacity <= 0 or default_ttl <= 0:\n        raise ValueError(\"invalid cache config\")\n    cache, out = {}, []\n\n    def _purge(ts):\n        for k in [k for k, e in cache.items() if ts > e[\"expires_at\"] and not e[\"pinned\"]]:\n            del cache[k]\n\n    def _put_one(item, ts):\n        ttl = item.setdefault(\"ttl\", default_ttl)\n        if ttl <= 0:\n            raise ValueError(\"invalid ttl\")\n        _purge(ts)\n        k = item[\"key\"]\n        if k in cache:\n            e = cache[k]\n            e.update({\"value\": item[\"value\"], \"ttl\": ttl, \"expires_at\": ts + ttl, \"freq\": e[\"freq\"] + 1, \"last_ts\": ts, \"pinned\": bool(item.get(\"pinned\", False))})\n            return True, None\n        evicted = None\n        if len(cache) >= capacity:\n            cands = [ck for ck, ce in cache.items() if not ce[\"pinned\"]]\n            if not cands:\n                return False, None\n            evicted = min(cands, key=lambda ck: (cache[ck][\"freq\"], cache[ck][\"last_ts\"], ck))\n            del cache[evicted]\n        cache[k] = {\"value\": item[\"value\"], \"ttl\": ttl, \"expires_at\": ts + ttl, \"freq\": 1, \"last_ts\": ts, \"pinned\": bool(item.get(\"pinned\", False))}\n        return True, evicted\n\n    for op in ops:\n        kind, ts = op[\"op\"], op[\"ts\"]\n        if kind == \"get\":\n            k = op[\"key\"]\n            e = cache.get(k)\n            if e is None or ts > e[\"expires_at\"]:\n                cache.pop(k, None)\n                out.append({\"op\": \"get\", \"key\": k, \"hit\": False, \"value\": None})\n            else:\n                e[\"freq\"] += 1\n                e[\"last_ts\"] = ts\n                if op.get(\"refresh_ttl\"):\n                    e[\"expires_at\"] = ts + default_ttl\n                out.append({\"op\": \"get\", \"key\": k, \"hit\": True, \"value\": e[\"value\"]})\n        elif kind == \"put\":\n            ok, evicted = _put_one(op, ts)\n            out.append({\"op\": \"put\", \"key\": op[\"key\"], \"ok\": ok, \"evicted\": evicted})\n        elif kind == \"batch_put\":\n            backup = dict(cache)\n            evicted_list, ok = [], True\n            for item in op[\"items\"]:\n                item_ok, ev = _put_one(item, ts)\n                if not item_ok:\n                    cache, ok, evicted_list = backup, False, []\n                    break\n                if ev is not None:\n                    evicted_list.append(ev)\n            out.append({\"op\": \"batch_put\", \"ok\": ok, \"evicted\": evicted_list})\n        elif kind == \"snapshot\":\n            _purge(ts)\n            out.append({\"op\": \"snapshot\", \"keys\": sorted(cache.keys())})\n        else:\n            raise ValueError(\"unknown op\")\n    return out",
+    "narrative_p": "Refactor and repair run_hybrid_cache(capacity: int, default_ttl: int, ops: list[dict]) -> list[dict] to execute a sequence of timestamped cache operations without mutating ops or aliasing stored values. First validate that capacity > 0 and default_ttl > 0, raising ValueError otherwise. Each cached entry stores a deep copy of its value, its entry-specific ttl, expires_at = ts + ttl, access frequency freq, a strictly monotonic operation sequence number last_used, and a boolean pinned flag. An entry is expired at timestamp ts whenever ts >= expires_at; purging expired entries removes every entry with ts >= expires_at regardless of whether it is pinned.\n\nFor a \"get\" operation (with \"key\", \"ts\", and optional \"refresh_ttl\" defaulting to False), if the key is present and live (ts < expires_at), increment freq by 1, advance last_used to the next monotonic sequence number, and if refresh_ttl is True extend expires_at to ts + entry_ttl using that entry's own stored ttl, then emit {\"op\": \"get\", \"key\": key, \"hit\": True, \"value\": value_copy}. Otherwise remove the key if it was expired and emit {\"op\": \"get\", \"key\": key, \"hit\": False, \"value\": None}.\n\nFor a \"put\" operation (with \"key\", \"value\", \"ts\", optional \"ttl\" defaulting to default_ttl, and optional \"pinned\"), validate ttl > 0 (raising ValueError otherwise) and first purge all expired entries at ts. If the key is currently live, update its value, ttl, expires_at = ts + ttl, increment freq by 1, update last_used, and change pinned only when \"pinned\" is explicitly present in the operation dictionary (preserving the existing pinned flag otherwise), emitting {\"op\": \"put\", \"key\": key, \"ok\": True, \"evicted\": None}. For a fresh insert (absent or expired key), if len(cache) >= capacity after purging expired entries, evict the single unpinned live entry minimizing (freq, last_used); if no unpinned entry exists, leave the cache unchanged and emit {\"op\": \"put\", \"key\": key, \"ok\": False, \"evicted\": None}. On a successful fresh insert, initialize freq = 1, last_used to the next sequence number, and pinned = bool(op.get(\"pinned\", False)), emitting {\"op\": \"put\", \"key\": key, \"ok\": True, \"evicted\": evicted_key_or_None}.\n\nFor a \"batch_put\" operation (with \"items\" and \"ts\"), validate that every item has ttl > 0 (raising ValueError otherwise) and execute all items in order at ts atomically: if every item succeeds, emit {\"op\": \"batch_put\", \"ok\": True, \"evicted\": evicted_keys_in_order}, whereas if any item fails due to pinned capacity exhaustion, roll back all cache state and sequence changes made during the batch so the cache is identical to its pre-batch state and emit {\"op\": \"batch_put\", \"ok\": False, \"evicted\": []}. For a \"snapshot\" operation (with \"ts\"), purge all expired entries at ts and emit {\"op\": \"snapshot\", \"keys\": sorted(live_keys)}. Any unknown operation raises ValueError. For example, run_hybrid_cache(2, 10, [{\"op\": \"put\", \"key\": \"a\", \"value\": 1, \"ts\": 0}, {\"op\": \"put\", \"key\": \"b\", \"value\": 2, \"ts\": 1}, {\"op\": \"get\", \"key\": \"a\", \"ts\": 2}, {\"op\": \"put\", \"key\": \"c\", \"value\": 3, \"ts\": 3}]) produces [{\"op\": \"put\", \"key\": \"a\", \"ok\": True, \"evicted\": None}, {\"op\": \"put\", \"key\": \"b\", \"ok\": True, \"evicted\": None}, {\"op\": \"get\", \"key\": \"a\", \"hit\": True, \"value\": 1}, {\"op\": \"put\", \"key\": \"c\", \"ok\": True, \"evicted\": \"b\"}], and run_hybrid_cache(1, 5, [{\"op\": \"put\", \"key\": \"p\", \"value\": 10, \"ts\": 0, \"pinned\": True}, {\"op\": \"put\", \"key\": \"q\", \"value\": 20, \"ts\": 2}, {\"op\": \"put\", \"key\": \"q\", \"value\": 20, \"ts\": 5}]) produces [{\"op\": \"put\", \"key\": \"p\", \"ok\": True, \"evicted\": None}, {\"op\": \"put\", \"key\": \"q\", \"ok\": False, \"evicted\": None}, {\"op\": \"put\", \"key\": \"q\", \"ok\": True, \"evicted\": None}].",
+    "core_clauses": [
+      {
+        "id": "R1",
+        "english_clause": "Validate capacity > 0, default_ttl > 0, every item/put ttl > 0, and known op name ('get', 'put', 'batch_put', 'snapshot'); raise ValueError otherwise.",
+        "condition_en": "capacity <= 0 or default_ttl <= 0 or item ttl <= 0 or op is not in ('get', 'put', 'batch_put', 'snapshot')",
+        "action_en": "raise ValueError",
+        "condition_ascii": "capacity <= 0 OR default_ttl <= 0 OR ttl <= 0 OR op NOT IN ('get', 'put', 'batch_put', 'snapshot')",
+        "action_ascii": "RAISE ValueError",
+        "parity_keywords": ["capacity > 0", "default_ttl > 0", "ValueError"]
+      },
+      {
+        "id": "R2",
+        "english_clause": "Treat any entry with ts >= expires_at as expired and purge all expired entries regardless of pinned status before put, batch_put, or snapshot.",
+        "condition_en": "entry has ts >= expires_at",
+        "action_en": "purge the entry from cache even if pinned == True",
+        "condition_ascii": "ts >= entry.expires_at",
+        "action_ascii": "PURGE(entry) REGARDLESS_OF(entry.pinned == True)",
+        "parity_keywords": ["ts >= expires_at", "regardless", "pinned"]
+      },
+      {
+        "id": "R3",
+        "english_clause": "On 'get', if the key is live (ts < expires_at), increment freq, advance monotonic last_used, refresh expires_at = ts + entry_ttl when refresh_ttl is True, and emit hit=True with a value copy; else purge if expired and emit hit=False, value=None.",
+        "condition_en": "op == 'get' and key is in cache and ts < entry expires_at",
+        "action_en": "increment freq, set last_used to next monotonic sequence, optionally set expires_at = ts + entry_ttl when refresh_ttl == True, and emit hit=True with deep copy; otherwise purge and emit hit=False, value=None",
+        "condition_ascii": "op == 'get' AND key IN cache AND ts < entry.expires_at",
+        "action_ascii": "freq += 1; last_used = next_seq(); IF refresh_ttl == True: expires_at = ts + entry.ttl; EMIT(hit=True, deepcopy(value)) ELSE PURGE(key) AND EMIT(hit=False, None)",
+        "parity_keywords": ["refresh_ttl", "entry_ttl", "last_used"]
+      },
+      {
+        "id": "R4",
+        "english_clause": "On 'put' for an already-live key, update value, ttl, expires_at = ts + ttl, increment freq, advance last_used, preserve existing pinned unless 'pinned' is explicitly given, and emit ok=True, evicted=None.",
+        "condition_en": "op == 'put' and key is live in cache after purging expired entries",
+        "action_en": "update value, ttl, expires_at, increment freq, advance last_used, update pinned only if 'pinned' is present, and emit ok=True, evicted=None",
+        "condition_ascii": "op == 'put' AND key IN live_cache",
+        "action_ascii": "UPDATE(value, ttl, expires_at=ts+ttl, freq+=1, last_used=next_seq()); IF has_key(op, 'pinned'): pinned = bool(op.pinned); EMIT(ok=True, evicted=None)",
+        "parity_keywords": ["currently live", "preserving", "explicitly present"]
+      },
+      {
+        "id": "R5",
+        "english_clause": "On 'put' for a fresh key, if len(cache) >= capacity after purging expired entries, evict the unpinned live entry minimizing (freq, last_used); if all live entries are pinned, fail with ok=False, evicted=None; else insert with freq=1.",
+        "condition_en": "op == 'put' and key is not in live cache",
+        "action_en": "if len(cache) >= capacity evict unpinned entry minimizing (freq, last_used) or fail with ok=False when no unpinned entry exists; otherwise insert with freq=1 and emit ok=True, evicted",
+        "condition_ascii": "op == 'put' AND key NOT IN live_cache",
+        "action_ascii": "IF len(cache) >= capacity: IF NOT exists(unpinned): EMIT(ok=False, evicted=None) ELSE EVICT_MIN(unpinned, (freq, last_used)); INSERT(freq=1, last_used=next_seq()) AND EMIT(ok=True, evicted)",
+        "parity_keywords": ["unpinned", "(freq, last_used)", "fresh insert"]
+      },
+      {
+        "id": "R6",
+        "english_clause": "On 'batch_put', execute all items at ts atomically: on full success emit ok=True and evicted keys in order; if any item fails due to pinned capacity exhaustion, restore pre-batch cache and sequence state completely and emit ok=False, evicted=[].",
+        "condition_en": "op == 'batch_put'",
+        "action_en": "validate all item ttls, apply items in order against a deep checkpoint, and roll back completely to pre-batch state with ok=False, evicted=[] if any item fails",
+        "condition_ascii": "op == 'batch_put'",
+        "action_ascii": "CHECKPOINT_DEEP(cache, seq); APPLY_ALL(items, ts); ON_FAIL: RESTORE_DEEP(cache, seq) AND EMIT(ok=False, evicted=[]) ELSE EMIT(ok=True, evicted_list)",
+        "parity_keywords": ["batch_put", "atomically", "roll back"]
+      },
+      {
+        "id": "R7",
+        "english_clause": "On 'snapshot', purge all expired entries at ts and emit sorted live keys.",
+        "condition_en": "op == 'snapshot'",
+        "action_en": "purge expired entries at ts and emit sorted live keys",
+        "condition_ascii": "op == 'snapshot'",
+        "action_ascii": "PURGE_EXPIRED(ts) AND EMIT(keys=sorted(live_keys))",
+        "parity_keywords": ["snapshot", "sorted"]
+      }
+    ],
+    "entailed_clauses": [
+      {
+        "id": "E1",
+        "derives_from": ["R2", "R5"],
+        "english_clause": "An expired pinned entry (ts >= expires_at) is purged prior to insertion, does not block a fresh insert, and is not reported as evicted.",
+        "condition_en": "entry pinned == True and ts >= expires_at during a fresh put",
+        "action_en": "purge the expired pinned entry before eviction checks and do not report it in evicted",
+        "condition_ascii": "entry.pinned == True AND ts >= entry.expires_at",
+        "action_ascii": "PURGE(entry) AND NOT report_as_evicted(entry)"
+      },
+      {
+        "id": "E2",
+        "derives_from": ["R3", "R5"],
+        "english_clause": "When two unpinned candidates share equal freq and the same timestamp ts, the candidate with the smaller monotonic operation sequence last_used is evicted first.",
+        "condition_en": "two unpinned eviction candidates have equal freq and were last accessed at the same timestamp ts",
+        "action_en": "evict the candidate with the smaller monotonic last_used sequence number",
+        "condition_ascii": "cand_a.freq == cand_b.freq AND cand_a.ts == cand_b.ts",
+        "action_ascii": "EVICT(min_by(last_used_seq))"
+      },
+      {
+        "id": "E3",
+        "derives_from": ["R4", "R6"],
+        "english_clause": "When a batch_put fails and rolls back after overwriting an existing live key earlier in the same batch, that key's original value, ttl, expires_at, freq, last_used, and pinned flag are all restored unchanged.",
+        "condition_en": "a batch_put overwrites a live key and a later item in the same batch fails",
+        "action_en": "restore the overwritten key's pre-batch value, ttl, expires_at, freq, last_used, and pinned state with no leaked mutations",
+        "condition_ascii": "batch_item_failed == True AND earlier_live_overwrite == True",
+        "action_ascii": "RESTORE_EXACT(value, ttl, expires_at, freq, last_used, pinned) AND NOT leak_mutation()"
+      },
+      {
+        "id": "E4",
+        "derives_from": ["R2", "R3"],
+        "english_clause": "A get at exact boundary ts == expires_at is a cache miss and purges the entry even when refresh_ttl is True.",
+        "condition_en": "op == 'get' and ts == entry expires_at",
+        "action_en": "purge the entry and emit hit=False, value=None without refreshing TTL",
+        "condition_ascii": "op == 'get' AND ts == entry.expires_at",
+        "action_ascii": "PURGE(key) AND EMIT(hit=False, None) AND NOT refresh_ttl()"
+      }
+    ],
+    "ordered_rule_ids": ["R1", "E1", "R2", "E4", "R3", "R4", "E2", "R5", "E3", "R6", "R7"],
+    "invariants": [
+      {
+        "id": "I1",
+        "explicit": true,
+        "text": "The number of live entries in the cache never exceeds capacity, and no live pinned entry is ever evicted.",
+        "text_ascii": "len(live_cache) <= capacity AND NOT evict(live_pinned)"
+      },
+      {
+        "id": "I2",
+        "explicit": true,
+        "text": "A failed batch_put leaves cache state and sequence counters completely identical to before the batch started.",
+        "text_ascii": "failed(batch_put) => post_state == pre_state"
+      }
+    ],
+    "forbids": [
+      {
+        "id": "B1",
+        "explicit": true,
+        "text": "mutate ops, any operation dictionary, or caller-supplied values",
+        "text_ascii": "mutate(ops)"
+      },
+      {
+        "id": "B2",
+        "explicit": true,
+        "text": "use shallow-copy rollback that leaks nested entry mutations on batch_put failure",
+        "text_ascii": "shallow_copy_rollback()"
+      }
+    ],
+    "examples": [
+      {
+        "input": "run_hybrid_cache(2, 10, [{\"op\": \"put\", \"key\": \"a\", \"value\": 1, \"ts\": 0}, {\"op\": \"put\", \"key\": \"b\", \"value\": 2, \"ts\": 1}, {\"op\": \"get\", \"key\": \"a\", \"ts\": 2}, {\"op\": \"put\", \"key\": \"c\", \"value\": 3, \"ts\": 3}])",
+        "output": "[{\"op\": \"put\", \"key\": \"a\", \"ok\": True, \"evicted\": None}, {\"op\": \"put\", \"key\": \"b\", \"ok\": True, \"evicted\": None}, {\"op\": \"get\", \"key\": \"a\", \"hit\": True, \"value\": 1}, {\"op\": \"put\", \"key\": \"c\", \"ok\": True, \"evicted\": \"b\"}]"
+      },
+      {
+        "input": "run_hybrid_cache(1, 5, [{\"op\": \"put\", \"key\": \"p\", \"value\": 10, \"ts\": 0, \"pinned\": True}, {\"op\": \"put\", \"key\": \"q\", \"value\": 20, \"ts\": 2}, {\"op\": \"put\", \"key\": \"q\", \"value\": 20, \"ts\": 5}])",
+        "output": "[{\"op\": \"put\", \"key\": \"p\", \"ok\": True, \"evicted\": None}, {\"op\": \"put\", \"key\": \"q\", \"ok\": False, \"evicted\": None}, {\"op\": \"put\", \"key\": \"q\", \"ok\": True, \"evicted\": None}]"
+      }
+    ],
+    "reference_solution": "import copy\n\n\ndef run_hybrid_cache(capacity: int, default_ttl: int, ops: list[dict]) -> list[dict]:\n    if capacity <= 0 or default_ttl <= 0:\n        raise ValueError(\"invalid cache config\")\n\n    cache: dict[str, dict] = {}\n    seq = 0\n    out: list[dict] = []\n\n    def _purge(ts: int) -> None:\n        expired = [k for k, e in cache.items() if ts >= e[\"expires_at\"]]\n        for k in expired:\n            del cache[k]\n\n    def _put_one(item: dict, ts: int) -> tuple[bool, str | None]:\n        nonlocal seq\n        ttl = item.get(\"ttl\", default_ttl)\n        if ttl <= 0:\n            raise ValueError(\"invalid ttl\")\n        _purge(ts)\n        k = item[\"key\"]\n        if k in cache:\n            e = cache[k]\n            seq += 1\n            e[\"value\"] = copy.deepcopy(item[\"value\"])\n            e[\"ttl\"] = ttl\n            e[\"expires_at\"] = ts + ttl\n            e[\"freq\"] += 1\n            e[\"last_used\"] = seq\n            if \"pinned\" in item:\n                e[\"pinned\"] = bool(item[\"pinned\"])\n            return True, None\n\n        evicted: str | None = None\n        if len(cache) >= capacity:\n            cands = [ck for ck, ce in cache.items() if not ce[\"pinned\"]]\n            if not cands:\n                return False, None\n            evicted = min(cands, key=lambda ck: (cache[ck][\"freq\"], cache[ck][\"last_used\"]))\n            del cache[evicted]\n        seq += 1\n        cache[k] = {\n            \"value\": copy.deepcopy(item[\"value\"]),\n            \"ttl\": ttl,\n            \"expires_at\": ts + ttl,\n            \"freq\": 1,\n            \"last_used\": seq,\n            \"pinned\": bool(item.get(\"pinned\", False)),\n        }\n        return True, evicted\n\n    for op in ops:\n        kind = op.get(\"op\")\n        ts = op[\"ts\"]\n        if kind == \"get\":\n            k = op[\"key\"]\n            e = cache.get(k)\n            if e is None or ts >= e[\"expires_at\"]:\n                cache.pop(k, None)\n                out.append({\"op\": \"get\", \"key\": k, \"hit\": False, \"value\": None})\n            else:\n                seq += 1\n                e[\"freq\"] += 1\n                e[\"last_used\"] = seq\n                if op.get(\"refresh_ttl\", False):\n                    e[\"expires_at\"] = ts + e[\"ttl\"]\n                out.append({\"op\": \"get\", \"key\": k, \"hit\": True, \"value\": copy.deepcopy(e[\"value\"])})\n        elif kind == \"put\":\n            ok, evicted = _put_one(op, ts)\n            out.append({\"op\": \"put\", \"key\": op[\"key\"], \"ok\": ok, \"evicted\": evicted})\n        elif kind == \"batch_put\":\n            items = op[\"items\"]\n            for item in items:\n                if item.get(\"ttl\", default_ttl) <= 0:\n                    raise ValueError(\"invalid ttl\")\n            backup_cache = copy.deepcopy(cache)\n            backup_seq = seq\n            evicted_list: list[str] = []\n            ok = True\n            for item in items:\n                item_ok, ev = _put_one(item, ts)\n                if not item_ok:\n                    cache = backup_cache\n                    seq = backup_seq\n                    ok = False\n                    evicted_list = []\n                    break\n                if ev is not None:\n                    evicted_list.append(ev)\n            out.append({\"op\": \"batch_put\", \"ok\": ok, \"evicted\": evicted_list})\n        elif kind == \"snapshot\":\n            _purge(ts)\n            out.append({\"op\": \"snapshot\", \"keys\": sorted(cache.keys())})\n        else:\n            raise ValueError(\"unknown op\")\n    return out",
+    "broken_variant": "def run_hybrid_cache(capacity: int, default_ttl: int, ops: list[dict]) -> list[dict]:\n    if capacity <= 0 or default_ttl <= 0:\n        raise ValueError(\"invalid cache config\")\n    cache, out = {}, []\n\n    def _purge(ts):\n        for k in [k for k, e in cache.items() if ts > e[\"expires_at\"] and not e[\"pinned\"]]:\n            del cache[k]\n\n    def _put_one(item, ts):\n        ttl = item.setdefault(\"ttl\", default_ttl)\n        if ttl <= 0:\n            raise ValueError(\"invalid ttl\")\n        _purge(ts)\n        k = item[\"key\"]\n        if k in cache:\n            e = cache[k]\n            e.update({\"value\": item[\"value\"], \"ttl\": ttl, \"expires_at\": ts + ttl, \"freq\": e[\"freq\"] + 1, \"last_ts\": ts, \"pinned\": bool(item.get(\"pinned\", False))})\n            return True, None\n        evicted = None\n        if len(cache) >= capacity:\n            cands = [ck for ck, ce in cache.items() if not ce[\"pinned\"]]\n            if not cands:\n                return False, None\n            evicted = min(cands, key=lambda ck: (cache[ck][\"freq\"], cache[ck][\"last_ts\"], ck))\n            del cache[evicted]\n        cache[k] = {\"value\": item[\"value\"], \"ttl\": ttl, \"expires_at\": ts + ttl, \"freq\": 1, \"last_ts\": ts, \"pinned\": bool(item.get(\"pinned\", False))}\n        return True, evicted\n\n    for op in ops:\n        kind, ts = op[\"op\"], op[\"ts\"]\n        if kind == \"get\":\n            k = op[\"key\"]\n            e = cache.get(k)\n            if e is None or ts > e[\"expires_at\"]:\n                cache.pop(k, None)\n                out.append({\"op\": \"get\", \"key\": k, \"hit\": False, \"value\": None})\n            else:\n                e[\"freq\"] += 1\n                e[\"last_ts\"] = ts\n                if op.get(\"refresh_ttl\"):\n                    e[\"expires_at\"] = ts + default_ttl\n                out.append({\"op\": \"get\", \"key\": k, \"hit\": True, \"value\": e[\"value\"]})\n        elif kind == \"put\":\n            ok, evicted = _put_one(op, ts)\n            out.append({\"op\": \"put\", \"key\": op[\"key\"], \"ok\": ok, \"evicted\": evicted})\n        elif kind == \"batch_put\":\n            backup = dict(cache)\n            evicted_list, ok = [], True\n            for item in op[\"items\"]:\n                item_ok, ev = _put_one(item, ts)\n                if not item_ok:\n                    cache, ok, evicted_list = backup, False, []\n                    break\n                if ev is not None:\n                    evicted_list.append(ev)\n            out.append({\"op\": \"batch_put\", \"ok\": ok, \"evicted\": evicted_list})\n        elif kind == \"snapshot\":\n            _purge(ts)\n            out.append({\"op\": \"snapshot\", \"keys\": sorted(cache.keys())})\n        else:\n            raise ValueError(\"unknown op\")\n    return out",
+    "test_code": "import copy\n\n# 1. Same-timestamp monotonic recency tie-break (not alphabetical key!)\nops1 = [\n    {\"op\": \"put\", \"key\": \"z\", \"value\": 1, \"ts\": 10},\n    {\"op\": \"put\", \"key\": \"a\", \"value\": 2, \"ts\": 10},\n    {\"op\": \"put\", \"key\": \"m\", \"value\": 3, \"ts\": 10},\n]\nsnap1 = copy.deepcopy(ops1)\nres1 = run_hybrid_cache(2, 50, ops1)\nassert ops1 == snap1, \"ops mutated\"\n# z was inserted first (seq=1), a second (seq=2), both freq=1 at ts=10 -> z MUST be evicted, not 'a'\nassert res1[2] == {\"op\": \"put\", \"key\": \"m\", \"ok\": True, \"evicted\": \"z\"}, f\"got {res1}\"\n\n# 2. Soft-TTL refresh uses entry_ttl (NOT default_ttl) + exact ts == expires_at expiry\nops2 = [\n    {\"op\": \"put\", \"key\": \"short\", \"value\": [1], \"ts\": 0, \"ttl\": 4},\n    {\"op\": \"get\", \"key\": \"short\", \"ts\": 3, \"refresh_ttl\": True},  # expires_at = 3 + 4 = 7 (NOT 3 + 20 = 23)\n    {\"op\": \"get\", \"key\": \"short\", \"ts\": 6},                       # hit (6 < 7)\n    {\"op\": \"get\", \"key\": \"short\", \"ts\": 7, \"refresh_ttl\": True},  # miss (7 >= 7)\n]\nres2 = run_hybrid_cache(2, 20, ops2)\nassert res2[1][\"hit\"] is True and res2[2][\"hit\"] is True and res2[3] == {\"op\": \"get\", \"key\": \"short\", \"hit\": False, \"value\": None}, f\"got {res2}\"\n# Check returned value copy isolation\nres2[1][\"value\"].append(999)\nassert ops2[0][\"value\"] == [1], \"caller value aliased\"\n\n# 3. Live overwrite preserves pinned flag when omitted; expired pinned purged before eviction\nops3 = [\n    {\"op\": \"put\", \"key\": \"pin1\", \"value\": \"v1\", \"ts\": 0, \"ttl\": 10, \"pinned\": True},\n    {\"op\": \"put\", \"key\": \"pin1\", \"value\": \"v2\", \"ts\": 2, \"ttl\": 10},  # still pinned, expires_at=12\n    {\"op\": \"put\", \"key\": \"other\", \"value\": \"o1\", \"ts\": 5},           # must fail (pin1 is still pinned!)\n    {\"op\": \"put\", \"key\": \"other\", \"value\": \"o2\", \"ts\": 12},          # pin1 expired at 12 -> purged, succeeds with evicted=None\n    {\"op\": \"snapshot\", \"ts\": 12},\n]\nres3 = run_hybrid_cache(1, 10, ops3)\nassert res3[2] == {\"op\": \"put\", \"key\": \"other\", \"ok\": False, \"evicted\": None}, f\"got {res3}\"\nassert res3[3] == {\"op\": \"put\", \"key\": \"other\", \"ok\": True, \"evicted\": None}, f\"got {res3}\"\nassert res3[4] == {\"op\": \"snapshot\", \"keys\": [\"other\"]}, f\"got {res3}\"\n\n# 4. Atomic batch_put rollback restores live overwritten entries (catches shallow-copy leak!)\nops4 = [\n    {\"op\": \"put\", \"key\": \"p1\", \"value\": {\"v\": 1}, \"ts\": 0, \"ttl\": 30, \"pinned\": True},\n    {\"op\": \"put\", \"key\": \"p2\", \"value\": {\"v\": 2}, \"ts\": 1, \"ttl\": 30, \"pinned\": True},\n    {\n        \"op\": \"batch_put\",\n        \"ts\": 5,\n        \"items\": [\n            {\"key\": \"p1\", \"value\": {\"v\": 999}, \"ttl\": 5},  # overwrites live p1 in-batch!\n            {\"key\": \"p3\", \"value\": {\"v\": 3}},              # fails because p1 & p2 are both pinned -> rollback!\n        ],\n    },\n    {\"op\": \"get\", \"key\": \"p1\", \"ts\": 15},  # if shallow-copy leaked, p1 would have v=999 or expired at 5+5=10!\n    {\"op\": \"snapshot\", \"ts\": 15},\n]\nres4 = run_hybrid_cache(2, 30, ops4)\nassert res4[2] == {\"op\": \"batch_put\", \"ok\": False, \"evicted\": []}, f\"got {res4}\"\nassert res4[3] == {\"op\": \"get\", \"key\": \"p1\", \"hit\": True, \"value\": {\"v\": 1}}, f\"got {res4}\"\nassert res4[4] == {\"op\": \"snapshot\", \"keys\": [\"p1\", \"p2\"]}, f\"got {res4}\"\n\n# 5. Successful batch_put evicting multiple unpinned keys in order\nops5 = [\n    {\"op\": \"put\", \"key\": \"k1\", \"value\": 1, \"ts\": 0},\n    {\"op\": \"put\", \"key\": \"k2\", \"value\": 2, \"ts\": 1},\n    {\"op\": \"batch_put\", \"ts\": 2, \"items\": [{\"key\": \"k3\", \"value\": 3}, {\"key\": \"k4\", \"value\": 4}]},\n    {\"op\": \"snapshot\", \"ts\": 2},\n]\nres5 = run_hybrid_cache(2, 10, ops5)\nassert res5[2] == {\"op\": \"batch_put\", \"ok\": True, \"evicted\": [\"k1\", \"k2\"]}, f\"got {res5}\"\nassert res5[3] == {\"op\": \"snapshot\", \"keys\": [\"k3\", \"k4\"]}, f\"got {res5}\"\n\n# 6. Validation errors\nfor args in [(0, 5, []), (2, 0, []), (2, 5, [{\"op\": \"put\", \"key\": \"a\", \"value\": 1, \"ts\": 0, \"ttl\": 0}]), (2, 5, [{\"op\": \"bogus\", \"ts\": 0}])]:\n    try:\n        run_hybrid_cache(*args)\n        raise AssertionError(f\"expected ValueError for {args}\")\n    except ValueError:\n        pass\n\nprint('ALL_OK')"
+  },
+  {
+    "id": "p1_17",
+    "category": "repair_refactor",
+    "title": "Atomic RFC 6902 JSON-Patch Applier with Strict Test Semantics and Array Bounds",
+    "goal": "Repair an RFC 6902-style JSON-Patch applier so it decodes pointer escapes in the right order, strictly validates array indices, enforces JSON-strict test equality, rejects moving a path into its own descendant, deep-copies values, and atomically rolls back on failure without mutating inputs.",
+    "signature": "def apply_json_patch(doc: object, patch: list[dict]) -> dict:",
+    "starter_code": "def apply_json_patch(doc: object, patch: list[dict]) -> dict:\n    def _parse(ptr: str) -> list[str]:\n        if ptr == \"\":\n            return []\n        if not ptr.startswith(\"/\"):\n            raise ValueError(\"invalid pointer\")\n        return [t.replace(\"~0\", \"~\").replace(\"~1\", \"/\") for t in ptr.split(\"/\")[1:]]\n\n    def _walk(root, tokens):\n        cur = root\n        for tok in tokens:\n            if isinstance(cur, list):\n                cur = cur[int(tok)]\n            elif isinstance(cur, dict) and tok in cur:\n                cur = cur[tok]\n            else:\n                raise ValueError(\"missing path\")\n        return cur\n\n    def _set_add(root, tokens, val):\n        if not tokens:\n            return val\n        parent, tok = _walk(root, tokens[:-1]), tokens[-1]\n        if isinstance(parent, list):\n            parent.append(val) if tok == \"-\" else parent.insert(int(tok), val)\n        elif isinstance(parent, dict):\n            parent[tok] = val\n        else:\n            raise ValueError(\"non-container parent\")\n        return root\n\n    cur_doc = doc\n    for idx, op in enumerate(patch):\n        try:\n            kind, ptoks = op[\"op\"], _parse(op[\"path\"])\n            if kind == \"add\":\n                cur_doc = _set_add(cur_doc, ptoks, op[\"value\"])\n            elif kind == \"remove\":\n                if not ptoks:\n                    raise ValueError(\"cannot remove root\")\n                parent, tok = _walk(cur_doc, ptoks[:-1]), ptoks[-1]\n                parent.pop(int(tok)) if isinstance(parent, list) else parent.pop(tok)\n            elif kind == \"replace\":\n                if not ptoks:\n                    cur_doc = op[\"value\"]\n                else:\n                    parent, tok = _walk(cur_doc, ptoks[:-1]), ptoks[-1]\n                    if isinstance(parent, list):\n                        parent[int(tok)] = op[\"value\"]\n                    elif isinstance(parent, dict) and tok in parent:\n                        parent[tok] = op[\"value\"]\n                    else:\n                        raise ValueError(\"missing target\")\n            elif kind == \"copy\":\n                cur_doc = _set_add(cur_doc, ptoks, _walk(cur_doc, _parse(op[\"from\"])))\n            elif kind == \"move\":\n                ftoks = _parse(op[\"from\"])\n                val = _walk(cur_doc, ftoks)\n                if ftoks != ptoks:\n                    fp, ftok = _walk(cur_doc, ftoks[:-1]), ftoks[-1]\n                    fp.pop(int(ftok)) if isinstance(fp, list) else fp.pop(ftok)\n                    cur_doc = _set_add(cur_doc, ptoks, val)\n            elif kind == \"test\":\n                if _walk(cur_doc, ptoks) != op[\"value\"]:\n                    raise ValueError(\"test failed\")\n            else:\n                raise ValueError(\"unknown op\")\n        except Exception:\n            return {\"applied\": False, \"doc\": cur_doc, \"failed_index\": idx}\n    return {\"applied\": True, \"doc\": cur_doc, \"failed_index\": None}",
+    "narrative_p": "Repair apply_json_patch(doc: object, patch: list[dict]) -> dict to apply a sequence of RFC 6902-style JSON-Patch operations (\"add\", \"remove\", \"replace\", \"move\", \"copy\", \"test\") atomically without mutating doc or patch. Parse every JSON Pointer string as follows: \"\" refers to the root document, any non-empty pointer must start with \"/\", and each slash-separated token unescapes \"~1\" to \"/\" before unescaping \"~0\" to \"~\". Whenever traversing or targeting a list element, accept only canonical non-negative integer index tokens (\"0\" or ASCII digits without leading zeros) within bounds: 0 <= idx < len(arr) for existing elements (traversal, remove, replace, test, and move/copy source), and either \"-\" (append) or 0 <= idx <= len(arr) for add targets (and move/copy destinations).\n\nSupport all six operations using deep copies of inserted or copied values so no mutable subtrees are aliased: \"add\" sets or inserts a deep copy of value at path (or replaces root when path == \"\"); \"remove\" deletes an existing non-root path; \"replace\" overwrites an existing target (or root); \"copy\" reads an existing value at \"from\" and adds a deep copy at \"path\"; \"move\" rejects moving a path into a proper descendant of \"from\" and otherwise removes \"from\" and adds it at \"path\" (treating moving an existing path onto itself as a no-op); and \"test\" verifies the existing value at \"path\" equals \"value\" under JSON-strict equality where booleans never equal integers or floats even inside nested lists or dicts.\n\nIf all operations succeed, return {\"applied\": True, \"doc\": patched_doc, \"failed_index\": None}. If any operation fails at index i (due to an invalid pointer, out-of-bounds or malformed array index, missing container or target, invalid move into descendant, unknown op, or failed test), roll back all prior edits and return {\"applied\": False, \"doc\": original_doc_copy, \"failed_index\": i}, ensuring neither the caller's doc nor patch is mutated. For example, apply_json_patch({\"a\": [1, 2]}, [{\"op\": \"add\", \"path\": \"/a/-\", \"value\": 3}, {\"op\": \"replace\", \"path\": \"/a/0\", \"value\": 9}]) produces {\"applied\": True, \"doc\": {\"a\": [9, 2, 3]}, \"failed_index\": None}, and apply_json_patch({\"flag\": True}, [{\"op\": \"add\", \"path\": \"/x\", \"value\": 1}, {\"op\": \"test\", \"path\": \"/flag\", \"value\": 1}]) produces {\"applied\": False, \"doc\": {\"flag\": True}, \"failed_index\": 1}.",
+    "core_clauses": [
+      {
+        "id": "R1",
+        "english_clause": "Parse JSON Pointers: '' is root, non-empty pointers must start with '/', and each token decodes '~1' to '/' before decoding '~0' to '~'; invalid pointers fail the op.",
+        "condition_en": "pointer != '' and pointer does not start with '/'",
+        "action_en": "fail the current operation and trigger atomic rollback",
+        "condition_ascii": "ptr != '' AND NOT startswith(ptr, '/')",
+        "action_ascii": "FAIL_OP_AND_ROLLBACK(idx)",
+        "parity_keywords": ["JSON Pointer", "~1", "~0"]
+      },
+      {
+        "id": "R2",
+        "english_clause": "Validate list index tokens strictly: only '0' or ASCII digits with no leading zeros are valid, with 0 <= idx < len(arr) for existing elements and '-' or 0 <= idx <= len(arr) for add targets.",
+        "condition_en": "parent is a list and token is invalid (leading zeros or non-digits, or idx < 0, or (is_add and token != '-' and idx > len(arr)), or (not is_add and idx >= len(arr)))",
+        "action_en": "fail the current operation and trigger atomic rollback",
+        "condition_ascii": "is_list(parent) AND (invalid_index_token(tok) OR idx < 0 OR (is_add AND tok != '-' AND idx > len(parent)) OR (NOT is_add AND idx >= len(parent)))",
+        "action_ascii": "FAIL_OP_AND_ROLLBACK(idx)",
+        "parity_keywords": ["leading zeros", "0 <= idx < len(arr)", "0 <= idx <= len(arr)"]
+      },
+      {
+        "id": "R3",
+        "english_clause": "Execute 'add', 'remove', and 'replace' on deep-copied working state: 'add' inserts or sets deepcopy(value), 'remove' deletes an existing non-root target, and 'replace' overwrites an existing target.",
+        "condition_en": "op is in ('add', 'remove', 'replace') and target rules are satisfied",
+        "action_en": "apply the operation using deepcopy(value) on the working copy",
+        "condition_ascii": "op IN ('add', 'remove', 'replace') AND target_valid == True",
+        "action_ascii": "APPLY_MUTATION_WITH_DEEPCOPY(working_doc, op)",
+        "parity_keywords": ["add", "remove", "replace"]
+      },
+      {
+        "id": "R4",
+        "english_clause": "Execute 'copy' by reading existing 'from' and adding deepcopy(val) at 'path'; execute 'move' by rejecting proper descendants of 'from', treating from == path on an existing target as a no-op, and otherwise removing 'from' then adding at 'path'.",
+        "condition_en": "op == 'move' and path is a proper descendant of from",
+        "action_en": "fail the operation and trigger atomic rollback; otherwise perform copy (with deepcopy) or move cleanly",
+        "condition_ascii": "op == 'move' AND is_proper_descendant(path, from)",
+        "action_ascii": "FAIL_OP_AND_ROLLBACK(idx) ELSE EXEC_COPY_OR_MOVE_DEEPCOPY()",
+        "parity_keywords": ["copy", "move", "proper descendant"]
+      },
+      {
+        "id": "R5",
+        "english_clause": "Execute 'test' using recursive JSON-strict equality where bool never equals int or float; fail and roll back if path is missing or values are not strictly equal.",
+        "condition_en": "op == 'test' and (path is missing or not json_strict_equal(actual, value))",
+        "action_en": "fail the operation and trigger atomic rollback",
+        "condition_ascii": "op == 'test' AND (missing(path) OR NOT json_strict_equal(actual, value))",
+        "action_ascii": "FAIL_OP_AND_ROLLBACK(idx)",
+        "parity_keywords": ["test", "JSON-strict", "booleans"]
+      },
+      {
+        "id": "R6",
+        "english_clause": "On any operation failure at index i, return applied=False, a deep copy of the original doc, and failed_index=i; if all ops succeed, return applied=True, patched_doc, and failed_index=None.",
+        "condition_en": "any operation fails at index i",
+        "action_en": "return applied=False, doc=deepcopy(original_doc), failed_index=i; else return applied=True, doc=working_doc, failed_index=None",
+        "condition_ascii": "failed_at(i) == True",
+        "action_ascii": "RETURN(applied=False, doc=deepcopy(original_doc), failed_index=i) ELSE RETURN(applied=True, doc=working_doc, failed_index=None)",
+        "parity_keywords": ["applied", "failed_index", "roll back"]
+      }
+    ],
+    "entailed_clauses": [
+      {
+        "id": "E1",
+        "derives_from": ["R1"],
+        "english_clause": "Pointer token '~01' decodes to literal '~1' rather than '/' because '~1' is unescaped before '~0'.",
+        "condition_en": "a pointer token contains '~01'",
+        "action_en": "unescape '~1' before '~0' so '~01' becomes '~1' and not '/'",
+        "condition_ascii": "contains(tok, '~01')",
+        "action_ascii": "DECODE_TILDE1_THEN_TILDE0(tok) => '~1' AND NOT '/'"
+      },
+      {
+        "id": "E2",
+        "derives_from": ["R2", "R6"],
+        "english_clause": "Negative array index '-1', leading-zero index '01', or add index idx > len(arr) fails the patch and rolls back instead of clamping or negative-indexing.",
+        "condition_en": "list token == '-1', has leading zeros like '01', or add index > len(arr)",
+        "action_en": "fail at that op index and roll back without using Python negative indexing or insert clamping",
+        "condition_ascii": "tok == '-1' OR has_leading_zero(tok) OR (is_add AND idx > len(arr))",
+        "action_ascii": "FAIL_OP_AND_ROLLBACK(idx) AND NOT python_clamp_or_neg_index()"
+      },
+      {
+        "id": "E3",
+        "derives_from": ["R5", "R6"],
+        "english_clause": "In a 'test' op, True does not equal 1 and False does not equal 0 (including inside nested lists or dicts), causing failure and full rollback.",
+        "condition_en": "op == 'test' compares bool against int or float (top-level or nested)",
+        "action_en": "treat them as not equal, fail at that op index, and roll back all earlier ops",
+        "condition_ascii": "op == 'test' AND bool_vs_number_mismatch(actual, value)",
+        "action_ascii": "NOT equal(actual, value) AND FAIL_OP_AND_ROLLBACK(idx)"
+      },
+      {
+        "id": "E4",
+        "derives_from": ["R3", "R4"],
+        "english_clause": "After 'copy' copies a mutable dict or list, modifying the destination in a later op does not mutate the source subtree.",
+        "condition_en": "a 'copy' op copies a dict or list and a later op mutates the destination",
+        "action_en": "keep the source subtree independent and not aliased to the destination",
+        "condition_ascii": "after_copy_dest_mutated == True",
+        "action_ascii": "INDEPENDENT(src_subtree, dest_subtree) AND NOT alias(src_subtree, dest_subtree)"
+      }
+    ],
+    "ordered_rule_ids": ["E1", "R1", "E2", "R2", "E4", "R3", "R4", "E3", "R5", "R6"],
+    "invariants": [
+      {
+        "id": "I1",
+        "explicit": true,
+        "text": "Patch application is all-or-nothing: a failure at index i returns the exact pre-patch document with zero partial edits.",
+        "text_ascii": "failed_index != None => result_doc == original_doc"
+      },
+      {
+        "id": "I2",
+        "explicit": true,
+        "text": "The returned document shares no mutable references with the input doc or patch.",
+        "text_ascii": "no_shared_mutable_refs(result_doc, doc, patch)"
+      }
+    ],
+    "forbids": [
+      {
+        "id": "B1",
+        "explicit": true,
+        "text": "mutate doc or patch in place",
+        "text_ascii": "mutate(doc, patch)"
+      },
+      {
+        "id": "B2",
+        "explicit": true,
+        "text": "rely on Python == for JSON test comparisons between bool and int/float",
+        "text_ascii": "raw_python_eq_for_test()"
+      }
+    ],
+    "examples": [
+      {
+        "input": "apply_json_patch({\"a\": [1, 2]}, [{\"op\": \"add\", \"path\": \"/a/-\", \"value\": 3}, {\"op\": \"replace\", \"path\": \"/a/0\", \"value\": 9}])",
+        "output": "{\"applied\": True, \"doc\": {\"a\": [9, 2, 3]}, \"failed_index\": None}"
+      },
+      {
+        "input": "apply_json_patch({\"flag\": True}, [{\"op\": \"add\", \"path\": \"/x\", \"value\": 1}, {\"op\": \"test\", \"path\": \"/flag\", \"value\": 1}])",
+        "output": "{\"applied\": False, \"doc\": {\"flag\": True}, \"failed_index\": 1}"
+      }
+    ],
+    "reference_solution": "import copy\n\n\ndef apply_json_patch(doc: object, patch: list[dict]) -> dict:\n    def _parse(ptr: str) -> list[str]:\n        if not isinstance(ptr, str):\n            raise ValueError(\"pointer must be str\")\n        if ptr == \"\":\n            return []\n        if not ptr.startswith(\"/\"):\n            raise ValueError(\"invalid pointer\")\n        return [t.replace(\"~1\", \"/\").replace(\"~0\", \"~\") for t in ptr.split(\"/\")[1:]]\n\n    def _parse_index(tok: str, length: int, allow_end: bool = False) -> int:\n        if tok != \"0\" and (not tok.isascii() or not tok.isdigit() or tok.startswith(\"0\")):\n            raise ValueError(\"invalid array index\")\n        idx = int(tok)\n        upper = length if allow_end else length - 1\n        if idx < 0 or idx > upper:\n            raise ValueError(\"array index out of bounds\")\n        return idx\n\n    def _json_equal(a: object, b: object) -> bool:\n        if isinstance(a, bool) != isinstance(b, bool):\n            return False\n        if type(a) is list and type(b) is list:\n            return len(a) == len(b) and all(_json_equal(x, y) for x, y in zip(a, b))\n        if type(a) is dict and type(b) is dict:\n            return a.keys() == b.keys() and all(_json_equal(a[k], b[k]) for k in a)\n        return a == b\n\n    def _resolve_parent(root: object, tokens: list[str]) -> tuple[object, str]:\n        cur = root\n        for tok in tokens[:-1]:\n            if isinstance(cur, list):\n                cur = cur[_parse_index(tok, len(cur), allow_end=False)]\n            elif isinstance(cur, dict) and tok in cur:\n                cur = cur[tok]\n            else:\n                raise ValueError(\"missing parent\")\n        return cur, tokens[-1]\n\n    def _get(root: object, tokens: list[str]) -> object:\n        cur = root\n        for tok in tokens:\n            if isinstance(cur, list):\n                cur = cur[_parse_index(tok, len(cur), allow_end=False)]\n            elif isinstance(cur, dict) and tok in cur:\n                cur = cur[tok]\n            else:\n                raise ValueError(\"missing path\")\n        return cur\n\n    def _add(root: object, tokens: list[str], val: object) -> object:\n        val_copy = copy.deepcopy(val)\n        if not tokens:\n            return val_copy\n        parent, tok = _resolve_parent(root, tokens)\n        if isinstance(parent, list):\n            if tok == \"-\":\n                parent.append(val_copy)\n            else:\n                idx = _parse_index(tok, len(parent), allow_end=True)\n                parent.insert(idx, val_copy)\n        elif isinstance(parent, dict):\n            parent[tok] = val_copy\n        else:\n            raise ValueError(\"non-container parent\")\n        return root\n\n    def _remove(root: object, tokens: list[str]) -> tuple[object, object]:\n        if not tokens:\n            raise ValueError(\"cannot remove root\")\n        parent, tok = _resolve_parent(root, tokens)\n        if isinstance(parent, list):\n            idx = _parse_index(tok, len(parent), allow_end=False)\n            return root, parent.pop(idx)\n        if isinstance(parent, dict) and tok in parent:\n            return root, parent.pop(tok)\n        raise ValueError(\"missing target\")\n\n    working = copy.deepcopy(doc)\n    for idx, op in enumerate(patch):\n        try:\n            if not isinstance(op, dict) or \"op\" not in op or \"path\" not in op:\n                raise ValueError(\"malformed op\")\n            kind = op[\"op\"]\n            ptoks = _parse(op[\"path\"])\n            if kind == \"add\":\n                if \"value\" not in op:\n                    raise ValueError(\"missing value\")\n                working = _add(working, ptoks, op[\"value\"])\n            elif kind == \"remove\":\n                working, _ = _remove(working, ptoks)\n            elif kind == \"replace\":\n                if \"value\" not in op:\n                    raise ValueError(\"missing value\")\n                val_copy = copy.deepcopy(op[\"value\"])\n                if not ptoks:\n                    working = val_copy\n                else:\n                    parent, tok = _resolve_parent(working, ptoks)\n                    if isinstance(parent, list):\n                        i = _parse_index(tok, len(parent), allow_end=False)\n                        parent[i] = val_copy\n                    elif isinstance(parent, dict) and tok in parent:\n                        parent[tok] = val_copy\n                    else:\n                        raise ValueError(\"missing target\")\n            elif kind == \"copy\":\n                if \"from\" not in op:\n                    raise ValueError(\"missing from\")\n                val = _get(working, _parse(op[\"from\"]))\n                working = _add(working, ptoks, val)\n            elif kind == \"move\":\n                if \"from\" not in op:\n                    raise ValueError(\"missing from\")\n                ftoks = _parse(op[\"from\"])\n                if len(ptoks) > len(ftoks) and ptoks[: len(ftoks)] == ftoks:\n                    raise ValueError(\"cannot move into descendant\")\n                if ftoks == ptoks:\n                    _get(working, ftoks)\n                else:\n                    working, val = _remove(working, ftoks)\n                    working = _add(working, ptoks, val)\n            elif kind == \"test\":\n                if \"value\" not in op:\n                    raise ValueError(\"missing value\")\n                actual = _get(working, ptoks)\n                if not _json_equal(actual, op[\"value\"]):\n                    raise ValueError(\"test failed\")\n            else:\n                raise ValueError(\"unknown op\")\n        except Exception:\n            return {\"applied\": False, \"doc\": copy.deepcopy(doc), \"failed_index\": idx}\n\n    return {\"applied\": True, \"doc\": working, \"failed_index\": None}",
+    "broken_variant": "def apply_json_patch(doc: object, patch: list[dict]) -> dict:\n    def _parse(ptr: str) -> list[str]:\n        if ptr == \"\":\n            return []\n        if not ptr.startswith(\"/\"):\n            raise ValueError(\"invalid pointer\")\n        return [t.replace(\"~0\", \"~\").replace(\"~1\", \"/\") for t in ptr.split(\"/\")[1:]]\n\n    def _walk(root, tokens):\n        cur = root\n        for tok in tokens:\n            if isinstance(cur, list):\n                cur = cur[int(tok)]\n            elif isinstance(cur, dict) and tok in cur:\n                cur = cur[tok]\n            else:\n                raise ValueError(\"missing path\")\n        return cur\n\n    def _set_add(root, tokens, val):\n        if not tokens:\n            return val\n        parent, tok = _walk(root, tokens[:-1]), tokens[-1]\n        if isinstance(parent, list):\n            parent.append(val) if tok == \"-\" else parent.insert(int(tok), val)\n        elif isinstance(parent, dict):\n            parent[tok] = val\n        else:\n            raise ValueError(\"non-container parent\")\n        return root\n\n    cur_doc = doc\n    for idx, op in enumerate(patch):\n        try:\n            kind, ptoks = op[\"op\"], _parse(op[\"path\"])\n            if kind == \"add\":\n                cur_doc = _set_add(cur_doc, ptoks, op[\"value\"])\n            elif kind == \"remove\":\n                if not ptoks:\n                    raise ValueError(\"cannot remove root\")\n                parent, tok = _walk(cur_doc, ptoks[:-1]), ptoks[-1]\n                parent.pop(int(tok)) if isinstance(parent, list) else parent.pop(tok)\n            elif kind == \"replace\":\n                if not ptoks:\n                    cur_doc = op[\"value\"]\n                else:\n                    parent, tok = _walk(cur_doc, ptoks[:-1]), ptoks[-1]\n                    if isinstance(parent, list):\n                        parent[int(tok)] = op[\"value\"]\n                    elif isinstance(parent, dict) and tok in parent:\n                        parent[tok] = op[\"value\"]\n                    else:\n                        raise ValueError(\"missing target\")\n            elif kind == \"copy\":\n                cur_doc = _set_add(cur_doc, ptoks, _walk(cur_doc, _parse(op[\"from\"])))\n            elif kind == \"move\":\n                ftoks = _parse(op[\"from\"])\n                val = _walk(cur_doc, ftoks)\n                if ftoks != ptoks:\n                    fp, ftok = _walk(cur_doc, ftoks[:-1]), ftoks[-1]\n                    fp.pop(int(ftok)) if isinstance(fp, list) else fp.pop(ftok)\n                    cur_doc = _set_add(cur_doc, ptoks, val)\n            elif kind == \"test\":\n                if _walk(cur_doc, ptoks) != op[\"value\"]:\n                    raise ValueError(\"test failed\")\n            else:\n                raise ValueError(\"unknown op\")\n        except Exception:\n            return {\"applied\": False, \"doc\": cur_doc, \"failed_index\": idx}\n    return {\"applied\": True, \"doc\": cur_doc, \"failed_index\": None}",
+    "test_code": "import copy\n\n# 1. Pointer escape order: ~01 MUST decode to '~1', NOT '/'\ndoc_esc = {\"~1\": \"correct\", \"/\": \"wrong\"}\nr_esc = apply_json_patch(doc_esc, [{\"op\": \"replace\", \"path\": \"/~01\", \"value\": \"updated\"}])\nassert doc_esc == {\"~1\": \"correct\", \"/\": \"wrong\"}, \"doc mutated\"\nassert r_esc == {\"applied\": True, \"doc\": {\"~1\": \"updated\", \"/\": \"wrong\"}, \"failed_index\": None}, f\"got {r_esc}\"\n\n# 2. Array index bounds: reject negative, leading zeros, and idx > len(arr)\nbase_arr = {\"nums\": [10, 20]}\nfor bad_op in [\n    {\"op\": \"add\", \"path\": \"/nums/5\", \"value\": 99},\n    {\"op\": \"add\", \"path\": \"/nums/-1\", \"value\": 99},\n    {\"op\": \"add\", \"path\": \"/nums/01\", \"value\": 99},\n    {\"op\": \"replace\", \"path\": \"/nums/-1\", \"value\": 99},\n    {\"op\": \"remove\", \"path\": \"/nums/01\"},\n]:\n    res = apply_json_patch(base_arr, [{\"op\": \"add\", \"path\": \"/nums/2\", \"value\": 30}, bad_op])\n    assert base_arr == {\"nums\": [10, 20]}, \"base_arr mutated\"\n    assert res == {\"applied\": False, \"doc\": {\"nums\": [10, 20]}, \"failed_index\": 1}, f\"bad_op={bad_op}, got={res}\"\n\n# 3. Copy deep-copy isolation + non-mutation of patch values\ndoc_cp = {\"src\": {\"nested\": [1, 2]}}\npatch_cp = [\n    {\"op\": \"copy\", \"from\": \"/src\", \"path\": \"/dst\"},\n    {\"op\": \"add\", \"path\": \"/dst/nested/-\", \"value\": 3},\n    {\"op\": \"add\", \"path\": \"/extra\", \"value\": {\"k\": [7]}},\n    {\"op\": \"add\", \"path\": \"/extra/k/-\", \"value\": 8},\n]\np_snap = copy.deepcopy(patch_cp)\nr_cp = apply_json_patch(doc_cp, patch_cp)\nassert patch_cp == p_snap, \"patch mutated\"\nassert doc_cp == {\"src\": {\"nested\": [1, 2]}}, \"doc mutated\"\nassert r_cp == {\n    \"applied\": True,\n    \"doc\": {\"src\": {\"nested\": [1, 2]}, \"dst\": {\"nested\": [1, 2, 3]}, \"extra\": {\"k\": [7, 8]}},\n    \"failed_index\": None,\n}, f\"got {r_cp}\"\n\n# 4. Move into proper descendant rejected with atomic rollback; move onto self is valid no-op\ndoc_mv = {\"a\": {\"b\": {\"c\": 1}}, \"k\": 0}\nr_mv_bad = apply_json_patch(doc_mv, [\n    {\"op\": \"replace\", \"path\": \"/k\", \"value\": 9},\n    {\"op\": \"move\", \"from\": \"/a\", \"path\": \"/a/b/sub\"},\n])\nassert r_mv_bad == {\"applied\": False, \"doc\": {\"a\": {\"b\": {\"c\": 1}}, \"k\": 0}, \"failed_index\": 1}, f\"got {r_mv_bad}\"\nr_mv_self = apply_json_patch(doc_mv, [{\"op\": \"move\", \"from\": \"/a/b\", \"path\": \"/a/b\"}])\nassert r_mv_self == {\"applied\": True, \"doc\": {\"a\": {\"b\": {\"c\": 1}}, \"k\": 0}, \"failed_index\": None}\n\n# 5. Nested JSON-strict test equality (bool vs int/float) + atomic rollback\ndoc_t = {\"items\": [{\"ok\": False, \"n\": 0}, {\"ok\": True, \"n\": 1.0}]}\nr_t_fail = apply_json_patch(doc_t, [\n    {\"op\": \"add\", \"path\": \"/touched\", \"value\": True},\n    {\"op\": \"test\", \"path\": \"/items\", \"value\": [{\"ok\": 0, \"n\": 0}, {\"ok\": True, \"n\": 1}]},\n])\nassert r_t_fail == {\"applied\": False, \"doc\": doc_t, \"failed_index\": 1}, f\"got {r_t_fail}\"\nr_t_pass = apply_json_patch(doc_t, [\n    {\"op\": \"test\", \"path\": \"/items\", \"value\": [{\"ok\": False, \"n\": 0.0}, {\"ok\": True, \"n\": 1}]},\n    {\"op\": \"add\", \"path\": \"/done\", \"value\": True},\n])\nassert r_t_pass[\"applied\"] is True and r_t_pass[\"doc\"][\"done\"] is True\n\n# 6. Invalid pointer fails cleanly\nr_ptr = apply_json_patch({\"a\": 1}, [{\"op\": \"add\", \"path\": \"no_slash\", \"value\": 2}])\nassert r_ptr == {\"applied\": False, \"doc\": {\"a\": 1}, \"failed_index\": 0}\n\nprint('ALL_OK')"
+  },
+  {
+    "id": "p1_18",
+    "category": "repair_refactor",
+    "title": "Deterministic Job Retry Queue with Idempotency Keys, Dead-Lettering and Lease Visibility",
+    "goal": "Refactor and repair a deterministic job retry queue simulator so it preserves idempotency across all job states, reclaims expired leases before every state-reading op using lease_expires_at for backoff, validates lease tokens on ack/nack, dead-letters at max_attempts, and dequeues by (priority, available_at, enqueued_seq).",
+    "signature": "def run_retry_queue(ops: list[dict], max_attempts: int, base_backoff: int) -> list[dict]:",
+    "starter_code": "def run_retry_queue(ops: list[dict], max_attempts: int, base_backoff: int) -> list[dict]:\n    if max_attempts <= 0 or base_backoff < 0:\n        raise ValueError(\"invalid queue config\")\n    jobs, out = {}, []\n\n    def _reclaim(ts):\n        for j in jobs.values():\n            if j[\"status\"] == \"in_flight\" and j[\"lease_expires_at\"] < ts:\n                if j[\"attempts\"] > max_attempts:\n                    j[\"status\"] = \"dead_letter\"\n                else:\n                    j[\"status\"] = \"ready\"\n                    j[\"available_at\"] = ts + base_backoff * (2 ** (j[\"attempts\"] - 1))\n                j[\"lease_expires_at\"] = None\n\n    for op in ops:\n        kind, ts = op[\"op\"], op[\"ts\"]\n        if kind == \"enqueue\":\n            delay = op.setdefault(\"delay\", 0)\n            if delay < 0:\n                raise ValueError(\"negative delay\")\n            ikey = op[\"idempotency_key\"]\n            existing = next((j for j in jobs.values() if j[\"idempotency_key\"] == ikey and j[\"status\"] in (\"ready\", \"in_flight\")), None)\n            if existing is not None:\n                out.append({\"op\": \"enqueue\", \"job_id\": existing[\"job_id\"], \"deduplicated\": True})\n                continue\n            jid = op[\"job_id\"]\n            jobs[jid] = {\"job_id\": jid, \"idempotency_key\": ikey, \"priority\": op[\"priority\"], \"payload\": op[\"payload\"], \"available_at\": ts + delay, \"attempts\": 0, \"status\": \"ready\", \"lease_expires_at\": None, \"lease_token\": 0}\n            out.append({\"op\": \"enqueue\", \"job_id\": jid, \"deduplicated\": False})\n        elif kind == \"dequeue\":\n            if op[\"visibility_timeout\"] <= 0:\n                raise ValueError(\"invalid timeout\")\n            _reclaim(ts)\n            cands = [j for j in jobs.values() if j[\"status\"] == \"ready\" and j[\"available_at\"] <= ts]\n            if not cands:\n                out.append({\"op\": \"dequeue\", \"job_id\": None, \"attempt\": 0, \"lease_token\": None})\n                continue\n            chosen = min(cands, key=lambda j: (j[\"priority\"], j[\"job_id\"]))\n            chosen[\"attempts\"] += 1\n            chosen[\"lease_token\"] += 1\n            chosen[\"status\"] = \"in_flight\"\n            chosen[\"lease_expires_at\"] = ts + op[\"visibility_timeout\"]\n            out.append({\"op\": \"dequeue\", \"job_id\": chosen[\"job_id\"], \"attempt\": chosen[\"attempts\"], \"lease_token\": chosen[\"lease_token\"]})\n        elif kind == \"ack\":\n            j = jobs.get(op[\"job_id\"])\n            if j and j[\"status\"] == \"in_flight\":\n                j[\"status\"], j[\"lease_expires_at\"] = \"completed\", None\n                out.append({\"op\": \"ack\", \"job_id\": op[\"job_id\"], \"ok\": True})\n            else:\n                out.append({\"op\": \"ack\", \"job_id\": op[\"job_id\"], \"ok\": False})\n        elif kind == \"nack\":\n            j = jobs.get(op[\"job_id\"])\n            if j and j[\"status\"] == \"in_flight\":\n                if j[\"attempts\"] > max_attempts:\n                    j[\"status\"] = \"dead_letter\"\n                else:\n                    j[\"status\"] = \"ready\"\n                    j[\"available_at\"] = ts + base_backoff * (2 ** (j[\"attempts\"] - 1))\n                j[\"lease_expires_at\"] = None\n                out.append({\"op\": \"nack\", \"job_id\": op[\"job_id\"], \"ok\": True, \"status\": j[\"status\"]})\n            else:\n                out.append({\"op\": \"nack\", \"job_id\": op[\"job_id\"], \"ok\": False, \"status\": j[\"status\"] if j else None})\n        elif kind == \"stats\":\n            out.append({\"op\": \"stats\", \"ready\": sum(j[\"status\"] == \"ready\" for j in jobs.values()), \"in_flight\": sum(j[\"status\"] == \"in_flight\" for j in jobs.values()), \"completed\": sum(j[\"status\"] == \"completed\" for j in jobs.values()), \"dead_letter\": sum(j[\"status\"] == \"dead_letter\" for j in jobs.values()), \"dead_letter_ids\": sorted(j[\"job_id\"] for j in jobs.values() if j[\"status\"] == \"dead_letter\")})\n        else:\n            raise ValueError(\"unknown op\")\n    return out",
+    "narrative_p": "Refactor and repair run_retry_queue(ops: list[dict], max_attempts: int, base_backoff: int) -> list[dict] to simulate a deterministic job retry queue without mutating ops. First validate that max_attempts > 0 and base_backoff >= 0, raising ValueError otherwise. Each operation dictionary carries an integer timestamp \"ts\" and an \"op\" name in (\"enqueue\", \"dequeue\", \"ack\", \"nack\", \"stats\"); any unknown operation raises ValueError.\n\nFor \"enqueue\" (with \"job_id\", \"idempotency_key\", \"priority\", optional \"delay\" defaulting to 0, and \"payload\"), raise ValueError if delay < 0. Maintain idempotency permanently across all job states (ready, in_flight, completed, and dead_letter): if idempotency_key was already accepted by any earlier enqueue, do not create a new job and emit {\"op\": \"enqueue\", \"job_id\": existing_job_id, \"deduplicated\": True}. Otherwise store the job with a deep copy of payload, status = \"ready\", available_at = ts + delay, monotonic enqueued_seq, attempts = 0, lease_expires_at = None, and lease_token = 0, and emit {\"op\": \"enqueue\", \"job_id\": job_id, \"deduplicated\": False}.\n\nBefore handling any \"dequeue\", \"ack\", \"nack\", or \"stats\" operation at timestamp ts, reclaim every \"in_flight\" job whose lease_expires_at <= ts: if that job has attempts >= max_attempts, move it to status = \"dead_letter\" with lease_expires_at = None; otherwise return it to status = \"ready\" with available_at = lease_expires_at + base_backoff * (2 ** (attempts - 1)) and lease_expires_at = None. For \"dequeue\" (with \"visibility_timeout\" > 0, else raise ValueError), after reclamation pick the eligible job with status == \"ready\" and available_at <= ts minimizing (priority, available_at, enqueued_seq); if none exists emit {\"op\": \"dequeue\", \"job_id\": None, \"attempt\": 0, \"lease_token\": None}, otherwise increment attempts and lease_token by 1, set status = \"in_flight\" and lease_expires_at = ts + visibility_timeout, and emit {\"op\": \"dequeue\", \"job_id\": job_id, \"attempt\": attempts, \"lease_token\": lease_token}.\n\nFor \"ack\" (with \"job_id\" and \"lease_token\"), after reclamation succeed only if the job exists, has status == \"in_flight\", and matches lease_token; on success set status = \"completed\" and lease_expires_at = None and emit {\"op\": \"ack\", \"job_id\": job_id, \"ok\": True}, else emit ok = False. For \"nack\" (with \"job_id\" and \"lease_token\"), after reclamation succeed only if the job exists, has status == \"in_flight\", and matches lease_token; on failure emit {\"op\": \"nack\", \"job_id\": job_id, \"ok\": False, \"status\": current_status_or_None}, and on success transition to \"dead_letter\" if attempts >= max_attempts else to \"ready\" with available_at = ts + base_backoff * (2 ** (attempts - 1)), clear lease_expires_at, and emit {\"op\": \"nack\", \"job_id\": job_id, \"ok\": True, \"status\": new_status}. For \"stats\", after reclamation emit counts for ready, in_flight, completed, dead_letter, and sorted dead_letter_ids. For example, run_retry_queue([{\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"j1\", \"idempotency_key\": \"k1\", \"priority\": 1, \"payload\": \"x\"}, {\"op\": \"dequeue\", \"ts\": 0, \"visibility_timeout\": 5}, {\"op\": \"nack\", \"ts\": 2, \"job_id\": \"j1\", \"lease_token\": 1}, {\"op\": \"dequeue\", \"ts\": 6, \"visibility_timeout\": 5}, {\"op\": \"dequeue\", \"ts\": 7, \"visibility_timeout\": 5}], 2, 5) produces [{\"op\": \"enqueue\", \"job_id\": \"j1\", \"deduplicated\": False}, {\"op\": \"dequeue\", \"job_id\": \"j1\", \"attempt\": 1, \"lease_token\": 1}, {\"op\": \"nack\", \"job_id\": \"j1\", \"ok\": True, \"status\": \"ready\"}, {\"op\": \"dequeue\", \"job_id\": None, \"attempt\": 0, \"lease_token\": None}, {\"op\": \"dequeue\", \"job_id\": \"j1\", \"attempt\": 2, \"lease_token\": 2}], and run_retry_queue([{\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"j1\", \"idempotency_key\": \"k1\", \"priority\": 1, \"payload\": \"x\"}, {\"op\": \"dequeue\", \"ts\": 0, \"visibility_timeout\": 5}, {\"op\": \"stats\", \"ts\": 5}, {\"op\": \"enqueue\", \"ts\": 6, \"job_id\": \"j2\", \"idempotency_key\": \"k1\", \"priority\": 1, \"payload\": \"y\"}], 1, 10) produces [{\"op\": \"enqueue\", \"job_id\": \"j1\", \"deduplicated\": False}, {\"op\": \"dequeue\", \"job_id\": \"j1\", \"attempt\": 1, \"lease_token\": 1}, {\"op\": \"stats\", \"ready\": 0, \"in_flight\": 0, \"completed\": 0, \"dead_letter\": 1, \"dead_letter_ids\": [\"j1\"]}, {\"op\": \"enqueue\", \"job_id\": \"j1\", \"deduplicated\": True}].",
+    "core_clauses": [
+      {
+        "id": "R1",
+        "english_clause": "Validate max_attempts > 0, base_backoff >= 0, enqueue delay >= 0, dequeue visibility_timeout > 0, and known op name ('enqueue', 'dequeue', 'ack', 'nack', 'stats'); raise ValueError otherwise.",
+        "condition_en": "max_attempts <= 0 or base_backoff < 0 or delay < 0 or visibility_timeout <= 0 or op is not in ('enqueue', 'dequeue', 'ack', 'nack', 'stats')",
+        "action_en": "raise ValueError",
+        "condition_ascii": "max_attempts <= 0 OR base_backoff < 0 OR delay < 0 OR visibility_timeout <= 0 OR op NOT IN ('enqueue', 'dequeue', 'ack', 'nack', 'stats')",
+        "action_ascii": "RAISE ValueError",
+        "parity_keywords": ["max_attempts > 0", "base_backoff >= 0", "ValueError"]
+      },
+      {
+        "id": "R2",
+        "english_clause": "On 'enqueue', enforce permanent idempotency across all job states: if idempotency_key was previously accepted, emit deduplicated=True with the original job_id; else store the new ready job with available_at = ts + delay and monotonic enqueued_seq.",
+        "condition_en": "op == 'enqueue' and idempotency_key was already accepted",
+        "action_en": "emit deduplicated=True with existing job_id without creating a new job; else create ready job with available_at = ts + delay, monotonic enqueued_seq, deepcopy(payload) and emit deduplicated=False",
+        "condition_ascii": "op == 'enqueue' AND idempotency_key IN seen_keys",
+        "action_ascii": "EMIT(job_id=existing_id, deduplicated=True) AND NOT create_job() ELSE CREATE_READY_JOB(available_at=ts+delay, enqueued_seq=next_seq()) AND EMIT(deduplicated=False)",
+        "parity_keywords": ["idempotency_key", "all job states", "enqueued_seq"]
+      },
+      {
+        "id": "R3",
+        "english_clause": "Before executing 'dequeue', 'ack', 'nack', or 'stats' at ts, reclaim every in_flight job with lease_expires_at <= ts: move to dead_letter if attempts >= max_attempts, else return to ready with available_at = lease_expires_at + base_backoff * (2 ** (attempts - 1)).",
+        "condition_en": "op is in ('dequeue', 'ack', 'nack', 'stats') and job status == 'in_flight' and lease_expires_at <= ts",
+        "action_en": "if attempts >= max_attempts set status='dead_letter', else set status='ready' and available_at = lease_expires_at + base_backoff * (2 ** (attempts - 1)); clear lease_expires_at",
+        "condition_ascii": "op IN ('dequeue', 'ack', 'nack', 'stats') AND job.status == 'in_flight' AND job.lease_expires_at <= ts",
+        "action_ascii": "IF job.attempts >= max_attempts: job.status = 'dead_letter' ELSE job.status = 'ready'; job.available_at = job.lease_expires_at + base_backoff * (2 ** (job.attempts - 1)); job.lease_expires_at = None",
+        "parity_keywords": ["lease_expires_at <= ts", "attempts >= max_attempts", "base_backoff"]
+      },
+      {
+        "id": "R4",
+        "english_clause": "On 'dequeue', after reclamation select the ready job with available_at <= ts minimizing (priority, available_at, enqueued_seq), increment attempts and lease_token, set in_flight with lease_expires_at = ts + visibility_timeout, or emit job_id=None if none is eligible.",
+        "condition_en": "op == 'dequeue' and at least one ready job has available_at <= ts",
+        "action_en": "choose min by (priority, available_at, enqueued_seq), increment attempts and lease_token, set status='in_flight' and lease_expires_at = ts + visibility_timeout, and emit lease info; else emit job_id=None, attempt=0, lease_token=None",
+        "condition_ascii": "op == 'dequeue' AND EXISTS ready_job WITH available_at <= ts",
+        "action_ascii": "CHOOSE_MIN((priority, available_at, enqueued_seq)); attempts += 1; lease_token += 1; status = 'in_flight'; lease_expires_at = ts + visibility_timeout; EMIT(job_id, attempts, lease_token) ELSE EMIT(None, 0, None)",
+        "parity_keywords": ["(priority, available_at, enqueued_seq)", "visibility_timeout", "lease_token"]
+      },
+      {
+        "id": "R5",
+        "english_clause": "On 'ack', after reclamation succeed only if job exists, status == 'in_flight', and lease_token matches; transition to 'completed' and emit ok=True, else emit ok=False.",
+        "condition_en": "op == 'ack' and job exists and job status == 'in_flight' and job lease_token == op lease_token",
+        "action_en": "set status='completed', clear lease_expires_at, and emit ok=True; else emit ok=False",
+        "condition_ascii": "op == 'ack' AND exists(job) AND job.status == 'in_flight' AND job.lease_token == op.lease_token",
+        "action_ascii": "job.status = 'completed'; job.lease_expires_at = None; EMIT(ok=True) ELSE EMIT(ok=False)",
+        "parity_keywords": ["ack", "completed", "matches lease_token"]
+      },
+      {
+        "id": "R6",
+        "english_clause": "On 'nack', after reclamation succeed only if job exists, status == 'in_flight', and lease_token matches; move to 'dead_letter' if attempts >= max_attempts else to 'ready' with available_at = ts + base_backoff * (2 ** (attempts - 1)), and emit ok plus status.",
+        "condition_en": "op == 'nack' and job exists and job status == 'in_flight' and job lease_token == op lease_token",
+        "action_en": "if attempts >= max_attempts set status='dead_letter' else set status='ready' and available_at = ts + base_backoff * (2 ** (attempts - 1)); clear lease_expires_at and emit ok=True, status; else emit ok=False, current status or None",
+        "condition_ascii": "op == 'nack' AND exists(job) AND job.status == 'in_flight' AND job.lease_token == op.lease_token",
+        "action_ascii": "IF job.attempts >= max_attempts: job.status = 'dead_letter' ELSE job.status = 'ready'; job.available_at = ts + base_backoff * (2 ** (job.attempts - 1)); job.lease_expires_at = None; EMIT(ok=True, job.status) ELSE EMIT(ok=False, current_status_or_None)",
+        "parity_keywords": ["nack", "dead_letter", "current_status_or_None"]
+      },
+      {
+        "id": "R7",
+        "english_clause": "On 'stats', after reclamation emit counts for ready, in_flight, completed, dead_letter, and sorted dead_letter_ids.",
+        "condition_en": "op == 'stats'",
+        "action_en": "emit status counts and sorted dead_letter_ids after lease reclamation",
+        "condition_ascii": "op == 'stats'",
+        "action_ascii": "EMIT(ready, in_flight, completed, dead_letter, sorted(dead_letter_ids))",
+        "parity_keywords": ["stats", "dead_letter_ids"]
+      }
+    ],
+    "entailed_clauses": [
+      {
+        "id": "E1",
+        "derives_from": ["R2"],
+        "english_clause": "Re-enqueuing an idempotency_key whose job is already completed or dead_letter still returns deduplicated=True with the original job_id.",
+        "condition_en": "op == 'enqueue' and idempotency_key belongs to an existing completed or dead_letter job",
+        "action_en": "emit deduplicated=True with the original job_id and do not enqueue a replacement job",
+        "condition_ascii": "op == 'enqueue' AND seen_key.status IN ('completed', 'dead_letter')",
+        "action_ascii": "EMIT(job_id=existing_id, deduplicated=True) AND NOT create_job()"
+      },
+      {
+        "id": "E2",
+        "derives_from": ["R3", "R5", "R6"],
+        "english_clause": "An ack or nack arriving at ts == lease_expires_at or carrying a stale lease_token from an earlier attempt fails with ok=False.",
+        "condition_en": "op is in ('ack', 'nack') and (ts >= job lease_expires_at or op lease_token != job lease_token)",
+        "action_en": "reclaim expired lease first and emit ok=False without completing or nacking the job",
+        "condition_ascii": "op IN ('ack', 'nack') AND (ts >= job.lease_expires_at OR op.lease_token != job.lease_token)",
+        "action_ascii": "RECLAIM_IF_EXPIRED(ts) AND EMIT(ok=False) AND NOT mutate_active_lease()"
+      },
+      {
+        "id": "E3",
+        "derives_from": ["R3", "R6"],
+        "english_clause": "A job on attempt == max_attempts that is nacked or whose lease expires transitions directly to dead_letter and is never dequeued a (max_attempts + 1)th time.",
+        "condition_en": "job attempts == max_attempts and (job is nacked or lease expires)",
+        "action_en": "transition job directly to dead_letter and do not re-queue as ready",
+        "condition_ascii": "job.attempts == max_attempts AND (nacked OR lease_expired)",
+        "action_ascii": "job.status = 'dead_letter' AND NOT requeue_ready()"
+      },
+      {
+        "id": "E4",
+        "derives_from": ["R3", "R4"],
+        "english_clause": "When a timed-out lease is reclaimed late at ts > lease_expires_at with attempts < max_attempts, backoff is anchored to lease_expires_at rather than ts, so if lease_expires_at + backoff <= ts the job is immediately eligible for dequeue at ts.",
+        "condition_en": "in_flight job expires at lease_expires_at < ts with attempts < max_attempts and lease_expires_at + base_backoff * (2 ** (attempts - 1)) <= ts",
+        "action_en": "compute available_at from lease_expires_at (not ts) so the job is eligible immediately at ts",
+        "condition_ascii": "job.lease_expires_at < ts AND job.attempts < max_attempts AND job.lease_expires_at + base_backoff * (2 ** (job.attempts - 1)) <= ts",
+        "action_ascii": "job.available_at = job.lease_expires_at + backoff AND NOT anchor_to_ts() AND ELIGIBLE_AT(ts)"
+      }
+    ],
+    "ordered_rule_ids": ["R1", "E1", "R2", "E4", "E3", "R3", "R4", "E2", "R5", "R6", "R7"],
+    "invariants": [
+      {
+        "id": "I1",
+        "explicit": true,
+        "text": "No job is ever dequeued more than max_attempts times.",
+        "text_ascii": "FOR_ALL job: job.attempts <= max_attempts"
+      },
+      {
+        "id": "I2",
+        "explicit": true,
+        "text": "Every accepted idempotency_key maps permanently to its first accepted job_id.",
+        "text_ascii": "permanent_mapping(idempotency_key -> first_job_id)"
+      }
+    ],
+    "forbids": [
+      {
+        "id": "B1",
+        "explicit": true,
+        "text": "mutate ops or any operation dictionary",
+        "text_ascii": "mutate(ops)"
+      },
+      {
+        "id": "B2",
+        "explicit": true,
+        "text": "anchor timeout-reclaim backoff to poll time ts instead of lease_expires_at",
+        "text_ascii": "anchor_reclaim_backoff_to_ts()"
+      }
+    ],
+    "examples": [
+      {
+        "input": "run_retry_queue([{\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"j1\", \"idempotency_key\": \"k1\", \"priority\": 1, \"payload\": \"x\"}, {\"op\": \"dequeue\", \"ts\": 0, \"visibility_timeout\": 5}, {\"op\": \"nack\", \"ts\": 2, \"job_id\": \"j1\", \"lease_token\": 1}, {\"op\": \"dequeue\", \"ts\": 6, \"visibility_timeout\": 5}, {\"op\": \"dequeue\", \"ts\": 7, \"visibility_timeout\": 5}], 2, 5)",
+        "output": "[{\"op\": \"enqueue\", \"job_id\": \"j1\", \"deduplicated\": False}, {\"op\": \"dequeue\", \"job_id\": \"j1\", \"attempt\": 1, \"lease_token\": 1}, {\"op\": \"nack\", \"job_id\": \"j1\", \"ok\": True, \"status\": \"ready\"}, {\"op\": \"dequeue\", \"job_id\": None, \"attempt\": 0, \"lease_token\": None}, {\"op\": \"dequeue\", \"job_id\": \"j1\", \"attempt\": 2, \"lease_token\": 2}]"
+      },
+      {
+        "input": "run_retry_queue([{\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"j1\", \"idempotency_key\": \"k1\", \"priority\": 1, \"payload\": \"x\"}, {\"op\": \"dequeue\", \"ts\": 0, \"visibility_timeout\": 5}, {\"op\": \"stats\", \"ts\": 5}, {\"op\": \"enqueue\", \"ts\": 6, \"job_id\": \"j2\", \"idempotency_key\": \"k1\", \"priority\": 1, \"payload\": \"y\"}], 1, 10)",
+        "output": "[{\"op\": \"enqueue\", \"job_id\": \"j1\", \"deduplicated\": False}, {\"op\": \"dequeue\", \"job_id\": \"j1\", \"attempt\": 1, \"lease_token\": 1}, {\"op\": \"stats\", \"ready\": 0, \"in_flight\": 0, \"completed\": 0, \"dead_letter\": 1, \"dead_letter_ids\": [\"j1\"]}, {\"op\": \"enqueue\", \"job_id\": \"j1\", \"deduplicated\": True}]"
+      }
+    ],
+    "reference_solution": "import copy\n\n\ndef run_retry_queue(ops: list[dict], max_attempts: int, base_backoff: int) -> list[dict]:\n    if max_attempts <= 0 or base_backoff < 0:\n        raise ValueError(\"invalid queue config\")\n\n    jobs: dict[str, dict] = {}\n    idemp_index: dict[str, str] = {}\n    enqueued_seq = 0\n    out: list[dict] = []\n\n    def _reclaim(ts: int) -> None:\n        for j in jobs.values():\n            if j[\"status\"] == \"in_flight\" and j[\"lease_expires_at\"] <= ts:\n                if j[\"attempts\"] >= max_attempts:\n                    j[\"status\"] = \"dead_letter\"\n                    j[\"lease_expires_at\"] = None\n                else:\n                    backoff = base_backoff * (2 ** (j[\"attempts\"] - 1))\n                    j[\"status\"] = \"ready\"\n                    j[\"available_at\"] = j[\"lease_expires_at\"] + backoff\n                    j[\"lease_expires_at\"] = None\n\n    for op in ops:\n        kind = op.get(\"op\")\n        ts = op[\"ts\"]\n        if kind == \"enqueue\":\n            delay = op.get(\"delay\", 0)\n            if delay < 0:\n                raise ValueError(\"negative delay\")\n            ikey = op[\"idempotency_key\"]\n            if ikey in idemp_index:\n                out.append({\"op\": \"enqueue\", \"job_id\": idemp_index[ikey], \"deduplicated\": True})\n                continue\n            jid = op[\"job_id\"]\n            enqueued_seq += 1\n            idemp_index[ikey] = jid\n            jobs[jid] = {\n                \"job_id\": jid,\n                \"idempotency_key\": ikey,\n                \"priority\": op[\"priority\"],\n                \"payload\": copy.deepcopy(op[\"payload\"]),\n                \"available_at\": ts + delay,\n                \"enqueued_seq\": enqueued_seq,\n                \"attempts\": 0,\n                \"status\": \"ready\",\n                \"lease_expires_at\": None,\n                \"lease_token\": 0,\n            }\n            out.append({\"op\": \"enqueue\", \"job_id\": jid, \"deduplicated\": False})\n        elif kind == \"dequeue\":\n            vt = op[\"visibility_timeout\"]\n            if vt <= 0:\n                raise ValueError(\"invalid timeout\")\n            _reclaim(ts)\n            cands = [j for j in jobs.values() if j[\"status\"] == \"ready\" and j[\"available_at\"] <= ts]\n            if not cands:\n                out.append({\"op\": \"dequeue\", \"job_id\": None, \"attempt\": 0, \"lease_token\": None})\n                continue\n            chosen = min(cands, key=lambda j: (j[\"priority\"], j[\"available_at\"], j[\"enqueued_seq\"]))\n            chosen[\"attempts\"] += 1\n            chosen[\"lease_token\"] += 1\n            chosen[\"status\"] = \"in_flight\"\n            chosen[\"lease_expires_at\"] = ts + vt\n            out.append({\n                \"op\": \"dequeue\",\n                \"job_id\": chosen[\"job_id\"],\n                \"attempt\": chosen[\"attempts\"],\n                \"lease_token\": chosen[\"lease_token\"],\n            })\n        elif kind == \"ack\":\n            _reclaim(ts)\n            jid = op[\"job_id\"]\n            j = jobs.get(jid)\n            if j is not None and j[\"status\"] == \"in_flight\" and j[\"lease_token\"] == op[\"lease_token\"]:\n                j[\"status\"] = \"completed\"\n                j[\"lease_expires_at\"] = None\n                out.append({\"op\": \"ack\", \"job_id\": jid, \"ok\": True})\n            else:\n                out.append({\"op\": \"ack\", \"job_id\": jid, \"ok\": False})\n        elif kind == \"nack\":\n            _reclaim(ts)\n            jid = op[\"job_id\"]\n            j = jobs.get(jid)\n            if j is not None and j[\"status\"] == \"in_flight\" and j[\"lease_token\"] == op[\"lease_token\"]:\n                if j[\"attempts\"] >= max_attempts:\n                    j[\"status\"] = \"dead_letter\"\n                else:\n                    backoff = base_backoff * (2 ** (j[\"attempts\"] - 1))\n                    j[\"status\"] = \"ready\"\n                    j[\"available_at\"] = ts + backoff\n                j[\"lease_expires_at\"] = None\n                out.append({\"op\": \"nack\", \"job_id\": jid, \"ok\": True, \"status\": j[\"status\"]})\n            else:\n                out.append({\"op\": \"nack\", \"job_id\": jid, \"ok\": False, \"status\": j[\"status\"] if j is not None else None})\n        elif kind == \"stats\":\n            _reclaim(ts)\n            out.append({\n                \"op\": \"stats\",\n                \"ready\": sum(1 for j in jobs.values() if j[\"status\"] == \"ready\"),\n                \"in_flight\": sum(1 for j in jobs.values() if j[\"status\"] == \"in_flight\"),\n                \"completed\": sum(1 for j in jobs.values() if j[\"status\"] == \"completed\"),\n                \"dead_letter\": sum(1 for j in jobs.values() if j[\"status\"] == \"dead_letter\"),\n                \"dead_letter_ids\": sorted(j[\"job_id\"] for j in jobs.values() if j[\"status\"] == \"dead_letter\"),\n            })\n        else:\n            raise ValueError(\"unknown op\")\n    return out",
+    "broken_variant": "def run_retry_queue(ops: list[dict], max_attempts: int, base_backoff: int) -> list[dict]:\n    if max_attempts <= 0 or base_backoff < 0:\n        raise ValueError(\"invalid queue config\")\n    jobs, out = {}, []\n\n    def _reclaim(ts):\n        for j in jobs.values():\n            if j[\"status\"] == \"in_flight\" and j[\"lease_expires_at\"] < ts:\n                if j[\"attempts\"] > max_attempts:\n                    j[\"status\"] = \"dead_letter\"\n                else:\n                    j[\"status\"] = \"ready\"\n                    j[\"available_at\"] = ts + base_backoff * (2 ** (j[\"attempts\"] - 1))\n                j[\"lease_expires_at\"] = None\n\n    for op in ops:\n        kind, ts = op[\"op\"], op[\"ts\"]\n        if kind == \"enqueue\":\n            delay = op.setdefault(\"delay\", 0)\n            if delay < 0:\n                raise ValueError(\"negative delay\")\n            ikey = op[\"idempotency_key\"]\n            existing = next((j for j in jobs.values() if j[\"idempotency_key\"] == ikey and j[\"status\"] in (\"ready\", \"in_flight\")), None)\n            if existing is not None:\n                out.append({\"op\": \"enqueue\", \"job_id\": existing[\"job_id\"], \"deduplicated\": True})\n                continue\n            jid = op[\"job_id\"]\n            jobs[jid] = {\"job_id\": jid, \"idempotency_key\": ikey, \"priority\": op[\"priority\"], \"payload\": op[\"payload\"], \"available_at\": ts + delay, \"attempts\": 0, \"status\": \"ready\", \"lease_expires_at\": None, \"lease_token\": 0}\n            out.append({\"op\": \"enqueue\", \"job_id\": jid, \"deduplicated\": False})\n        elif kind == \"dequeue\":\n            if op[\"visibility_timeout\"] <= 0:\n                raise ValueError(\"invalid timeout\")\n            _reclaim(ts)\n            cands = [j for j in jobs.values() if j[\"status\"] == \"ready\" and j[\"available_at\"] <= ts]\n            if not cands:\n                out.append({\"op\": \"dequeue\", \"job_id\": None, \"attempt\": 0, \"lease_token\": None})\n                continue\n            chosen = min(cands, key=lambda j: (j[\"priority\"], j[\"job_id\"]))\n            chosen[\"attempts\"] += 1\n            chosen[\"lease_token\"] += 1\n            chosen[\"status\"] = \"in_flight\"\n            chosen[\"lease_expires_at\"] = ts + op[\"visibility_timeout\"]\n            out.append({\"op\": \"dequeue\", \"job_id\": chosen[\"job_id\"], \"attempt\": chosen[\"attempts\"], \"lease_token\": chosen[\"lease_token\"]})\n        elif kind == \"ack\":\n            j = jobs.get(op[\"job_id\"])\n            if j and j[\"status\"] == \"in_flight\":\n                j[\"status\"], j[\"lease_expires_at\"] = \"completed\", None\n                out.append({\"op\": \"ack\", \"job_id\": op[\"job_id\"], \"ok\": True})\n            else:\n                out.append({\"op\": \"ack\", \"job_id\": op[\"job_id\"], \"ok\": False})\n        elif kind == \"nack\":\n            j = jobs.get(op[\"job_id\"])\n            if j and j[\"status\"] == \"in_flight\":\n                if j[\"attempts\"] > max_attempts:\n                    j[\"status\"] = \"dead_letter\"\n                else:\n                    j[\"status\"] = \"ready\"\n                    j[\"available_at\"] = ts + base_backoff * (2 ** (j[\"attempts\"] - 1))\n                j[\"lease_expires_at\"] = None\n                out.append({\"op\": \"nack\", \"job_id\": op[\"job_id\"], \"ok\": True, \"status\": j[\"status\"]})\n            else:\n                out.append({\"op\": \"nack\", \"job_id\": op[\"job_id\"], \"ok\": False, \"status\": j[\"status\"] if j else None})\n        elif kind == \"stats\":\n            out.append({\"op\": \"stats\", \"ready\": sum(j[\"status\"] == \"ready\" for j in jobs.values()), \"in_flight\": sum(j[\"status\"] == \"in_flight\" for j in jobs.values()), \"completed\": sum(j[\"status\"] == \"completed\" for j in jobs.values()), \"dead_letter\": sum(j[\"status\"] == \"dead_letter\" for j in jobs.values()), \"dead_letter_ids\": sorted(j[\"job_id\"] for j in jobs.values() if j[\"status\"] == \"dead_letter\")})\n        else:\n            raise ValueError(\"unknown op\")\n    return out",
+    "test_code": "import copy\n\n# 1. Lease expiry boundary (ts == lease_expires_at), stale lease_token rejection, and lease_expires_at-anchored backoff\nops1 = [\n    {\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"jobA\", \"idempotency_key\": \"ikA\", \"priority\": 1, \"payload\": {\"v\": 1}},\n    {\"op\": \"dequeue\", \"ts\": 0, \"visibility_timeout\": 5},                # attempt=1, token=1, expires=5\n    {\"op\": \"ack\", \"ts\": 5, \"job_id\": \"jobA\", \"lease_token\": 1},        # expires at 5 -> reclaimed (available_at=5+4=9), ack FAILS\n    {\"op\": \"dequeue\", \"ts\": 12, \"visibility_timeout\": 5},              # available_at=9 <= 12 -> attempt=2, token=2, expires=17\n    {\"op\": \"ack\", \"ts\": 13, \"job_id\": \"jobA\", \"lease_token\": 1},       # stale token 1 MUST FAIL\n    {\"op\": \"nack\", \"ts\": 14, \"job_id\": \"jobA\", \"lease_token\": 2},      # attempt=2 == max_attempts=2 -> dead_letter!\n    {\"op\": \"stats\", \"ts\": 14},\n]\nsnap1 = copy.deepcopy(ops1)\nres1 = run_retry_queue(ops1, 2, 4)\nassert ops1 == snap1, \"ops mutated\"\nassert res1 == [\n    {\"op\": \"enqueue\", \"job_id\": \"jobA\", \"deduplicated\": False},\n    {\"op\": \"dequeue\", \"job_id\": \"jobA\", \"attempt\": 1, \"lease_token\": 1},\n    {\"op\": \"ack\", \"job_id\": \"jobA\", \"ok\": False},\n    {\"op\": \"dequeue\", \"job_id\": \"jobA\", \"attempt\": 2, \"lease_token\": 2},\n    {\"op\": \"ack\", \"job_id\": \"jobA\", \"ok\": False},\n    {\"op\": \"nack\", \"job_id\": \"jobA\", \"ok\": True, \"status\": \"dead_letter\"},\n    {\"op\": \"stats\", \"ready\": 0, \"in_flight\": 0, \"completed\": 0, \"dead_letter\": 1, \"dead_letter_ids\": [\"jobA\"]},\n], f\"got {res1}\"\n\n# 2. Late poll reclaim anchored to lease_expires_at (NOT ts!)\nops2 = [\n    {\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"jlate\", \"idempotency_key\": \"ikL\", \"priority\": 2, \"payload\": 1},\n    {\"op\": \"dequeue\", \"ts\": 0, \"visibility_timeout\": 5},   # expires at 5; backoff for attempt 1 is 3 -> available_at = 8\n    {\"op\": \"dequeue\", \"ts\": 10, \"visibility_timeout\": 5},  # reclaimed at ts=10, available_at=8 <= 10 -> immediately dequeued!\n]\nres2 = run_retry_queue(ops2, 3, 3)\nassert res2[2] == {\"op\": \"dequeue\", \"job_id\": \"jlate\", \"attempt\": 2, \"lease_token\": 2}, f\"got {res2}\"\n\n# 3. Priority -> available_at -> enqueued_seq ordering (NOT job_id!) + permanent idempotency after completion\nops3 = [\n    {\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"z_first\", \"idempotency_key\": \"k_z\", \"priority\": 1, \"delay\": 5, \"payload\": 1},\n    {\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"a_second\", \"idempotency_key\": \"k_a\", \"priority\": 1, \"delay\": 5, \"payload\": 2},\n    {\"op\": \"enqueue\", \"ts\": 1, \"job_id\": \"m_early\", \"idempotency_key\": \"k_m\", \"priority\": 1, \"delay\": 2, \"payload\": 3}, # available_at=3\n    {\"op\": \"enqueue\", \"ts\": 2, \"job_id\": \"p0_top\", \"idempotency_key\": \"k_p0\", \"priority\": 0, \"delay\": 4, \"payload\": 4}, # available_at=6, priority=0\n    {\"op\": \"dequeue\", \"ts\": 6, \"visibility_timeout\": 10},  # p0_top (priority 0)\n    {\"op\": \"dequeue\", \"ts\": 6, \"visibility_timeout\": 10},  # m_early (priority 1, available_at 3)\n    {\"op\": \"dequeue\", \"ts\": 6, \"visibility_timeout\": 10},  # z_first (priority 1, available_at 5, seq 1 < seq 2)\n    {\"op\": \"ack\", \"ts\": 7, \"job_id\": \"p0_top\", \"lease_token\": 1},\n    {\"op\": \"enqueue\", \"ts\": 8, \"job_id\": \"p0_dup\", \"idempotency_key\": \"k_p0\", \"priority\": 0, \"payload\": 9}, # completed -> still dedup!\n    {\"op\": \"stats\", \"ts\": 8},\n]\nres3 = run_retry_queue(ops3, 2, 2)\nassert [r[\"job_id\"] for r in res3[4:7]] == [\"p0_top\", \"m_early\", \"z_first\"], f\"wrong order: {res3[4:7]}\"\nassert res3[7] == {\"op\": \"ack\", \"job_id\": \"p0_top\", \"ok\": True}\nassert res3[8] == {\"op\": \"enqueue\", \"job_id\": \"p0_top\", \"deduplicated\": True}\nassert res3[9] == {\"op\": \"stats\", \"ready\": 1, \"in_flight\": 2, \"completed\": 1, \"dead_letter\": 0, \"dead_letter_ids\": []}\n\n# 4. Exponential backoff on attempts 1 and 2 + validation errors\nops4 = [\n    {\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"exp\", \"idempotency_key\": \"ke\", \"priority\": 1, \"payload\": None},\n    {\"op\": \"dequeue\", \"ts\": 0, \"visibility_timeout\": 10},\n    {\"op\": \"nack\", \"ts\": 1, \"job_id\": \"exp\", \"lease_token\": 1},   # available_at = 1 + 5*1 = 6\n    {\"op\": \"dequeue\", \"ts\": 6, \"visibility_timeout\": 10},\n    {\"op\": \"nack\", \"ts\": 7, \"job_id\": \"exp\", \"lease_token\": 2},   # available_at = 7 + 5*2 = 17\n    {\"op\": \"dequeue\", \"ts\": 16, \"visibility_timeout\": 10},        # None\n    {\"op\": \"dequeue\", \"ts\": 17, \"visibility_timeout\": 10},        # attempt 3\n]\nres4 = run_retry_queue(ops4, 3, 5)\nassert res4[5][\"job_id\"] is None and res4[6] == {\"op\": \"dequeue\", \"job_id\": \"exp\", \"attempt\": 3, \"lease_token\": 3}\n\nfor bad_args in [\n    ([], 0, 5),\n    ([], 2, -1),\n    ([{\"op\": \"enqueue\", \"ts\": 0, \"job_id\": \"a\", \"idempotency_key\": \"k\", \"priority\": 1, \"delay\": -1, \"payload\": 1}], 2, 5),\n    ([{\"op\": \"dequeue\", \"ts\": 0, \"visibility_timeout\": 0}], 2, 5),\n    ([{\"op\": \"weird\", \"ts\": 0}], 2, 5),\n]:\n    try:\n        run_retry_queue(*bad_args)\n        raise AssertionError(f\"expected ValueError for {bad_args}\")\n    except ValueError:\n        pass\n\nprint('ALL_OK')"
+  }
+]

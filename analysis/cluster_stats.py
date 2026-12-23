@@ -8,7 +8,7 @@ import math
 import random
 from pathlib import Path
 
-ROOT = Path(".")
+ROOT = Path(__file__).resolve().parents[1]
 STATS_JSON = ROOT / "results" / "overnight_master_stats.json"
 OUT_MD = ROOT / "results" / "cluster_significance_audit.md"
 OUT_JSON = ROOT / "results" / "cluster_significance_audit.json"

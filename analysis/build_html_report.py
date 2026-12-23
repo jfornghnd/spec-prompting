@@ -9,11 +9,15 @@ from __future__ import annotations
 import glob
 import html
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
+from formats.renderers import FORMAT_REGISTRY  # noqa: E402
+
 RESULTS = REPO_ROOT / "results"
 OUT_HTML = REPO_ROOT / "PROMPT_FORMAT_PLAYBOOK.html"
 
@@ -77,7 +81,7 @@ ALL_SPECS_CATALOG = [
     ("F2_EXEC_STUB", "Early Structured (F1–F7)", "Early Test", "Executable skeleton stub with inline TODO comments summarizing the required behavior."),
     ("F3_HOARE_FORMAL", "Early Structured (F1–F7)", "Strong / Niche", "Formal Hoare-logic triple contract specifying explicit Preconditions, Postconditions, and Loop/State Invariants; strong on 1.76-bit Bonsai CL-81 (+7.4 pp) and Qwen3-14B."),
     ("F4_SEXPR_AST", "Early Structured (F1–F7)", "Early Test", "Lisp-like S-expression abstract syntax tree encoding of types, branches, and return constraints."),
-    ("F5_MINJSON_NATIVE", "Early Structured (F1–F7)", "Top Winner (JS)", "Flat, minified JSON object with fn, sig, rules, invariants, and cases keys — #1 winner on JavaScript ES2022 (+20.4 pp, p = 0.0074) and strong on Zero-Cool-Mini."),
+    ("F5_MINJSON_NATIVE", "Early Structured (F1–F7)", "Exploratory (JS)", "Flat, minified JSON object with fn, sig, rules, invariants, and cases keys — exploratory +2.6 pp (p = 0.41, n.s.) across all 15 local JS models (+20.4 pp on an earlier 3-model subset, cluster p = 0.375)."),
     ("F6_MATRIX_GATE", "Early Structured (F1–F7)", "Early Test", "Tabular truth-gate / condition-action matrix mapping input predicates to output states."),
     ("F7_SIGIL_PACK", "Early Structured (F1–F7)", "Early Test", "Dense ASCII sigil-prefixed line format (&, !, ?, ->) compressing constraints into minimal tokens."),
     ("F8_ALGEBRA_IR", "Exotic / Ultra-Compressed (F8–F15)", "Failed / Avoid", "Unicode mathematical-symbol algebra IR (∀, ∃, ⇒, ¬). Severely fragmented BPE tokenizers (1.72 ch/tok) and starved semantic experts (~50% collapse)."),
@@ -99,18 +103,18 @@ ALL_SPECS_CATALOG = [
     ("F23_ROUTER_OPT_TRS", "XML & Router Iterations (F16–F26)", "Iteration", "First MoE-router-informed TRS designed from static embedding projections before live 48-layer tracing."),
     ("F24_TRS_ADAPTIVE", "XML & Router Iterations (F16–F26)", "Iteration", "Category-adaptive TRS switching headers dynamically across algo, bugfix, refactor, and agent tasks."),
     ("F25_TRS_CLEAN_SYS", "XML & Router Iterations (F16–F26)", "Iteration", "Minimal system-prompt TRS ablation testing zero system boilerplate vs explicit role framing."),
-    ("F26_TRS_SEMANTIC_ROUTER", "XML & Router Iterations (F16–F26)", "Top Winner", "1-line English intent header + typed [SIG] + ordered [RULES] + [FORBID]. Broadens MoE coalitions; #1 safe local workhorse (100% Gemma-4 Rust, +15–17 pp on 1.76-bit Bonsai, -26% to -30% local reasoning chars)."),
+    ("F26_TRS_SEMANTIC_ROUTER", "XML & Router Iterations (F16–F26)", "Top Winner (Frontier)", "Pure-ASCII [SIG]/[GOAL]/[R#] ~> transition spec + [FORBID]. Cuts frontier Poly8 thinking tokens on 15/19 reasoning tiers (14 Holm) and output on 17/20 (15 Holm) at -0.38 pp (95% CI [-1.25, +0.44]); underperforms Prose on complex local Track 1 tasks."),
     ("F27_TRS_POLYGLOT_V3", "Frontier & Experimental (F27–F36)", "Strong / Niche", "Polyglot TRS calibrated for tight thinking budgets — beat Prose by +20.0 pp at b=384 thinking tokens on Inkling-2-Mini."),
-    ("F28_LANG_NATIVE_SPEC", "Frontier & Experimental (F27–F36)", "Top Winner", "Embeds the full contract inside native doc-comments (///, JSDoc, GoDoc) + typed stub + examples. Architecture-safe across Dense & MoE; Helium-Low + F28 beats Helium-Medium + Prose at 2.83x fewer thinking tokens."),
-    ("F29_DIFF_PATCH_TRS", "Frontier & Experimental (F27–F36)", "Top Winner", "Separates [STARTER] from [DEFECT_CONSTRAINTS: MUST / MUST_NOT / PRESERVE]. Lowest loop churn & diff churn; cuts thinking tokens -16% to -21%; hits 91.7% low-effort Rust on 5090 laptop (avoid on pure Dense Rust coders)."),
+    ("F28_LANG_NATIVE_SPEC", "Frontier & Experimental (F27–F36)", "Top Winner", "Embeds the full contract inside native doc-comments (///, JSDoc, GoDoc) + typed stub + examples. Tied #1 on V2 Track 1 pilot (98.1%, within 1 pass of Prose 96.3%) and level with M_PLUS Markdown on CL-53 (67.2% excl. Swift truncation)."),
+    ("F29_DIFF_PATCH_TRS", "Frontier & Experimental (F27–F36)", "Top Winner", "Separates [STARTER] from [DEFECT_CONSTRAINTS: MUST / MUST_NOT / PRESERVE]. Useful for starter-code bugfixes/refactors (small pooled diff-churn reduction); avoid on pure-dense Qwen2.5-Coder-14B Rust."),
     ("F30_ULTRA_COMPACT_DENSE", "Frontier & Experimental (F27–F36)", "Strong / Niche", "Lossless ultra-compact pure-ASCII density stress test. Hit 94.4% Inkling Rust & 91.4% Muse CL-62, but lagged slightly on verbose multi-invariant Python."),
     ("F31_HYBRID_NATIVE_TRS", "Frontier & Experimental (F27–F36)", "Strong / Niche", "Hybrid pairing a native language signature/docblock with compact inline TRS rewrite rules; tied #1 on Bonsai Py20 (+15.0 pp)."),
     ("F32_CONTRACT_IR_SSA", "Frontier & Experimental (F27–F36)", "Strong / Niche", "Static Single Assignment (SSA) intermediate-representation contract with numbered immutable bindings; won Qwen3-8B CL-62 Python (+16.1 pp, p = 0.0059)."),
     ("F33_ADVERSARIAL_SPEC_TEST", "Frontier & Experimental (F27–F36)", "Strong / Niche", "Spec framed around explicit adversarial edge-case assertions and counter-examples that candidate code must survive."),
     ("F34_PROLOG_HORN_CLAUSES", "Frontier & Experimental (F27–F36)", "Top Winner", "Refined declarative Prolog Horn clauses (head :- guard1, guard2.). Pooled +12.9 pp (p = 0.0051) on 4B–8B models, #1 on React (+5.6 pp local), and tied #1 on Muse Tauri v2 (77.8%)."),
     ("F35_TABLE_TRUTH_MATRIX", "Frontier & Experimental (F27–F36)", "Strong / Niche", "Markdown condition-outcome truth table enumerating every input partition and edge case; #1 on Qwen3-4B CL-62 (+22.6 pp, p = 0.0007)."),
-    ("F36_MATHEMATICAL_PIECEWISE", "Frontier & Experimental (F27–F36)", "Top Winner (4B–8B)", "Explicit pure-ASCII piecewise case branches (CASE c => result) + invariant footer. #1 breakout winner for 4B–8B edge models (+17.2 pp pooled, p = 0.0002; +24.2 pp on Gemma-4-E4B)."),
-    ("OPTICAL_PNG_BMP", "Multimodal Optical Vision", "Experimental", "Prompt text rendered verbatim into lossless PNG vs uncompressed BMP images across 4 VLM labs. Proved PNG == BMP 100% identically; Optical F14 beat Optical Prose +10.0 pp (85% vs 75%) on Muse-Glimmer-VL."),
+    ("F36_MATHEMATICAL_PIECEWISE", "Frontier & Experimental (F27–F36)", "Niche (Short Py)", "Pure-ASCII mathematical piecewise spec + invariant footer. +10.7 pp vs P_RAW on 4B–8B CL-53 (p=0.027; +2.5 pp vs M_PLUS Markdown, n.s.); underperforms Prose on complex local Track 1 (-13.9 to -26.9 pp) and increases Claude-Sonnet thinking (+15-17%)."),
+    ("OPTICAL_PNG_BMP", "Multimodal Optical Vision", "Experimental", "Prompt text rendered into PNG vs uncompressed BMP images across 4 local VLM variants. All 232 PNG/BMP pairs produced 100% identical binary pass/fail outcomes; Optical F14 beat Optical Prose +10.0 pp (85% vs 75%) on Muse-Glimmer-VL."),
 ]
 
 
@@ -933,7 +937,10 @@ def build_model_matrix() -> List[Dict[str, Any]]:
 
 def main() -> None:
     audit = json.loads((RESULTS / "master_13lang_audit.json").read_text(encoding="utf-8"))
-    qual = json.loads((RESULTS / "code_quality_audit_full.json").read_text(encoding="utf-8"))
+    qual_path = RESULTS / "code_quality_audit_full.json"
+    if not qual_path.exists():
+        qual_path = REPO_ROOT / "reports" / "code_quality_audit_full.json"
+    qual = json.loads(qual_path.read_text(encoding="utf-8"))
     v2_path = REPO_ROOT / "v2" / "results" / "v2_master_summary.json"
     v2_data = json.loads(v2_path.read_text(encoding="utf-8")) if v2_path.exists() else {}
     models = [m for m in build_model_matrix() if any(v is not None for v in m["cells"].values())]
@@ -1195,55 +1202,65 @@ def main() -> None:
         )
 
     # All-4-Lab Frontier Cross-Lab Within-Effort Efficiency Table (F26 vs Complete Prose)
+    def fmt_p_html(pv: float) -> str:
+        return "p&lt;0.001" if pv < 0.001 else f"p={pv:.4f}"
+
     crosslab_rows_html = []
     crosslab_data = audit.get("frontier_crosslab_poly8", {})
-    n_reasoning_tiers = 0
-    n_f26_think_sig = 0
-    n_f26_out_sig = 0
-    tot_pairs_down = 0
-    tot_pairs_up = 0
-    tot_pairs_all = 0
+    cls_sum = audit.get("frontier_crosslab_summary", {})
+    n_reasoning_tiers = sum(1 for d in crosslab_data.values() if d["think"]["mean_b"] > 0)
+    n_f26_think_sig = cls_sum.get("f26_think_nominal_down", 0)
+    n_f26_think_holm = cls_sum.get("f26_think_holm_down", 0)
+    n_f26_out_sig = cls_sum.get("f26_out_nominal_down", 0)
+    n_f26_out_holm = cls_sum.get("f26_out_holm_down", 0)
+    n_f26_tot_up = cls_sum.get("f26_total_sig_up", 0)
+    n_f26_tot_down = cls_sum.get("f26_total_sig_down", 0)
+    tot_pairs_down = cls_sum.get("all5_nominal_down", 0)
+    tot_pairs_up = cls_sum.get("all5_nominal_up", 0)
+    tot_pairs_all = cls_sum.get("all5_measurable", 95)
+    pooled_acc = cls_sum.get("pooled_f26_acc", {"delta_pp": -0.38, "ci95": [-1.25, 0.44], "p_two_sided": 0.42})
+
     for mname, d in crosslab_data.items():
         th = d["think"]
+        ip = d.get("input", {"pct_change": 0.0})
         ot = d["output"]
+        tt = d.get("total_in_out", {"pct_change": 0.0, "p_two_sided": 1.0})
         lt = d["latency"]
         cs = d.get("cost")
-        tot_pairs_down += d.get("sig_down_of_5", 0)
-        tot_pairs_up += d.get("sig_up_of_5", 0)
-        tot_pairs_all += 5
-        if th["mean_b"] > 10:
-            n_reasoning_tiers += 1
-            if th["p_two_sided"] < 0.05 and th["pct_change"] < 0:
-                n_f26_think_sig += 1
-            if ot["p_two_sided"] < 0.05 and ot["pct_change"] < 0:
-                n_f26_out_sig += 1
-        th_cls = "pos" if (th["pct_change"] < 0 and th["p_two_sided"] < 0.05) else ("neg" if (th["pct_change"] > 0 and th["p_two_sided"] < 0.05) else "neu")
+        if th["mean_b"] <= 0:
+            th_td = "<td class='num muted'>n.a.</td>"
+        else:
+            th_cls = "pos" if (th["pct_change"] < 0 and th["p_two_sided"] < 0.05) else ("neg" if (th["pct_change"] > 0 and th["p_two_sided"] < 0.05) else "neu")
+            th_td = f"<td><span class='pill pill-{th_cls}'>{th['pct_change']:+.1f}% ({fmt_p_html(th['p_two_sided'])})</span></td>"
         ot_cls = "pos" if (ot["pct_change"] < 0 and ot["p_two_sided"] < 0.05) else "neu"
+        tt_cls = "pos" if (tt["pct_change"] < 0 and tt["p_two_sided"] < 0.05) else ("neg" if (tt["pct_change"] > 0 and tt["p_two_sided"] < 0.05) else "neu")
         lt_cls = "pos" if (lt["pct_change"] < 0 and lt["p_two_sided"] < 0.05) else "neu"
         if cs and cs.get("mean_b", 0) > 0:
-            cs_cls = "pos" if (cs["pct_change"] < 0 and cs["p_two_sided"] < 0.05) else "neu"
-            cs_td = f"<td><span class='pill pill-{cs_cls}'>{cs['pct_change']:+.1f}% (p={cs['p_two_sided']:.3f})</span></td>"
+            cs_cls = "pos" if (cs["pct_change"] < 0 and cs["p_two_sided"] < 0.05) else ("neg" if (cs["pct_change"] > 0 and cs["p_two_sided"] < 0.05) else "neu")
+            cs_td = f"<td><span class='pill pill-{cs_cls}'>{cs['pct_change']:+.1f}% ({fmt_p_html(cs['p_two_sided'])})</span></td>"
         else:
             cs_td = "<td class='num muted'>—</td>"
         crosslab_rows_html.append(
             f"<tr><td class='sticky-col'>{link_model(mname)}</td>"
             f"<td class='num'>{d['f26_acc']:.1f}% <span class='muted'>vs {d['prose_acc']:.1f}%</span></td>"
-            f"<td><span class='pill pill-{th_cls}'>{th['pct_change']:+.1f}% (p={th['p_two_sided']:.4f})</span></td>"
-            f"<td><span class='pill pill-{ot_cls}'>{ot['pct_change']:+.1f}% (p={ot['p_two_sided']:.3f})</span></td>"
-            f"<td><span class='pill pill-{lt_cls}'>{lt['pct_change']:+.1f}% (p={lt['p_two_sided']:.3f})</span></td>"
+            f"{th_td}"
+            f"<td class='num muted'>{ip['pct_change']:+.1f}%</td>"
+            f"<td><span class='pill pill-{ot_cls}'>{ot['pct_change']:+.1f}% ({fmt_p_html(ot['p_two_sided'])})</span></td>"
+            f"<td><span class='pill pill-{tt_cls}'>{tt['pct_change']:+.1f}% ({fmt_p_html(tt['p_two_sided'])})</span></td>"
+            f"<td><span class='pill pill-{lt_cls}'>{lt['pct_change']:+.1f}% ({fmt_p_html(lt['p_two_sided'])})</span></td>"
             f"{cs_td}"
             f"<td class='num'><strong>{d['sig_down_of_5']}/5</strong>"
             + (f" <span class='muted'>(up {d['sig_up_of_5']})</span>" if d.get("sig_up_of_5") else "")
             + "</td></tr>"
         )
 
-    # V2 Tables (Track 2, Track 1, Clean CL-53, Official Sampling vs T=0.6)
+    # V2 Tables (ALL Track 2 cohorts, ALL 3 Track 1 cohorts, Clean CL-53 + M_PLUS + Swift truncation, Strictly Matched Official vs T=0.6)
     v2_t2_html = []
     t2_arms = ["D0", "D0_RETRY", "SCHEMA_E5", "D1", "D2", "D3"]
     for mname, d in v2_data.get("track2_boxd_t0", {}).get("models", {}).items():
         arms = d.get("arms", {})
         is_pool = mname.startswith("POOLED")
-        lbl = "<strong>Pooled 6 Local Models (4B–27B)</strong>" if is_pool else link_model(mname)
+        lbl = "<strong>Pooled Local 6 Models (T=0.0, 72/arm)</strong>" if is_pool else f"T=0.0: {link_model(mname)}"
         tds = []
         for a in t2_arms:
             if a in arms:
@@ -1253,15 +1270,24 @@ def main() -> None:
             else:
                 tds.append("<td class='num muted'>—</td>")
         v2_t2_html.append(f"<tr><td class='sticky-col'>{lbl}</td>{''.join(tds)}</tr>")
+    t2_t10_pool = v2_data.get("track2_boxd_t10", {}).get("models", {}).get("POOLED_6_MODELS_T10")
+    if t2_t10_pool:
+        arms = t2_t10_pool.get("arms", {})
+        tds = [f"<td class='num{' best-val' if a in ('D1','D2') else ''}'>{arms[a]['rate']:.1f}% <span class='muted'>({arms[a]['passed']}/{arms[a]['n']})</span></td>" if a in arms else "<td class='num muted'>—</td>" for a in t2_arms]
+        v2_t2_html.append(f"<tr><td class='sticky-col'><strong>Pooled Local 6 Models (Official T=1.0, 72/arm)</strong></td>{''.join(tds)}</tr>")
 
     v2_t1_html = []
     t1_arms = ["P", "M", "M+", "E5", "F26", "F28", "F36"]
     for mname, d in v2_data.get("track1_pilot", {}).items():
         arms = d.get("arms", {})
         is_pool = mname.startswith("POOLED")
-        lbl = "<strong>Pooled Pilot (30B + Frontier)</strong>" if is_pool else link_model(mname)
+        lbl = "<strong>Pilot Pooled (3 strong models, 54/arm)</strong>" if is_pool else f"Pilot: {link_model(mname)}"
         tds = [f"<td class='num{' best-val' if is_pool and a in ('M+','F28') else ''}'>{arms[a]['rate']:.1f}%</td>" if a in arms else "<td class='num muted'>—</td>" for a in t1_arms]
         v2_t1_html.append(f"<tr><td class='sticky-col'>{lbl}</td><td class='num muted'>{d['n']}</td>{''.join(tds)}</tr>")
+    for cname, d in v2_data.get("track1_local_cohorts", {}).items():
+        arms = d.get("arms", {})
+        tds = [f"<td class='num{' best-val' if a == 'P' else ''}'><strong>{arms[a]['rate']:.1f}%</strong></td>" if a in arms else "<td class='num muted'>—</td>" for a in t1_arms]
+        v2_t1_html.append(f"<tr><td class='sticky-col'><strong>{esc(cname)} (108/arm)</strong></td><td class='num muted'>{d['n']}</td>{''.join(tds)}</tr>")
 
     v2_cl53_html = []
     cl53_arms = ["P_RAW", "M_PLUS", "E5_CONTRACT", "F26_ROUTER", "F28_NATIVE", "F36_PIECEWISE"]
@@ -1269,41 +1295,94 @@ def main() -> None:
         arms = d.get("arms", {})
         pm = d.get("perm_best", {"delta_pp": 0.0, "p_two_sided": 1.0})
         dcls = "pos" if (pm["delta_pp"] > 0 and pm["p_two_sided"] < 0.05) else ("neg" if pm["delta_pp"] < 0 else "neu")
-        tds = [f"<td class='num'>{arms[a]['rate']:.1f}%</td>" if a in arms else "<td class='num muted'>—</td>" for a in cl53_arms]
+        tds = []
+        for a in cl53_arms:
+            if a in arms:
+                star = "*" if (mname == "Swift-Inkling-2-Mini" and a in ("F28_NATIVE", "F36_PIECEWISE")) else ""
+                tds.append(f"<td class='num'>{arms[a]['rate']:.1f}%{star}</td>")
+            else:
+                tds.append("<td class='num muted'>—</td>")
         v2_cl53_html.append(
             f"<tr><td class='sticky-col'>{link_model(mname)}</td><td class='muted'>{esc(d['sampling'])}</td>"
             f"<td class='num muted'>{d['n']}</td>{''.join(tds)}"
-            f"<td><span class='pill pill-{dcls}'>{esc(d['best'])} ({pm['delta_pp']:+.1f} pp, p={pm['p_two_sided']:.4f})</span></td></tr>"
+            f"<td><span class='pill pill-{dcls}'>{esc(d['best'])} ({pm['delta_pp']:+.1f} pp, {fmt_p_html(pm['p_two_sided'])})</span></td></tr>"
         )
     for pname, d in v2_data.get("cl53_clean", {}).get("pooled", {}).items():
         arms = d.get("arms", {})
         perms = d.get("perms", {})
         best_a = max(perms, key=lambda a: perms[a]["delta_pp"]) if perms else "NONE"
-        pm = perms.get(best_a, {"delta_pp": 0.0, "p_two_sided": 1.0})
+        pm = perms.get(best_a, {"delta_pp": 0.0, "p_two_sided": 1.0, "p_holm": 1.0})
         dcls = "pos" if (pm["delta_pp"] > 0 and pm["p_two_sided"] < 0.05) else "neu"
         tds = [f"<td class='num'><strong>{arms[a]['rate']:.1f}%</strong></td>" if a in arms else "<td class='num muted'>—</td>" for a in cl53_arms]
         v2_cl53_html.append(
             f"<tr><td class='sticky-col'><strong>{esc(pname)}</strong></td><td class='muted'>Official</td>"
             f"<td class='num muted'>{d['n']}</td>{''.join(tds)}"
-            f"<td><span class='pill pill-{dcls}'>{esc(best_a)} ({pm['delta_pp']:+.1f} pp, p={pm['p_two_sided']:.4f})</span></td></tr>"
+            f"<td><span class='pill pill-{dcls}'>{esc(best_a)} ({pm['delta_pp']:+.1f} pp, {fmt_p_html(pm['p_two_sided'])}, Holm={pm.get('p_holm', 1.0):.3f})</span></td></tr>"
         )
 
     v2_off_html = []
     for mname, d in v2_data.get("official_sampling_py20", {}).items():
         off_s = d.get("official", {})
         t06_s = d.get("t06", {})
-        off_pr = off_s.get("F0_EN_PROSE", {"rate": 0.0})["rate"]
-        t06_pr = t06_s.get("F0_EN_PROSE", {"rate": 0.0})["rate"]
-        off_b = max([(f, s) for f, s in off_s.items() if f != "F0_EN_PROSE"], key=lambda kv: kv[1]["rate"]) if len(off_s) > 1 else ("—", {"rate": 0.0})
-        t06_b = max([(f, s) for f, s in t06_s.items() if f != "F0_EN_PROSE"], key=lambda kv: kv[1]["rate"]) if len(t06_s) > 1 else ("—", {"rate": 0.0})
+        off_pr, off_f26 = off_s.get("F0_EN_PROSE", {"rate": 0.0})["rate"], off_s.get("F26_TRS_SEMANTIC_ROUTER", {"rate": 0.0})["rate"]
+        t06_pr, t06_f26 = t06_s.get("F0_EN_PROSE", {"rate": 0.0})["rate"], t06_s.get("F26_TRS_SEMANTIC_ROUTER", {"rate": 0.0})["rate"]
         sh = d.get("shift_pp", 0.0)
         scls = "pos" if sh > 1.0 else ("neg" if sh < -1.0 else "neu")
         v2_off_html.append(
             f"<tr><td class='sticky-col'>{link_model(mname)}</td><td class='muted'>{esc(d['sampling'])}</td>"
-            f"<td class='num'>{t06_pr:.1f}%</td><td class='num'>{esc(SHORT_FMT.get(t06_b[0], t06_b[0]))} ({t06_b[1]['rate']:.1f}%)</td>"
-            f"<td class='num'>{off_pr:.1f}%</td><td class='num'>{esc(SHORT_FMT.get(off_b[0], off_b[0]))} ({off_b[1]['rate']:.1f}%)</td>"
-            f"<td><span class='pill pill-{scls}'>{sh:+.1f} pp avg</span></td></tr>"
+            f"<td class='num muted'>{d.get('matched_n', 300)}</td>"
+            f"<td class='num'>{t06_pr:.1f}% / {t06_f26:.1f}% <span class='muted'>({t06_f26 - t06_pr:+.1f})</span></td>"
+            f"<td class='num'>{off_pr:.1f}% / {off_f26:.1f}% <span class='muted'>({off_f26 - off_pr:+.1f})</span></td>"
+            f"<td><span class='pill pill-{scls}'>{sh:+.2f} pp ({d.get('t06_passed',0)}&rarr;{d.get('official_passed',0)})</span></td></tr>"
         )
+
+    # Auto-render Section 3 Playbook Examples directly from formats/renderers.py (zero drift!)
+    sample_algo = {
+        "id": "sample_discount",
+        "lang": "python",
+        "category": "algo",
+        "title": "Normalize discount rate",
+        "fn_name": "normalize_discount",
+        "signature": "def normalize_discount(raw_pct: float, vip: bool = False) -> float:",
+        "starter_code": "",
+        "canonical": {
+            "goal": "Convert a percentage discount to a fraction in [0.0, 0.50] with a +0.05 VIP bonus, always clamped to [0.0, 0.50] and rounded to 4 decimals.",
+            "inputs": {"raw_pct": "float raw percentage in [0, 100]", "vip": "bool whether customer is VIP"},
+            "outputs": "float normalized discount fraction in [0.0, 0.50] rounded to 4 decimals",
+            "rules": [
+                {"id": "R1", "cond": "math.isnan(raw_pct) or raw_pct <= 0", "act": "return 0.0 immediately"},
+                {"id": "R2", "cond": "raw_pct > 0 and vip is True", "act": "return round(min(0.50, raw_pct / 100.0 + 0.05), 4)"},
+                {"id": "R3", "cond": "raw_pct > 0 and vip is False", "act": "return round(min(0.50, raw_pct / 100.0), 4)"},
+            ],
+            "invariants": ["Always returns a finite float in [0.0, 0.50]"],
+            "edge_cases": ["raw_pct = 50.0, vip = True -> 0.5"],
+            "complexity": "O(1)",
+            "forbidden": ["Raise on negative or NaN inputs", "Return values > 0.50"],
+            "examples": [{"in": "normalize_discount(10.0, True)", "out": "0.15"}],
+        },
+        "english_prose": (
+            "Write a Python function `def normalize_discount(raw_pct: float, vip: bool = False) -> float:` "
+            "that converts a raw percentage discount in [0, 100] to a decimal fraction capped at 0.50. "
+            "If `raw_pct` is NaN or <= 0, return 0.0 immediately. Otherwise compute `raw_pct / 100.0`, "
+            "add 0.05 when `vip` is True, clamp the result to [0.0, 0.50], and round to 4 decimal places. "
+            "Never raise on negative/NaN inputs and never return > 0.50. Example: `normalize_discount(10.0, True) == 0.15`."
+        ),
+    }
+    sample_bugfix = dict(sample_algo)
+    sample_bugfix["category"] = "bugfix"
+    sample_bugfix["starter_code"] = (
+        "def normalize_discount(raw_pct: float, vip: bool = False) -> float:\n"
+        "    rate = raw_pct / 100.0\n"
+        "    if vip:\n"
+        "        rate += 0.05\n"
+        "    return round(rate, 4)\n"
+    )
+    ex_prose_txt = esc(sample_algo["english_prose"])
+    ex_f28_txt = esc(FORMAT_REGISTRY["F28_LANG_NATIVE_SPEC"](sample_algo)[1])
+    ex_f26_txt = esc(FORMAT_REGISTRY["F26_TRS_SEMANTIC_ROUTER"](sample_algo)[1])
+    ex_f14_txt = esc(FORMAT_REGISTRY["F14_TRS_REWRITE"](sample_algo)[1])
+    ex_f29_txt = esc(FORMAT_REGISTRY["F29_DIFF_PATCH_TRS"](sample_bugfix)[1])
+    ex_f36_txt = esc(FORMAT_REGISTRY["F36_MATHEMATICAL_PIECEWISE"](sample_algo)[1])
 
     # Complete Spec Catalog rows (F0..F36 + Optical)
     spec_cat_html = []
@@ -1774,12 +1853,11 @@ def main() -> None:
     <div class="hero-top">
       <div>
         <span class="eyebrow">spec-prompting &middot; Empirical Playbook &middot; 2026-12-22 &middot; <a class="model-link" href="https://github.com/jfornghnd/spec-prompting" target="_blank" rel="noopener noreferrer">GitHub</a></span>
-        <h1>Better Sub-Agent Coding That Reduces Token Use</h1>
+        <h1>Structured Prompt Specs That Cut Frontier Reasoning &amp; Output Tokens</h1>
         <p class="subtitle">
           An empirical playbook for <strong>lead agents delegating code tasks to sub-agents</strong> &mdash; built from
-          <strong>{total_clean:,} verified compiler &amp; runtime evaluations</strong> across
-          <strong>{len(models)} model tiers (4 frontier labs + 17 local models)</strong>, <strong>13 programming languages/frameworks</strong>, and <strong>{len(ALL_SPECS_CATALOG)} prompt specs</strong>.
-          Humans prompt their lead agent in plain English; the lead agent emits the pure-ASCII spec below for the target sub-agent.
+          <strong>{total_clean:,} retained V1 graded outcomes</strong> (<code>53,374</code> in the <code>37 &times; 13</code> lookup matrix plus V2 controlled suites) across
+          <strong>{len(models)} model tiers (4 frontier labs + 17 local models)</strong>, <strong>13 languages/frameworks</strong>, and <strong>{len(ALL_SPECS_CATALOG)} cataloged prompt formats</strong>.
         </p>
       </div>
       <button class="theme-btn" id="themeToggle" type="button">Switch to Light Theme</button>
@@ -1788,18 +1866,18 @@ def main() -> None:
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-num pareto">{n_f26_think_sig} / {n_reasoning_tiers} Frontier Tiers</div>
-        <div class="kpi-label"><strong>Within-effort Poly8 efficiency (All 4 Labs):</strong> <code>F26</code> cuts thinking tokens <strong>-8% to -68%</strong>, total output <strong>-5% to -22%</strong>, and latency <strong>-6% to -25%</strong> at identical accuracy (<code>{tot_pairs_down}/{tot_pairs_all}</code> pairs sig down vs <code>{tot_pairs_up}</code> up)</div>
+        <div class="kpi-label"><strong>Within-effort Poly8 efficiency (All 4 Labs):</strong> <code>F26</code> cuts thinking tokens (<code>{n_f26_think_holm}</code> Holm) &amp; output on <code>{n_f26_out_sig}/20</code> (<code>{n_f26_out_holm}</code> Holm) at <code>{pooled_acc['delta_pp']:+.2f} pp</code> (95% CI <code>[{pooled_acc['ci95'][0]:+.2f}, {pooled_acc['ci95'][1]:+.2f}]</code>). Caveat: <code>in+out</code> total tokens rose on <code>{n_f26_tot_up}/20</code> tiers due to longer inputs.</div>
       </div>
       <div class="kpi">
         <div class="kpi-num pos">+19.4 to +23.6 pp</div>
-        <div class="kpi-label"><strong>V2 Realistic Delegation (12 mini-repos, 6 local models):</strong> Frontier lead handoffs lift <code>D0</code> Direct (<code>55.6%</code>; retry <code>+0.0 pp</code>) to <code>75.0%–79.2%</code> (<code>p = 0.0021–0.0042</code>)</div>
+        <div class="kpi-label"><strong>V2 Lead Clarification (12 mini-repos, 6 local models):</strong> Replicated at both <code>T=0.0</code> (<code>55.6% &rarr; 75.0–79.2%</code>) and <code>T=1.0</code> (<code>70.8% &rarr; 91.7%</code>, <code>p &le; 0.008</code>). Well-structured Markdown (<code>D1</code>) matches ASCII specs (<code>D3</code>).</div>
       </div>
       <div class="kpi">
-        <div class="kpi-num pos">+18.2 pp (p = 0.0002)</div>
-        <div class="kpi-label"><strong>4B–8B Small Dense Python (53 non-leak tasks):</strong> <code>F36</code> jumped <code>37.7% &rarr; 56.0%</code> over prose (see V2 tab for matched-system-prompt <code>CL-53</code> &amp; official-sampling checks)</div>
+        <div class="kpi-num pos">+10.7 pp (p = 0.027)</div>
+        <div class="kpi-label"><strong>Clean Matched-System CL-53 (4B–8B):</strong> <code>F36</code> <code>52.8%</code> vs <code>P_RAW</code> <code>42.1%</code> (<code>+5.9 pp</code> all-9 <code>M_PLUS</code>, <code>p=0.012</code>). Clarity drives the lift: no notation beat <code>M_PLUS</code> Markdown with identical facts.</div>
       </div>
       <div class="kpi">
-        <div class="kpi-num">{len(models)} Models &times; 13 Langs</div>
+        <div class="kpi-num">{len(models)} Tiers &times; 13 Langs</div>
         <div class="kpi-label">Google <code>Neon</code>/<code>Helium</code>, OpenAI <code>GPT-6.2/6.1</code>, xAI <code>Grok-4.7/4.6</code>, Anthropic <code>Claude Opus/Sonnet 5.6/5.5</code> + 17 local models (<code>4B–35B</code>)</div>
       </div>
     </div>
@@ -1881,91 +1959,46 @@ def main() -> None:
       </div>
       <div class="spec-card">
         <h3><span class="pill pill-pos">F26 Router</span> Semantic-Router TRS</h3>
-        <p>Combines a crisp 1-line English intent header with formal Input/Output types, numbered Term-Rewriting Rules (<code>R1..Rn</code>), invariants, and explicit <code>FORBID</code> constraints.</p>
-        <div class="spec-use">Best for: Pure Rust on <code>Muse-Glimmer</code> &amp; <code>Gemma-4</code>, 12B–30B local models, and 1.76-bit quantized models.</div>
+        <p>Pure-ASCII <code>[SIG]</code> / <code>[GOAL]</code> / <code>[R#] cond ~&gt; act</code> transitions + <code>[INV]</code> + <code>[FORBID]</code>.</p>
+        <div class="spec-use">Best for: Frontier reasoning Poly8 thinking/output cuts (15/19 tiers). Avoid on complex local Track 1 specs.</div>
       </div>
       <div class="spec-card">
         <h3><span class="pill pill-pos">F14 TRS</span> Term-Rewriting Rules</h3>
-        <p>Strips narrative fluff into clean state transitions (<code>PATTERN =&gt; ACTION</code>), explicit invariants, and a top-level forbidden-behavior block (<code>_|_</code>).</p>
-        <div class="spec-use">Best for: <code>Inkling-2-Mini</code>, Declarative SQL (up to 3&times; Prose), C++20, Multi-Turn TDD, and Optical Vision prompting.</div>
+        <p>Compact state transitions (<code>[Rn] LHS ~&gt; RHS</code>), invariants (<code>NF!</code>), and forbidden rules (<code>_|_</code>).</p>
+        <div class="spec-use">Best for: Frontier thinking cuts (e.g. <code>GPT-6.1-Terra</code>), compact SQL/TDD specs, and Optical Vision prompting.</div>
       </div>
       <div class="spec-card">
         <h3><span class="pill pill-pareto">F29 Diff-TRS</span> Defect-Constraint Patch Spec</h3>
-        <p>Explicitly separates <code>[STARTER]</code> code from <code>MUST</code> / <code>MUST_NOT</code> / <code>PRESERVE</code> constraints so the model patches bugs surgically instead of rewriting working code.</p>
-        <div class="spec-use">Best for: Bugfixes &amp; refactors, slashing reasoning tokens (-20% to -30%), <code>Swift-Inkling</code>, <code>Gemma-4-26B</code>, <code>Neon</code>.</div>
+        <p>Explicitly separates <code>[STARTER]</code> code from <code>MUST</code> / <code>MUST_NOT</code> / <code>PRESERVE</code> constraints for surgical repairs.</p>
+        <div class="spec-use">Best for: Bugfixes &amp; refactors with starter code (small pooled diff-churn reduction); avoid on <code>Qwen2.5-Coder-14B</code> Rust.</div>
       </div>
       <div class="spec-card">
         <h3><span class="pill pill-pos">F34 / F36</span> Prolog Horn &amp; Piecewise Math</h3>
-        <p><code>F34</code> encodes rules as declarative Prolog Horn clauses (<code>head :- cond1, cond2.</code>); <code>F36</code> writes explicit piecewise case branches (<code>CASE c1 =&gt; v1</code>).</p>
-        <div class="spec-use">Best for: Small 4B–8B edge models (<strong>+16 to +24 pp</strong> over Prose, <code>p = 0.0002</code>) and React state logic.</div>
+        <p><code>F34</code> encodes rules as Prolog Horn clauses; <code>F36</code> writes pure-ASCII piecewise branches.</p>
+        <div class="spec-use">Best for: Short single-function Python on 4B–8B models (<code>+10.7 pp</code> vs <code>P_RAW</code>). Avoid on complex local tasks &amp; <code>Claude-Sonnet</code>.</div>
       </div>
       <div class="spec-card">
-        <h3><span class="pill pill-pos">F5 MinJSON</span> Native JSON Contract</h3>
-        <p>Encodes the task spec as a flat, minified JSON object with <code>fn</code>, <code>sig</code>, <code>rules</code>, <code>invariants</code>, and <code>cases</code> keys.</p>
-        <div class="spec-use">Best for: JavaScript ES2022 (<strong>+20.4 pp</strong> pooled, <code>p = 0.0074</code>) — JSON is literally native JS syntax.</div>
+        <h3><span class="pill pill-neu">M+ / Markdown</span> Structured Markdown</h3>
+        <p>Clean plain-English headings, typed inputs/outputs, ordered rules, invariants, and edge cases in standard Markdown.</p>
+        <div class="spec-use">Key finding: Matches or beats specialized ASCII notation on both V2 Track 2 (<code>91.7%</code> at T=1.0) and Clean <code>CL-53</code> (<code>67.3%</code>).</div>
       </div>
     </div>
 
     <div class="tabs" data-tabgroup="examples">
       <button class="tab-btn active" data-tab="ex-prose" type="button">F0: English Prose (Baseline)</button>
-      <button class="tab-btn" data-tab="ex-f28" type="button">F28: Language-Native Spec</button>
-      <button class="tab-btn" data-tab="ex-f26" type="button">F26: Semantic-Router TRS</button>
-      <button class="tab-btn" data-tab="ex-f29" type="button">F29: Diff-Patch TRS</button>
-      <button class="tab-btn" data-tab="ex-f36" type="button">F36: Piecewise Math (4B–8B Star)</button>
+      <button class="tab-btn" data-tab="ex-f28" type="button">F28: Language-Native (Exact)</button>
+      <button class="tab-btn" data-tab="ex-f26" type="button">F26: Semantic-Router (Exact)</button>
+      <button class="tab-btn" data-tab="ex-f14" type="button">F14: TRS Rewrite (Exact)</button>
+      <button class="tab-btn" data-tab="ex-f29" type="button">F29: Diff-Patch Bugfix (Exact)</button>
+      <button class="tab-btn" data-tab="ex-f36" type="button">F36: Piecewise Math (Exact)</button>
     </div>
-    <div class="tab-panel active" id="ex-prose">
-<pre class="code-sample">Write a Rust function `merge_intervals(mut intervals: Vec&lt;(i64, i64)&gt;) -&gt; Vec&lt;(i64, i64)&gt;`
-that merges all overlapping or adjacent closed intervals. For example, (1, 3) and (4, 5)
-should merge into (1, 5) because they are adjacent integers. Empty input should return an
-empty vector. Do not panic on inverted intervals where start &gt; end; normalize them first.</pre>
-    </div>
-    <div class="tab-panel" id="ex-f28">
-<pre class="code-sample">/// Merge all overlapping OR integer-adjacent closed intervals [start, end].
-///
-/// # Contract
-/// - Normalize any inverted pair (a, b) with a &gt; b to (b, a) before sorting.
-/// - Sort ascending by (start, end).
-/// - Merge cur=(s, e) into last=(ls, le) iff s &lt;= le + 1 (use saturating_add(1)).
-/// - Empty input -&gt; empty Vec; never panic; no unsafe.
-///
-/// # Examples
-/// - merge_intervals(vec![(4, 5), (1, 3)]) == vec![(1, 5)]
-/// - merge_intervals(vec![(5, 2), (1, 1)]) == vec![(1, 5)]
-pub fn merge_intervals(mut intervals: Vec&lt;(i64, i64)&gt;) -&gt; Vec&lt;(i64, i64)&gt; {{
-    todo!()
-}}</pre>
-    </div>
-    <div class="tab-panel" id="ex-f26">
-<pre class="code-sample">[INTENT] Merge overlapping and integer-adjacent closed intervals in Rust (ed. 2021).
-[SIG] pub fn merge_intervals(mut intervals: Vec&lt;(i64, i64)&gt;) -&gt; Vec&lt;(i64, i64)&gt;
-[RULES]
-  R1: intervals.is_empty() =&gt; return vec![]
-  R2: FOR (a, b) IN intervals: a &gt; b =&gt; normalize to (b, a)
-  R3: sort ascending by (start, end)
-  R4: s &lt;= last.end.saturating_add(1) =&gt; last.end = last.end.max(e)
-  R5: ELSE =&gt; push (s, e)
-[FORBID] panic! | overflow on i64::MAX + 1 | unsafe</pre>
-    </div>
-    <div class="tab-panel" id="ex-f29">
-<pre class="code-sample">[TARGET] pub fn merge_intervals(mut intervals: Vec&lt;(i64, i64)&gt;) -&gt; Vec&lt;(i64, i64)&gt;
-[DEFECT_CONSTRAINTS]
-  MUST:     normalize inverted (a &gt; b); merge adjacent (s &lt;= le.saturating_add(1))
-  MUST_NOT: panic on empty input; overflow on i64::MAX; mutate return order unsorted
-  PRESERVE: exact function signature and closed-interval inclusive semantics
-[TRANSITIONS]
-  R1: [] =&gt; []
-  R2: (a, b) where a &gt; b =&gt; (b, a)
-  R3: adjacent/overlapping =&gt; (ls, max(le, e))</pre>
-    </div>
-    <div class="tab-panel" id="ex-f36">
-<pre class="code-sample">SPEC merge_intervals(intervals: Vec&lt;(i64, i64)&gt;) -&gt; Vec&lt;(i64, i64)&gt;
-PIECEWISE:
-  CASE len(intervals) == 0             =&gt; []
-  CASE (a, b) with a &gt; b               =&gt; swap to (b, a) before sorting
-  CASE next.start &lt;= cur.end + 1       =&gt; cur.end := max(cur.end, next.end)  (saturating)
-  CASE next.start &gt;  cur.end + 1       =&gt; emit cur; cur := next
-INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
-    </div>
+    <p class="section-sub" style="margin-bottom:10px;font-size:12.5px;">Every spec tab below is auto-rendered directly from <code>formats/renderers.py</code> on the exact same task (zero hand-written drift from evaluated wire syntax).</p>
+    <div class="tab-panel active" id="ex-prose"><pre class="code-sample">{ex_prose_txt}</pre></div>
+    <div class="tab-panel" id="ex-f28"><pre class="code-sample">{ex_f28_txt}</pre></div>
+    <div class="tab-panel" id="ex-f26"><pre class="code-sample">{ex_f26_txt}</pre></div>
+    <div class="tab-panel" id="ex-f14"><pre class="code-sample">{ex_f14_txt}</pre></div>
+    <div class="tab-panel" id="ex-f29"><pre class="code-sample">{ex_f29_txt}</pre></div>
+    <div class="tab-panel" id="ex-f36"><pre class="code-sample">{ex_f36_txt}</pre></div>
   </section>
 
   <!-- 4. DEEP-DIVE COMPARISON TABLES -->
@@ -1986,12 +2019,12 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
 
     <div class="tab-panel active" id="tb-pareto">
       <h3 style="margin:0 0 8px;font-size:15.5px;">All-4-Lab Frontier Poly8 Within-Effort Efficiency Matrix (<code>F26</code> vs. Complete Prose, 48 Tasks)</h3>
-      <p class="section-sub" style="margin-bottom:12px;">Every comparison is strictly <strong>within the same reasoning-effort tier</strong> (task-cluster sign-flip permutation test, 10,000 permutations). Caveats: <code>Claude-Sonnet-5.6</code> on <code>F36</code> <em>increased</em> thinking tokens (+14.9%–16.6%), and Tauri v2 (6 tasks) shows thinking-token increases on structured specs. On Claude, billed USD deltas are smaller than thinking/latency cuts because structured input prompts are slightly longer than prose.</p>
+      <p class="section-sub" style="margin-bottom:12px;">Every comparison is strictly <strong>within the same effort tier</strong> (task-cluster sign-flip permutation, 10,000 draws; <code>Sol-Low</code> has 0 thinking tokens = <code>n.a.</code>). Pooled accuracy delta: <code>{pooled_acc['delta_pp']:+.2f} pp</code> (95% CI <code>[{pooled_acc['ci95'][0]:+.2f}, {pooled_acc['ci95'][1]:+.2f}]</code>, <code>p={pooled_acc['p_two_sided']:.3f}</code>). <strong>Net token caveat:</strong> <code>F26</code> lengthens input prompts (+19.4% on Claude), so recorded <code>in+out</code> total tokens <em>increased</em> significantly on <strong>{n_f26_tot_up}/20 tiers</strong> (all 8 Claude tiers +5.7% to +12.5%) and fell on {n_f26_tot_down}/20. On billed USD, Grok-4.7/4.6-Med saved -8% to -16% while <code>Sonnet-5.5-Low</code> cost <strong>+6.6% more</strong> (<code>p&lt;0.001</code>). Also avoid <code>F36</code> on <code>Claude-Sonnet</code> (+15–17% thinking).</p>
       <div class="table-wrap" style="margin-bottom:22px;">
         <table>
           <thead><tr>
             <th class="sticky-col">Frontier Tier (Poly8, 48 Tasks)</th><th class="num">F26 vs Prose Acc</th>
-            <th>Thinking &Delta; (p)</th><th>Total Output &Delta; (p)</th><th>Latency &Delta; (p)</th>
+            <th>Thinking &Delta; (p)</th><th class="num">Input &Delta;</th><th>Output &Delta; (p)</th><th>Total (In+Out) &Delta; (p)</th><th>Latency &Delta; (p)</th>
             <th>Billed Cost &Delta; (p)</th><th class="num">Sig Think Down / 5</th>
           </tr></thead>
           <tbody>{"".join(crosslab_rows_html)}</tbody>
@@ -2021,51 +2054,51 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
     </div>
 
     <div class="tab-panel" id="tb-v2">
-      <h3 style="margin:0 0 8px;font-size:15.5px;">V2 Track 2: Realistic GitHub-Issue &amp; Short-Chat Delegation (12 Multi-File Mini-Repos, 0-Leak Frozen Lead)</h3>
-      <p class="section-sub" style="margin-bottom:12px;">When local sub-agents (4B–27B) receive messy real-world GitHub issues or short chat prompts directly (<code>D0</code>: 55.6%), even a second visible-only retry turn gives <strong>+0.0 pp</strong> (<code>D0_RETRY</code>: 55.6%). Having a frontier lead (<code>GPT-6.2-Sol-Medium</code>, 0/36 solution leaks) emit a structured spec lifts pass rate to <strong>75.0%–79.2% (+19.4 to +23.6 pp, p = 0.0021–0.0042)</strong>. Note: lead clarification drives the bulk of the lift; <code>D3</code> vs <code>D1</code> Markdown (+4.2 pp) is n.s. on 12 tasks (<code>p = 0.50</code>).</p>
+      <h3 style="margin:0 0 8px;font-size:15.5px;">V2 Track 2: Realistic Issue &amp; Short-Chat Delegation (12 Python Mini-Repos, 1 Target File Each)</h3>
+      <p class="section-sub" style="margin-bottom:12px;">On weak local workers (4B–27B), a frontier lead handoff (<code>GPT-6.2-Sol-Medium</code>, 0/36 flagged code blocks) lifts pass rates ~<strong>+20 pp</strong> under both <code>T=0.0</code> (<code>55.6% &rarr; 75.0–79.2%</code>, <code>p &le; 0.004</code>) and <code>T=1.0</code> (<code>70.8% &rarr; 91.7%</code>, <code>p &le; 0.008</code>), while a visible-only retry adds <code>+0.0 pp</code>. <strong>Key nuances:</strong> (1) Markdown (<code>D1</code>) matched or beat ASCII spec (<code>D3</code>: +4.2 pp at T=0, -2.8 pp at T=1.0); (2) strong workers already hit <strong>35/36 (97.2%)</strong> without a handoff; (3) writing a handoff cost ~17.5k lead tokens vs ~17.3k for <code>Sol</code> to solve 12/12 directly — delegation pays off when amortizing one spec or using cheaper local workers.</p>
       <div class="table-wrap" style="margin-bottom:22px;">
         <table>
           <thead><tr>
-            <th class="sticky-col">Local Sub-Agent (T=0.0)</th><th class="num">D0 Direct</th><th class="num">D0 Retry</th>
+            <th class="sticky-col">Cohort / Local Sub-Agent</th><th class="num">D0 Direct</th><th class="num">D0 Retry</th>
             <th class="num">Schema E5</th><th class="num">D1 Lead&rarr;MD</th><th class="num">D2 Lead&rarr;Contract</th><th class="num">D3 Lead&rarr;ASCII Spec</th>
           </tr></thead>
           <tbody>{"".join(v2_t2_html)}</tbody>
         </table>
       </div>
 
-      <h3 style="margin:0 0 8px;font-size:15.5px;">V2 Track 1: 7-Arm English-to-Spec Spectrum (18 Fresh Complex Python Tasks)</h3>
-      <p class="section-sub" style="margin-bottom:12px;">On complex multi-part Python tasks, clean hierarchical structure (<code>F28</code> Native Docstrings &amp; <code>M+</code> Expanded Markdown, tied #1 at <strong>98.1%</strong>) outperforms flat first-match rule tables (<code>E5</code>/<code>F26</code> 85.2%) and lossy piecewise specs (<code>F36</code> 70.4%).</p>
+      <h3 style="margin:0 0 8px;font-size:15.5px;">V2 Track 1: 7-Arm English-to-Spec Spectrum (18 Complex Python Tasks — All 3 Cohorts)</h3>
+      <p class="section-sub" style="margin-bottom:12px;">In the strong-model pilot, Prose (<code>96.3%</code>, 52/54) is already near ceiling, tied within 1 pass of <code>M+</code>/<code>F28</code> (<code>98.1%</code>, 53/54, exact <code>p=1.0</code>). Across <strong>both 6-model local cohorts</strong>, plain Prose achieves the highest or joint-highest pass rate while <code>F26</code> (<code>-10.2</code> to <code>-16.7 pp</code>, <code>p &le; 0.008</code>) and <code>F36</code> (<code>-13.9</code> to <code>-26.9 pp</code>, <code>p &le; 0.012</code>) significantly underperform Prose.</p>
       <div class="table-wrap" style="margin-bottom:22px;">
         <table>
           <thead><tr>
-            <th class="sticky-col">Model</th><th class="num">N</th><th class="num">P (Prose)</th><th class="num">M (MD)</th>
+            <th class="sticky-col">Cohort / Model</th><th class="num">N</th><th class="num">P (Prose)</th><th class="num">M (MD)</th>
             <th class="num">M+ (Exp MD)</th><th class="num">E5</th><th class="num">F26</th><th class="num">F28</th><th class="num">F36</th>
           </tr></thead>
           <tbody>{"".join(v2_t1_html)}</tbody>
         </table>
       </div>
 
-      <h3 style="margin:0 0 8px;font-size:15.5px;">Clean Parity-Verified CL-53 Ablation (Zero Signature Leaks, Zero Doubled Negatives, Matched System Prompt)</h3>
-      <p class="section-sub" style="margin-bottom:12px;">Isolates pure format effect on the 53 non-leaking CL tasks with identical canonical field coverage and identical system prompt across all 6 arms. (Earlier pre-fix Box D <code>T=0.0</code> CL-53 rows were withdrawn due to a field-rendering bug.)</p>
+      <h3 style="margin:0 0 8px;font-size:15.5px;">Clean CL-53 Ablation (9-ID-Filtered, Matched System Prompt, Zero Doubled Negatives)</h3>
+      <p class="section-sub" style="margin-bottom:12px;"><code>P_RAW</code> is the original external prose; the fair test of <em>notation vs. clarity</em> is each arm against <code>M_PLUS</code> Markdown (same canonical facts): across all 9 models, <strong>no notation beat <code>M_PLUS</code> (67.3%)</strong> (<code>F26</code> -0.2 pp, <code>p=1.0</code>; <code>F36</code> -1.7 pp, <code>p=0.37</code>). <em>*Swift-Inkling truncation note:</em> all 35 <code>F28</code> failures and 25 <code>F36</code> rows hit the 3,072-token cap (excl. Swift, pooled <code>F28</code> = 67.2%). Neither pooled winner vs <code>P_RAW</code> survives Holm over 5 arms.</p>
       <div class="table-wrap" style="margin-bottom:22px;">
         <table>
           <thead><tr>
             <th class="sticky-col">Model</th><th>Sampling</th><th class="num">N</th><th class="num">P_RAW</th><th class="num">M_PLUS</th>
-            <th class="num">E5</th><th class="num">F26</th><th class="num">F28</th><th class="num">F36</th><th>Best vs P_RAW (p)</th>
+            <th class="num">E5</th><th class="num">F26</th><th class="num">F28</th><th class="num">F36</th><th>Best vs P_RAW (p / Holm)</th>
           </tr></thead>
-          <tbody>{"".join(v2_cl53_html) or "<tr><td colspan='10' class='muted'>Official-sampling CL-53 sweep pending harvest.</td></tr>"}</tbody>
+          <tbody>{"".join(v2_cl53_html) or "<tr><td colspan='10' class='muted'>CL-53 data unavailable.</td></tr>"}</tbody>
         </table>
       </div>
 
-      <h3 style="margin:0 0 8px;font-size:15.5px;">Official Model-Card Sampling (<code>T=1.0</code>) vs. Unified <code>T=0.6</code> Comparison Lines (Core PY20)</h3>
-      <p class="section-sub" style="margin-bottom:12px;">All main v1 tables use unified <code>T=0.6</code> for apples-to-apples control. Below are additional comparison lines at each model card's official recommended sampling parameters.</p>
+      <h3 style="margin:0 0 8px;font-size:15.5px;">Cross-Run Official Sampling (<code>T=1.0</code>) vs. Historical Unified <code>T=0.6</code> (PY20, Matched Keys Only)</h3>
+      <p class="section-sub" style="margin-bottom:12px;"><strong>Confound disclosure:</strong> descriptive cross-run comparison (NOT a pure temperature ablation). Historical <code>T=0.6</code> used raw prefill &amp; 2,048 max tokens; official <code>T=1.0</code> used chat completions &amp; 3,072 max tokens (and <code>Muse</code> switched <code>nothink &rarr; low</code>). Computed strictly on matched <code>(task, format, seed)</code> keys. Note: <code>Ternary-Bonsai F26</code> (+15.0 pp at T=0.6) did <em>not</em> replicate at T=1.0 (-5.0 pp).</p>
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th class="sticky-col">Model</th><th>Official Sampling</th><th class="num">T=0.6 Prose</th><th class="num">T=0.6 Best Struct</th>
-            <th class="num">Official Prose</th><th class="num">Official Best Struct</th><th>Avg Shift</th>
+            <th class="sticky-col">Model</th><th>Official Flags</th><th class="num">Matched N</th><th class="num">T=0.6 Prose / F26</th>
+            <th class="num">Official Prose / F26</th><th>Matched Shift (T=0.6 &rarr; Official)</th>
           </tr></thead>
-          <tbody>{"".join(v2_off_html) or "<tr><td colspan='7' class='muted'>Official-sampling comparison lines pending harvest.</td></tr>"}</tbody>
+          <tbody>{"".join(v2_off_html) or "<tr><td colspan='6' class='muted'>Official-sampling data unavailable.</td></tr>"}</tbody>
         </table>
       </div>
     </div>
@@ -2147,7 +2180,7 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
     </div>
 
     <div class="tab-panel" id="tb-vision">
-      <p class="section-sub" style="margin-bottom:12px;">Rendering the prompt text into lossless <code>PNG</code> vs uncompressed <code>BMP</code> images across 4 independent VLM labs. <strong><code>PNG == BMP</code> 100% byte-identically on every model</strong>; optical <code>F14</code> beat optical Prose by <strong>+10.0 pp</strong> on <code>Muse-Glimmer-1.5-30B-VL</code>.</p>
+      <p class="section-sub" style="margin-bottom:12px;">Rendering the prompt text into <code>PNG</code> vs uncompressed <code>BMP</code> images across 4 local VLM variants. <strong>All 232 paired PNG/BMP runs produced 100% identical pass/fail outcomes</strong> (6/232 differed in extracted code); optical <code>F14</code> beat optical Prose by <strong>+10.0 pp</strong> on <code>Muse-Glimmer-1.5-30B-VL</code>.</p>
       <div class="table-wrap">
         <table>
           <thead><tr>
@@ -2164,31 +2197,31 @@ INVARIANT: output strictly sorted, disjoint, non-adjacent, no panic.</pre>
   <!-- 5. HONEST BOUNDARIES & GUARDRAILS -->
   <section class="section" id="guardrails">
     <h2>5. Honest Boundaries: When NOT to Use Structured Specs</h2>
-    <p class="section-sub">Four real failure modes uncovered across {total_clean:,} runs — knowing these prevents every major pitfall.</p>
+    <p class="section-sub">Six empirical boundaries and caveats uncovered across {total_clean:,} V1 runs and V2 suites.</p>
     <div class="caveat-grid">
       <div class="caveat">
         <h3>1. 3D Spatial Geometry (Three.js) on Local Zero-Think Models</h3>
-        <p>Local models dropped <strong>-11.7 pp</strong> on Three.js when 3D coordinate/camera prose was compressed into symbolic rules (frontier <code>Helium</code> hit 100% on all formats). Keep natural prose for spatial/visual geometry on non-reasoning local models.</p>
+        <p>Local models dropped <strong>-12.0 pp</strong> on average (range -10.8 to -14.1 pp) on Three.js when 3D coordinate/camera prose was compressed into symbolic rules (frontier models hit 240/240 on Prose/F14/F28/F34/F36 and 239/240 on F26). Keep natural prose for local 3D geometry.</p>
       </div>
       <div class="caveat">
         <h3>2. Hybrid Mamba-2 SSM Without &lt;think&gt; (Nemotron-Cascade-3)</h3>
-        <p>While <code>F26</code> still boosted compact <code>CL-81</code> (+4.9 pp), disabling <code>&lt;think&gt;</code> on long multi-constraint Rust/Poly8 caused Prose to beat dense specs — recurrent SSM state compression struggles with non-local symbolic cross-references without a scratchpad.</p>
+        <p>While <code>F26</code>/<code>M_PLUS</code> boosted compact <code>CL-53</code> (+13.2 pp), disabling <code>&lt;think&gt;</code> on long multi-constraint Rust/Poly8 caused Prose to beat dense specs.</p>
       </div>
       <div class="caveat">
-        <h3>3. F28 Doc-Comment Mirroring on Pure Rust (Muse &amp; Gemma-4)</h3>
-        <p><code>F28</code> is the best all-around polyglot/frontier spec, but on pure Rust both <code>Muse-Glimmer</code> and <code>Gemma-4</code> occasionally echoed verbose doc comments into their output. Use <strong><code>F26 Router</code></strong> for pure Rust on those two models.</p>
+        <h3>3. Complex Local Multi-Part Specs (V2 Track 1)</h3>
+        <p>Across both 6-model local Track 1 cohorts (18 tasks, 108/arm), plain Prose outperformed <code>F26</code> (-10.2 to -16.7 pp, <code>p &le; 0.008</code>) and <code>F36</code> (-13.9 to -26.9 pp, <code>p &le; 0.012</code>). Use Markdown or Prose for complex local tasks.</p>
       </div>
       <div class="caveat">
-        <h3>4. Never Lossily Paraphrase With a Small Model</h3>
-        <p>Asking a small model to rewrite prose into TRS dropped accuracy -12.5 to -27.5 pp because it dropped edge cases. Always construct structured specs deterministically (or via a frontier orchestrator) and mirror all bans into <code>FORBID</code> with guards ordered top-to-bottom.</p>
+        <h3>4. Never Paraphrase With a Weak Local Model</h3>
+        <p>Small-model self-compilation degraded pass rates (e.g. Swift-Inkling <code>-17.5</code> to <code>-27.5 pp</code>, with heavy truncation). Construct structured specs deterministically or via a frontier lead.</p>
       </div>
       <div class="caveat">
-        <h3>5. Complete Prose Still Edges Out Local Poly8 &amp; Tauri Accuracy</h3>
-        <p>When your prose prompt is already a <em>complete acceptance specification</em>, pooled local Poly8 pass rates slightly favor Prose (<code>34.1%</code> vs <code>31.4–32.6%</code>). Structured specs deliver their biggest local accuracy lift when replacing <em>messy/underspecified</em> real-world issues (V2 Track 2: <code>+19.4 to +23.6 pp</code>).</p>
+        <h3>5. Complete Prose Edges Out Local Poly8 &amp; Tauri Accuracy</h3>
+        <p>When your prose prompt is already a <em>complete acceptance specification</em>, pooled local Poly8 pass rates slightly favor Prose (<code>34.1%</code> vs <code>31.4–32.6%</code>). Local accuracy gains come from clarifying <em>messy/underspecified</em> issues (Track 2: ~<code>+20 pp</code>), where Markdown matches ASCII notation.</p>
       </div>
       <div class="caveat">
-        <h3>6. Task-Specific Thinking-Token Caveats (Tauri v2 &amp; Sonnet F36)</h3>
-        <p>While Poly8 shows consistent thinking-token savings across all 4 frontier labs, <code>Claude-Sonnet-5.6</code> spent <strong>+14.9%–16.6% more</strong> thinking tokens on <code>F36</code> Piecewise, and dense Rust&harr;TS <strong>Tauri v2</strong> contracts saw thinking-token increases on structured specs (post-regrade frontier accuracy is 100% on Opus/Helium/Neon).</p>
+        <h3>6. Provider Input Overhead, Tauri v2 &amp; Sonnet F36</h3>
+        <p><code>F26</code> increases recorded <code>input + output</code> total tokens on 11/20 frontier tiers (all 8 Claude tiers) and raised <code>Sonnet-5.5-Low</code> USD cost +6.6% (<code>p&lt;0.001</code>). <code>Claude-Sonnet</code> spent +15–17% more thinking on <code>F36</code>, and 17/20 frontier tiers spent more thinking on Tauri v2 structured specs.</p>
       </div>
     </div>
   </section>
@@ -2271,12 +2304,15 @@ function renderFinder() {{
 
   let badgeClass = 'pill-pos';
   let headline = `Use ${{cell.rec_short}}`;
-  let summaryLine = `Highest observed: <strong>${{cell.rec_short}}</strong> at <strong>${{cell.rec_rate.toFixed(1)}}%</strong> vs. <strong>${{cell.prose_rate.toFixed(1)}}%</strong> complete English prose.`;
+  let summaryLine = `Exploratory cell observation: <strong>${{cell.rec_short}}</strong> hit <strong>${{cell.rec_rate.toFixed(1)}}%</strong> vs. <strong>${{cell.prose_rate.toFixed(1)}}%</strong> complete English prose.`;
 
   if (cell.verdict === 'pareto') {{
     badgeClass = 'pill-pareto';
-    headline = `Use ${{cell.rec_short}} (Efficiency Win)`;
-    summaryLine = `Matched complete prose at <strong>${{cell.rec_rate.toFixed(1)}}%</strong> while cutting reasoning overhead and wall-clock time.`;
+    const latAlsoDown = cell.lat_delta_pct !== null && cell.lat_delta_pct <= -1.0;
+    headline = latAlsoDown ? `Use ${{cell.rec_short}} (Efficiency Win)` : `Use ${{cell.rec_short}} (Lower Thinking)`;
+    summaryLine = latAlsoDown
+      ? `Matched complete prose at <strong>${{cell.rec_rate.toFixed(1)}}%</strong> while cutting both thinking tokens and wall-clock latency.`
+      : `Matched complete prose at <strong>${{cell.rec_rate.toFixed(1)}}%</strong> while cutting thinking tokens (wall-clock latency was flat or higher on this cell).`;
   }} else if (cell.verdict === 'tie') {{
     badgeClass = 'pill-neu';
     headline = `Tie: ${{cell.rec_short}} or Prose`;
@@ -2284,35 +2320,47 @@ function renderFinder() {{
   }} else if (cell.verdict === 'prose') {{
     badgeClass = 'pill-neg';
     headline = `Keep English Prose`;
-    summaryLine = `Complete English prose (<strong>${{cell.prose_rate.toFixed(1)}}%</strong>) outperformed the best structured spec (${{cell.best_struct_short}} at ${{cell.best_struct_rate.toFixed(1)}}%, ${{cell.delta_pp.toFixed(1)}} pp) on this pair.`;
+    summaryLine = `Complete English prose (<strong>${{cell.prose_rate.toFixed(1)}}%</strong>) outperformed the best structured spec (${{cell.best_struct_short}} at ${{cell.best_struct_rate.toFixed(1)}}%, <strong>+${{Math.abs(cell.delta_pp).toFixed(1)}} pp</strong> prose advantage) on this cell.`;
   }} else if (cell.verdict === 'floor') {{
     badgeClass = 'pill-neu';
     headline = `Task Above Model Floor (0%)`;
     summaryLine = `All tested specs scored 0% on this benchmark for this small model — upgrade to a larger model tier.`;
   }}
 
-  // Prominent high-contrast metric callout tiles (Accuracy, Thinking Tokens, Latency, Output/Runs)
+  // Prominent high-contrast metric callout tiles (always unambiguous which arm is compared!)
   const fmtInt = v => Math.round(v).toLocaleString();
   const calloutCards = [];
-  const accCls = cell.delta_pp > 0 ? 'good' : (cell.delta_pp < 0 ? 'neg' : (cell.verdict === 'pareto' ? 'pareto' : ''));
-  const accSign = cell.delta_pp > 0 ? '+' : '';
-  calloutCards.push(`
-    <div class="lstat ${{accCls}}">
-      <span class="lstat-k">Pass Rate (${{cell.rec_code}})</span>
-      <span class="lstat-v">${{cell.rec_rate.toFixed(1)}}%</span>
-      <span class="lstat-sub">vs ${{cell.prose_rate.toFixed(1)}}% Prose (${{accSign}}${{cell.delta_pp.toFixed(1)}} pp)</span>
-    </div>
-  `);
+  const isProseWin = cell.verdict === 'prose';
+  if (isProseWin) {{
+    calloutCards.push(`
+      <div class="lstat neg">
+        <span class="lstat-k">Prose Pass Rate</span>
+        <span class="lstat-v">${{cell.prose_rate.toFixed(1)}}%</span>
+        <span class="lstat-sub">vs ${{cell.best_struct_code}} ${{cell.best_struct_rate.toFixed(1)}}% (+${{Math.abs(cell.delta_pp).toFixed(1)}} pp Prose)</span>
+      </div>
+    `);
+  }} else {{
+    const accCls = cell.delta_pp > 0 ? 'good' : (cell.verdict === 'pareto' ? 'pareto' : '');
+    const accSign = cell.delta_pp > 0 ? '+' : '';
+    calloutCards.push(`
+      <div class="lstat ${{accCls}}">
+        <span class="lstat-k">Pass Rate (${{cell.rec_code}})</span>
+        <span class="lstat-v">${{cell.rec_rate.toFixed(1)}}%</span>
+        <span class="lstat-sub">vs ${{cell.prose_rate.toFixed(1)}}% Prose (${{accSign}}${{cell.delta_pp.toFixed(1)}} pp)</span>
+      </div>
+    `);
+  }}
 
+  const altPrefix = isProseWin ? `${{cell.best_struct_code}} ` : '';
   if (cell.think_delta_pct !== null && cell.prose_think > 0) {{
     const thCls = cell.think_delta_pct <= -1 ? 'pareto' : (cell.think_delta_pct >= 5 ? 'warn' : '');
     const thSign = cell.think_delta_pct > 0 ? '+' : '';
-    const thVerb = cell.think_delta_pct < 0 ? 'Thinking Saved' : 'Thinking Change';
+    const thVerb = cell.think_delta_pct < 0 ? `${{altPrefix}}Thinking Saved` : `${{altPrefix}}Thinking Change`;
     calloutCards.push(`
       <div class="lstat ${{thCls}}">
         <span class="lstat-k">${{thVerb}}</span>
         <span class="lstat-v">${{thSign}}${{cell.think_delta_pct.toFixed(1)}}%</span>
-        <span class="lstat-sub">${{fmtInt(cell.prose_think)}} &rarr; ${{fmtInt(cell.best_think)}} tok</span>
+        <span class="lstat-sub">Prose ${{fmtInt(cell.prose_think)}} &rarr; ${{cell.best_struct_code}} ${{fmtInt(cell.best_think)}}</span>
       </div>
     `);
   }}
@@ -2320,12 +2368,12 @@ function renderFinder() {{
   if (cell.lat_delta_pct !== null && cell.prose_s > 0 && cell.best_s > 0) {{
     const ltCls = cell.lat_delta_pct <= -3 ? 'good' : (cell.lat_delta_pct >= 5 ? 'warn' : '');
     const ltSign = cell.lat_delta_pct > 0 ? '+' : '';
-    const ltLabel = cell.lat_delta_pct < 0 ? 'Latency Faster' : 'Latency Change';
+    const ltLabel = cell.lat_delta_pct < 0 ? `${{altPrefix}}Latency Faster` : `${{altPrefix}}Latency Change`;
     calloutCards.push(`
       <div class="lstat ${{ltCls}}">
         <span class="lstat-k">${{ltLabel}}</span>
         <span class="lstat-v">${{ltSign}}${{cell.lat_delta_pct.toFixed(1)}}%</span>
-        <span class="lstat-sub">${{cell.prose_s.toFixed(1)}}s &rarr; ${{cell.best_s.toFixed(1)}}s</span>
+        <span class="lstat-sub">Prose ${{cell.prose_s.toFixed(1)}}s &rarr; ${{cell.best_struct_code}} ${{cell.best_s.toFixed(1)}}s</span>
       </div>
     `);
   }}
@@ -2335,16 +2383,16 @@ function renderFinder() {{
     const otSign = cell.out_delta_pct > 0 ? '+' : '';
     calloutCards.push(`
       <div class="lstat ${{otCls}}">
-        <span class="lstat-k">Output Tokens</span>
+        <span class="lstat-k">${{altPrefix}}Output Tokens</span>
         <span class="lstat-v">${{otSign}}${{cell.out_delta_pct.toFixed(1)}}%</span>
-        <span class="lstat-sub">${{fmtInt(cell.prose_out)}} &rarr; ${{fmtInt(cell.best_out)}} tok</span>
+        <span class="lstat-sub">Prose ${{fmtInt(cell.prose_out)}} &rarr; ${{cell.best_struct_code}} ${{fmtInt(cell.best_out)}}</span>
       </div>
     `);
   }}
 
   calloutCards.push(`
     <div class="lstat">
-      <span class="lstat-k">Cell Sample Size</span>
+      <span class="lstat-k">Exploratory Cell</span>
       <span class="lstat-v">N = ${{cell.n_total}}</span>
       <span class="lstat-sub">graded runs (${{cell.all_formats.length}} specs)</span>
     </div>

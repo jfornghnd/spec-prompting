@@ -7,3 +7,5 @@ logs/
 .venv/
 node_modules/
 target/
+results/
+v2/results/

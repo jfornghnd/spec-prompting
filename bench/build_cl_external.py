@@ -1,4 +1,4 @@
-"""Extract and verify 100 hard external tasks from ./cartridge-looper into bench/cl_external_raw.json."""
+"""Extract and verify 100 hard external tasks from ./external_repo into bench/cl_external_raw.json."""
 from __future__ import annotations
 
 import glob
@@ -11,8 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-CL_ROOT = Path("./cartridge-looper")
-OUT_ROOT = Path(".")
+CL_ROOT = Path("./external_repo")
+OUT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CL_ROOT))
 sys.path.insert(0, str(OUT_ROOT))
 

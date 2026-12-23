@@ -8,10 +8,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, ".")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from formats.renderers import FORMAT_REGISTRY
 
-ROOT = Path(".")
+ROOT = Path(__file__).resolve().parents[1]
 STAGES = {
     "pre": list(range(0, 6)),
     "pass0": list(range(6, 18)),

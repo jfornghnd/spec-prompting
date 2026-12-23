@@ -9163,6 +9163,32 @@
       "p_two_sided": 0.7703
     }
   },
+  "frontier_crosslab_summary": {
+    "pooled_f26_acc": {
+      "n_tasks": 48,
+      "delta_pp": -0.38,
+      "p_two_sided": 0.4175,
+      "ci95": [
+        -1.25,
+        0.44
+      ]
+    },
+    "f26_think_nominal_down": 15,
+    "f26_think_bh_down": 15,
+    "f26_think_holm_down": 14,
+    "f26_out_nominal_down": 17,
+    "f26_out_holm_down": 15,
+    "f26_lat_nominal_down": 13,
+    "f26_lat_holm_down": 12,
+    "f26_total_sig_up": 11,
+    "f26_total_sig_down": 3,
+    "all5_measurable": 95,
+    "all5_nominal_down": 55,
+    "all5_nominal_up": 3,
+    "all5_bh_down": 52,
+    "all5_bh_up": 3,
+    "all5_holm_down": 27
+  },
   "frontier_crosslab_poly8": {
     "Neon-Medium (Frontier)": {
       "n": 576,
@@ -9175,12 +9201,26 @@
         "pct_change": -7.7,
         "p_two_sided": 0.0205
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2412.8,
+        "mean_b": 2403.1,
+        "pct_change": 0.4,
+        "p_two_sided": 1.0
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 5448.2,
         "mean_b": 5869.7,
         "pct_change": -7.2,
         "p_two_sided": 0.0041
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 7861.0,
+        "mean_b": 8272.8,
+        "pct_change": -5.0,
+        "p_two_sided": 0.2094
       },
       "latency": {
         "n_tasks": 48,
@@ -9191,7 +9231,44 @@
       },
       "cost": null,
       "sig_down_of_5": 2,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 4405.5,
+          "mean_b": 4735.4,
+          "pct_change": -7.0,
+          "p_two_sided": 0.0783
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 4371.1,
+          "mean_b": 4735.4,
+          "pct_change": -7.7,
+          "p_two_sided": 0.0205
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 4616.4,
+          "mean_b": 4735.4,
+          "pct_change": -2.5,
+          "p_two_sided": 0.4305
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 4153.6,
+          "mean_b": 4735.4,
+          "pct_change": -12.3,
+          "p_two_sided": 0.0003
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 4615.4,
+          "mean_b": 4735.4,
+          "pct_change": -2.5,
+          "p_two_sided": 0.377
+        }
+      }
     },
     "Neon-Low (Frontier)": {
       "n": 576,
@@ -9204,12 +9281,26 @@
         "pct_change": -7.7,
         "p_two_sided": 0.0024
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2507.9,
+        "mean_b": 2664.8,
+        "pct_change": -5.9,
+        "p_two_sided": 0.5075
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 2795.8,
         "mean_b": 2934.0,
         "pct_change": -4.7,
         "p_two_sided": 0.0079
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 5303.7,
+        "mean_b": 5598.8,
+        "pct_change": -5.3,
+        "p_two_sided": 0.4492
       },
       "latency": {
         "n_tasks": 48,
@@ -9220,7 +9311,44 @@
       },
       "cost": null,
       "sig_down_of_5": 3,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 1762.6,
+          "mean_b": 1899.9,
+          "pct_change": -7.2,
+          "p_two_sided": 0.0398
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 1753.8,
+          "mean_b": 1899.9,
+          "pct_change": -7.7,
+          "p_two_sided": 0.0024
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 1916.4,
+          "mean_b": 1899.9,
+          "pct_change": 0.9,
+          "p_two_sided": 0.8363
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 1652.8,
+          "mean_b": 1899.9,
+          "pct_change": -13.0,
+          "p_two_sided": 0.0002
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 1843.9,
+          "mean_b": 1899.9,
+          "pct_change": -2.9,
+          "p_two_sided": 0.3876
+        }
+      }
     },
     "Helium-Medium (Frontier)": {
       "n": 576,
@@ -9233,12 +9361,26 @@
         "pct_change": -12.1,
         "p_two_sided": 0.0001
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 21460.9,
+        "mean_b": 20814.9,
+        "pct_change": 3.1,
+        "p_two_sided": 0.5267
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 3146.6,
         "mean_b": 3483.8,
         "pct_change": -9.7,
         "p_two_sided": 0.0001
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 24607.6,
+        "mean_b": 24298.8,
+        "pct_change": 1.3,
+        "p_two_sided": 0.8178
       },
       "latency": {
         "n_tasks": 48,
@@ -9249,7 +9391,44 @@
       },
       "cost": null,
       "sig_down_of_5": 4,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 2188.2,
+          "mean_b": 2394.5,
+          "pct_change": -8.6,
+          "p_two_sided": 0.0006
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 2105.6,
+          "mean_b": 2394.5,
+          "pct_change": -12.1,
+          "p_two_sided": 0.0001
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 2171.0,
+          "mean_b": 2394.5,
+          "pct_change": -9.3,
+          "p_two_sided": 0.0057
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 2214.1,
+          "mean_b": 2394.5,
+          "pct_change": -7.5,
+          "p_two_sided": 0.0086
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 2315.5,
+          "mean_b": 2394.5,
+          "pct_change": -3.3,
+          "p_two_sided": 0.276
+        }
+      }
     },
     "Helium-Low (Frontier)": {
       "n": 576,
@@ -9262,12 +9441,26 @@
         "pct_change": -13.6,
         "p_two_sided": 0.0014
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 17702.6,
+        "mean_b": 20166.2,
+        "pct_change": -12.2,
+        "p_two_sided": 0.022
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 1875.7,
         "mean_b": 2037.3,
         "pct_change": -7.9,
         "p_two_sided": 0.0004
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 19578.3,
+        "mean_b": 22203.4,
+        "pct_change": -11.8,
+        "p_two_sided": 0.0148
       },
       "latency": {
         "n_tasks": 48,
@@ -9278,7 +9471,44 @@
       },
       "cost": null,
       "sig_down_of_5": 4,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 889.6,
+          "mean_b": 981.5,
+          "pct_change": -9.4,
+          "p_two_sided": 0.0084
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 847.5,
+          "mean_b": 981.5,
+          "pct_change": -13.6,
+          "p_two_sided": 0.0014
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 846.3,
+          "mean_b": 981.5,
+          "pct_change": -13.8,
+          "p_two_sided": 0.0014
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 839.6,
+          "mean_b": 981.5,
+          "pct_change": -14.5,
+          "p_two_sided": 0.0005
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 918.3,
+          "mean_b": 981.5,
+          "pct_change": -6.4,
+          "p_two_sided": 0.0889
+        }
+      }
     },
     "GPT-6.2-Sol-Medium (Frontier)": {
       "n": 576,
@@ -9291,12 +9521,26 @@
         "pct_change": -35.6,
         "p_two_sided": 0.0001
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 16925.9,
+        "mean_b": 16680.1,
+        "pct_change": 1.5,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 1138.4,
         "mean_b": 1335.1,
         "pct_change": -14.7,
         "p_two_sided": 0.0002
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 18064.2,
+        "mean_b": 18015.2,
+        "pct_change": 0.3,
+        "p_two_sided": 0.3687
       },
       "latency": {
         "n_tasks": 48,
@@ -9307,7 +9551,44 @@
       },
       "cost": null,
       "sig_down_of_5": 5,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 305.0,
+          "mean_b": 484.7,
+          "pct_change": -37.1,
+          "p_two_sided": 0.0002
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 311.9,
+          "mean_b": 484.7,
+          "pct_change": -35.6,
+          "p_two_sided": 0.0001
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 373.6,
+          "mean_b": 484.7,
+          "pct_change": -22.9,
+          "p_two_sided": 0.0176
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 369.8,
+          "mean_b": 484.7,
+          "pct_change": -23.7,
+          "p_two_sided": 0.0032
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 413.7,
+          "mean_b": 484.7,
+          "pct_change": -14.6,
+          "p_two_sided": 0.0313
+        }
+      }
     },
     "GPT-6.2-Sol-Low (Frontier)": {
       "n": 576,
@@ -9320,12 +9601,26 @@
         "pct_change": 0.0,
         "p_two_sided": 1.0
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 16951.0,
+        "mean_b": 16695.2,
+        "pct_change": 1.5,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 809.7,
         "mean_b": 804.0,
         "pct_change": 0.7,
         "p_two_sided": 0.7231
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 17760.7,
+        "mean_b": 17499.1,
+        "pct_change": 1.5,
+        "p_two_sided": 0.0001
       },
       "latency": {
         "n_tasks": 48,
@@ -9336,7 +9631,44 @@
       },
       "cost": null,
       "sig_down_of_5": 0,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 0.0,
+          "mean_b": 0.0,
+          "pct_change": 0.0,
+          "p_two_sided": 1.0
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 0.0,
+          "mean_b": 0.0,
+          "pct_change": 0.0,
+          "p_two_sided": 1.0
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 0.0,
+          "mean_b": 0.0,
+          "pct_change": 0.0,
+          "p_two_sided": 1.0
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 0.0,
+          "mean_b": 0.0,
+          "pct_change": 0.0,
+          "p_two_sided": 1.0
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 0.0,
+          "mean_b": 0.0,
+          "pct_change": 0.0,
+          "p_two_sided": 1.0
+        }
+      }
     },
     "GPT-6.1-Terra-Medium (Frontier)": {
       "n": 576,
@@ -9349,11 +9681,25 @@
         "pct_change": -33.5,
         "p_two_sided": 0.0003
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 15872.0,
+        "mean_b": 15626.2,
+        "pct_change": 1.6,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 849.7,
         "mean_b": 934.5,
         "pct_change": -9.1,
+        "p_two_sided": 0.0001
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 16721.6,
+        "mean_b": 16560.6,
+        "pct_change": 1.0,
         "p_two_sided": 0.0001
       },
       "latency": {
@@ -9365,7 +9711,44 @@
       },
       "cost": null,
       "sig_down_of_5": 5,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 71.1,
+          "mean_b": 106.6,
+          "pct_change": -33.3,
+          "p_two_sided": 0.0002
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 70.9,
+          "mean_b": 106.6,
+          "pct_change": -33.5,
+          "p_two_sided": 0.0003
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 76.5,
+          "mean_b": 106.6,
+          "pct_change": -28.3,
+          "p_two_sided": 0.0002
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 71.8,
+          "mean_b": 106.6,
+          "pct_change": -32.7,
+          "p_two_sided": 0.0001
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 81.8,
+          "mean_b": 106.6,
+          "pct_change": -23.3,
+          "p_two_sided": 0.0079
+        }
+      }
     },
     "GPT-6.1-Terra-Low (Frontier)": {
       "n": 576,
@@ -9378,11 +9761,25 @@
         "pct_change": -68.1,
         "p_two_sided": 0.0001
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 15876.0,
+        "mean_b": 15635.2,
+        "pct_change": 1.5,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 806.5,
         "mean_b": 881.9,
         "pct_change": -8.6,
+        "p_two_sided": 0.0001
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 16682.4,
+        "mean_b": 16517.1,
+        "pct_change": 1.0,
         "p_two_sided": 0.0001
       },
       "latency": {
@@ -9394,7 +9791,44 @@
       },
       "cost": null,
       "sig_down_of_5": 5,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 33.2,
+          "mean_b": 58.7,
+          "pct_change": -43.4,
+          "p_two_sided": 0.0001
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 18.7,
+          "mean_b": 58.7,
+          "pct_change": -68.1,
+          "p_two_sided": 0.0001
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 30.6,
+          "mean_b": 58.7,
+          "pct_change": -47.8,
+          "p_two_sided": 0.0006
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 29.4,
+          "mean_b": 58.7,
+          "pct_change": -49.8,
+          "p_two_sided": 0.0018
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 42.3,
+          "mean_b": 58.7,
+          "pct_change": -27.9,
+          "p_two_sided": 0.0152
+        }
+      }
     },
     "Grok-4.7-Medium (Frontier)": {
       "n": 574,
@@ -9407,12 +9841,26 @@
         "pct_change": -23.9,
         "p_two_sided": 0.0001
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 17448.6,
+        "mean_b": 17797.6,
+        "pct_change": -2.0,
+        "p_two_sided": 0.4797
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 11359.8,
         "mean_b": 14659.6,
         "pct_change": -22.5,
         "p_two_sided": 0.0001
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 28808.4,
+        "mean_b": 32457.2,
+        "pct_change": -11.2,
+        "p_two_sided": 0.0002
       },
       "latency": {
         "n_tasks": 48,
@@ -9429,7 +9877,44 @@
         "p_two_sided": 0.0001
       },
       "sig_down_of_5": 5,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 10601.5,
+          "mean_b": 13613.6,
+          "pct_change": -22.1,
+          "p_two_sided": 0.0001
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 10364.5,
+          "mean_b": 13613.6,
+          "pct_change": -23.9,
+          "p_two_sided": 0.0001
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 10486.8,
+          "mean_b": 13613.6,
+          "pct_change": -23.0,
+          "p_two_sided": 0.0002
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 9651.9,
+          "mean_b": 13613.6,
+          "pct_change": -29.1,
+          "p_two_sided": 0.0001
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 10404.5,
+          "mean_b": 13613.6,
+          "pct_change": -23.6,
+          "p_two_sided": 0.0003
+        }
+      }
     },
     "Grok-4.7-Low (Frontier)": {
       "n": 576,
@@ -9442,11 +9927,25 @@
         "pct_change": -26.1,
         "p_two_sided": 0.0001
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 15666.1,
+        "mean_b": 16325.8,
+        "pct_change": -4.0,
+        "p_two_sided": 0.118
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 4302.2,
         "mean_b": 5510.0,
         "pct_change": -21.9,
+        "p_two_sided": 0.0001
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 19968.3,
+        "mean_b": 21835.9,
+        "pct_change": -8.6,
         "p_two_sided": 0.0001
       },
       "latency": {
@@ -9464,7 +9963,44 @@
         "p_two_sided": 0.0001
       },
       "sig_down_of_5": 5,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 3370.2,
+          "mean_b": 4527.2,
+          "pct_change": -25.6,
+          "p_two_sided": 0.0001
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 3344.2,
+          "mean_b": 4527.2,
+          "pct_change": -26.1,
+          "p_two_sided": 0.0001
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 3619.8,
+          "mean_b": 4527.2,
+          "pct_change": -20.0,
+          "p_two_sided": 0.0013
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 3052.9,
+          "mean_b": 4527.2,
+          "pct_change": -32.6,
+          "p_two_sided": 0.0001
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 3528.6,
+          "mean_b": 4527.2,
+          "pct_change": -22.1,
+          "p_two_sided": 0.002
+        }
+      }
     },
     "Grok-4.6-Medium (Frontier)": {
       "n": 576,
@@ -9477,12 +10013,26 @@
         "pct_change": -28.7,
         "p_two_sided": 0.0008
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 15812.4,
+        "mean_b": 15431.9,
+        "pct_change": 2.5,
+        "p_two_sided": 0.265
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 3248.8,
         "mean_b": 4166.7,
         "pct_change": -22.0,
         "p_two_sided": 0.0003
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 19061.2,
+        "mean_b": 19598.6,
+        "pct_change": -2.7,
+        "p_two_sided": 0.157
       },
       "latency": {
         "n_tasks": 48,
@@ -9499,7 +10049,44 @@
         "p_two_sided": 0.0013
       },
       "sig_down_of_5": 4,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 2472.6,
+          "mean_b": 3195.0,
+          "pct_change": -22.6,
+          "p_two_sided": 0.0034
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 2277.3,
+          "mean_b": 3195.0,
+          "pct_change": -28.7,
+          "p_two_sided": 0.0008
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 2520.5,
+          "mean_b": 3195.0,
+          "pct_change": -21.1,
+          "p_two_sided": 0.0109
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 2652.1,
+          "mean_b": 3195.0,
+          "pct_change": -17.0,
+          "p_two_sided": 0.0302
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 2867.1,
+          "mean_b": 3195.0,
+          "pct_change": -10.3,
+          "p_two_sided": 0.2088
+        }
+      }
     },
     "Grok-4.6-Low (Frontier)": {
       "n": 576,
@@ -9512,12 +10099,26 @@
         "pct_change": -62.7,
         "p_two_sided": 0.2126
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 15244.2,
+        "mean_b": 15059.8,
+        "pct_change": 1.2,
+        "p_two_sided": 0.4327
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 976.4,
         "mean_b": 1064.2,
         "pct_change": -8.3,
         "p_two_sided": 0.0425
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 16220.6,
+        "mean_b": 16124.1,
+        "pct_change": 0.6,
+        "p_two_sided": 0.6743
       },
       "latency": {
         "n_tasks": 48,
@@ -9534,7 +10135,44 @@
         "p_two_sided": 0.7885
       },
       "sig_down_of_5": 0,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 73.5,
+          "mean_b": 90.9,
+          "pct_change": -19.1,
+          "p_two_sided": 0.653
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 33.9,
+          "mean_b": 90.9,
+          "pct_change": -62.7,
+          "p_two_sided": 0.2126
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 48.6,
+          "mean_b": 90.9,
+          "pct_change": -46.5,
+          "p_two_sided": 0.2913
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 69.6,
+          "mean_b": 90.9,
+          "pct_change": -23.4,
+          "p_two_sided": 0.6215
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 64.1,
+          "mean_b": 90.9,
+          "pct_change": -29.5,
+          "p_two_sided": 0.4778
+        }
+      }
     },
     "Claude-Opus-5.6-Medium (Frontier)": {
       "n": 576,
@@ -9547,12 +10185,26 @@
         "pct_change": -19.9,
         "p_two_sided": 0.0001
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2792.2,
+        "mean_b": 2338.6,
+        "pct_change": 19.4,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 2082.0,
         "mean_b": 2254.7,
         "pct_change": -7.7,
         "p_two_sided": 0.0008
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 4874.2,
+        "mean_b": 4593.4,
+        "pct_change": 6.1,
+        "p_two_sided": 0.0001
       },
       "latency": {
         "n_tasks": 48,
@@ -9569,7 +10221,44 @@
         "p_two_sided": 0.1754
       },
       "sig_down_of_5": 4,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 592.5,
+          "mean_b": 716.0,
+          "pct_change": -17.3,
+          "p_two_sided": 0.0002
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 573.8,
+          "mean_b": 716.0,
+          "pct_change": -19.9,
+          "p_two_sided": 0.0001
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 591.0,
+          "mean_b": 716.0,
+          "pct_change": -17.5,
+          "p_two_sided": 0.0032
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 605.9,
+          "mean_b": 716.0,
+          "pct_change": -15.4,
+          "p_two_sided": 0.017
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 650.6,
+          "mean_b": 716.0,
+          "pct_change": -9.1,
+          "p_two_sided": 0.2357
+        }
+      }
     },
     "Claude-Opus-5.6-Low (Frontier)": {
       "n": 576,
@@ -9582,12 +10271,26 @@
         "pct_change": -23.5,
         "p_two_sided": 0.0001
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2791.2,
+        "mean_b": 2337.6,
+        "pct_change": 19.4,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 1990.5,
         "mean_b": 2185.3,
         "pct_change": -8.9,
         "p_two_sided": 0.0005
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 4781.7,
+        "mean_b": 4523.0,
+        "pct_change": 5.7,
+        "p_two_sided": 0.0001
       },
       "latency": {
         "n_tasks": 48,
@@ -9604,7 +10307,44 @@
         "p_two_sided": 0.0642
       },
       "sig_down_of_5": 4,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 511.9,
+          "mean_b": 639.7,
+          "pct_change": -20.0,
+          "p_two_sided": 0.0001
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 489.6,
+          "mean_b": 639.7,
+          "pct_change": -23.5,
+          "p_two_sided": 0.0001
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 531.9,
+          "mean_b": 639.7,
+          "pct_change": -16.9,
+          "p_two_sided": 0.0018
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 501.1,
+          "mean_b": 639.7,
+          "pct_change": -21.7,
+          "p_two_sided": 0.0006
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 583.0,
+          "mean_b": 639.7,
+          "pct_change": -8.9,
+          "p_two_sided": 0.0938
+        }
+      }
     },
     "Claude-Sonnet-5.6-Medium (Frontier)": {
       "n": 576,
@@ -9617,12 +10357,26 @@
         "pct_change": -13.2,
         "p_two_sided": 0.001
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2795.2,
+        "mean_b": 2341.6,
+        "pct_change": 19.4,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 2029.5,
         "mean_b": 2190.7,
         "pct_change": -7.4,
         "p_two_sided": 0.0003
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 4824.7,
+        "mean_b": 4532.4,
+        "pct_change": 6.4,
+        "p_two_sided": 0.0001
       },
       "latency": {
         "n_tasks": 48,
@@ -9639,7 +10393,44 @@
         "p_two_sided": 0.1625
       },
       "sig_down_of_5": 1,
-      "sig_up_of_5": 1
+      "sig_up_of_5": 1,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 790.9,
+          "mean_b": 802.8,
+          "pct_change": -1.5,
+          "p_two_sided": 0.7455
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 696.8,
+          "mean_b": 802.8,
+          "pct_change": -13.2,
+          "p_two_sided": 0.001
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 842.5,
+          "mean_b": 802.8,
+          "pct_change": 4.9,
+          "p_two_sided": 0.2996
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 805.4,
+          "mean_b": 802.8,
+          "pct_change": 0.3,
+          "p_two_sided": 0.9594
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 922.2,
+          "mean_b": 802.8,
+          "pct_change": 14.9,
+          "p_two_sided": 0.0036
+        }
+      }
     },
     "Claude-Sonnet-5.6-Low (Frontier)": {
       "n": 576,
@@ -9652,12 +10443,26 @@
         "pct_change": -16.0,
         "p_two_sided": 0.0044
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2796.2,
+        "mean_b": 2342.6,
+        "pct_change": 19.4,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 1781.4,
         "mean_b": 1940.5,
         "pct_change": -8.2,
         "p_two_sided": 0.0002
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 4577.5,
+        "mean_b": 4283.1,
+        "pct_change": 6.9,
+        "p_two_sided": 0.0001
       },
       "latency": {
         "n_tasks": 48,
@@ -9674,7 +10479,44 @@
         "p_two_sided": 0.5086
       },
       "sig_down_of_5": 1,
-      "sig_up_of_5": 1
+      "sig_up_of_5": 1,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 545.1,
+          "mean_b": 569.0,
+          "pct_change": -4.2,
+          "p_two_sided": 0.4949
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 478.0,
+          "mean_b": 569.0,
+          "pct_change": -16.0,
+          "p_two_sided": 0.0044
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 590.1,
+          "mean_b": 569.0,
+          "pct_change": 3.7,
+          "p_two_sided": 0.4406
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 594.2,
+          "mean_b": 569.0,
+          "pct_change": 4.4,
+          "p_two_sided": 0.4461
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 663.4,
+          "mean_b": 569.0,
+          "pct_change": 16.6,
+          "p_two_sided": 0.0009
+        }
+      }
     },
     "Claude-Opus-5.5-Medium (Frontier)": {
       "n": 576,
@@ -9687,12 +10529,26 @@
         "pct_change": -5.8,
         "p_two_sided": 0.5554
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2793.2,
+        "mean_b": 2339.6,
+        "pct_change": 19.4,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 1910.4,
         "mean_b": 2033.3,
         "pct_change": -6.0,
         "p_two_sided": 0.0159
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 4703.6,
+        "mean_b": 4373.0,
+        "pct_change": 7.6,
+        "p_two_sided": 0.0001
       },
       "latency": {
         "n_tasks": 48,
@@ -9709,7 +10565,44 @@
         "p_two_sided": 0.0226
       },
       "sig_down_of_5": 1,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 381.3,
+          "mean_b": 434.1,
+          "pct_change": -12.1,
+          "p_two_sided": 0.1968
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 409.0,
+          "mean_b": 434.1,
+          "pct_change": -5.8,
+          "p_two_sided": 0.5554
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 405.4,
+          "mean_b": 434.1,
+          "pct_change": -6.6,
+          "p_two_sided": 0.3227
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 351.3,
+          "mean_b": 434.1,
+          "pct_change": -19.1,
+          "p_two_sided": 0.0245
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 446.0,
+          "mean_b": 434.1,
+          "pct_change": 2.8,
+          "p_two_sided": 0.7625
+        }
+      }
     },
     "Claude-Opus-5.5-Low (Frontier)": {
       "n": 576,
@@ -9722,11 +10615,25 @@
         "pct_change": -31.5,
         "p_two_sided": 0.0025
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2791.2,
+        "mean_b": 2337.6,
+        "pct_change": 19.4,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 1413.9,
         "mean_b": 1511.4,
         "pct_change": -6.5,
+        "p_two_sided": 0.0001
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 4205.1,
+        "mean_b": 3849.0,
+        "pct_change": 9.3,
         "p_two_sided": 0.0001
       },
       "latency": {
@@ -9744,7 +10651,44 @@
         "p_two_sided": 0.855
       },
       "sig_down_of_5": 2,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 83.3,
+          "mean_b": 109.2,
+          "pct_change": -23.7,
+          "p_two_sided": 0.0885
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 74.8,
+          "mean_b": 109.2,
+          "pct_change": -31.5,
+          "p_two_sided": 0.0025
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 88.4,
+          "mean_b": 109.2,
+          "pct_change": -19.0,
+          "p_two_sided": 0.1461
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 70.1,
+          "mean_b": 109.2,
+          "pct_change": -35.8,
+          "p_two_sided": 0.0158
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 99.1,
+          "mean_b": 109.2,
+          "pct_change": -9.2,
+          "p_two_sided": 0.5464
+        }
+      }
     },
     "Claude-Sonnet-5.5-Medium (Frontier)": {
       "n": 576,
@@ -9757,12 +10701,26 @@
         "pct_change": 3.7,
         "p_two_sided": 0.6741
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2797.2,
+        "mean_b": 2343.6,
+        "pct_change": 19.4,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 1692.6,
         "mean_b": 1714.6,
         "pct_change": -1.3,
         "p_two_sided": 0.5204
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 4489.8,
+        "mean_b": 4058.2,
+        "pct_change": 10.6,
+        "p_two_sided": 0.0001
       },
       "latency": {
         "n_tasks": 48,
@@ -9779,7 +10737,44 @@
         "p_two_sided": 0.548
       },
       "sig_down_of_5": 0,
-      "sig_up_of_5": 1
+      "sig_up_of_5": 1,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 332.1,
+          "mean_b": 350.2,
+          "pct_change": -5.2,
+          "p_two_sided": 0.5713
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 363.0,
+          "mean_b": 350.2,
+          "pct_change": 3.7,
+          "p_two_sided": 0.6741
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 344.8,
+          "mean_b": 350.2,
+          "pct_change": -1.5,
+          "p_two_sided": 0.8759
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 397.5,
+          "mean_b": 350.2,
+          "pct_change": 13.5,
+          "p_two_sided": 0.0812
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 410.8,
+          "mean_b": 350.2,
+          "pct_change": 17.3,
+          "p_two_sided": 0.0196
+        }
+      }
     },
     "Claude-Sonnet-5.5-Low (Frontier)": {
       "n": 576,
@@ -9792,12 +10787,26 @@
         "pct_change": 3.1,
         "p_two_sided": 0.7703
       },
+      "input": {
+        "n_tasks": 48,
+        "mean_a": 2796.2,
+        "mean_b": 2342.6,
+        "pct_change": 19.4,
+        "p_two_sided": 0.0001
+      },
       "output": {
         "n_tasks": 48,
         "mean_a": 1571.4,
         "mean_b": 1538.7,
         "pct_change": 2.1,
         "p_two_sided": 0.3646
+      },
+      "total_in_out": {
+        "n_tasks": 48,
+        "mean_a": 4367.6,
+        "mean_b": 3881.4,
+        "pct_change": 12.5,
+        "p_two_sided": 0.0001
       },
       "latency": {
         "n_tasks": 48,
@@ -9814,7 +10823,44 @@
         "p_two_sided": 0.0002
       },
       "sig_down_of_5": 0,
-      "sig_up_of_5": 0
+      "sig_up_of_5": 0,
+      "all5_think": {
+        "F14_TRS_REWRITE": {
+          "n_tasks": 48,
+          "mean_a": 196.5,
+          "mean_b": 235.2,
+          "pct_change": -16.5,
+          "p_two_sided": 0.1517
+        },
+        "F26_TRS_SEMANTIC_ROUTER": {
+          "n_tasks": 48,
+          "mean_a": 242.4,
+          "mean_b": 235.2,
+          "pct_change": 3.1,
+          "p_two_sided": 0.7703
+        },
+        "F28_LANG_NATIVE_SPEC": {
+          "n_tasks": 48,
+          "mean_a": 201.2,
+          "mean_b": 235.2,
+          "pct_change": -14.4,
+          "p_two_sided": 0.2477
+        },
+        "F34_PROLOG_HORN_CLAUSES": {
+          "n_tasks": 48,
+          "mean_a": 263.3,
+          "mean_b": 235.2,
+          "pct_change": 12.0,
+          "p_two_sided": 0.2541
+        },
+        "F36_MATHEMATICAL_PIECEWISE": {
+          "n_tasks": 48,
+          "mean_a": 252.9,
+          "mean_b": 235.2,
+          "pct_change": 7.5,
+          "p_two_sided": 0.6031
+        }
+      }
     }
   }
 }

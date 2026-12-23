@@ -199,6 +199,39 @@ def short_fmt(f: str) -> str:
     return m.get(f, f)
 
 
+def _bh_adjust(pvals: List[float]) -> List[float]:
+    m = len(pvals)
+    if not m:
+        return []
+    order = sorted(range(m), key=lambda i: pvals[i])
+    adj = [1.0] * m
+    prev = 1.0
+    for rank_idx in range(m - 1, -1, -1):
+        i = order[rank_idx]
+        val = min(prev, pvals[i] * m / (rank_idx + 1))
+        adj[i] = round(min(1.0, val), 4)
+        prev = adj[i]
+    return adj
+
+
+def _holm_adjust(pvals: List[float]) -> List[float]:
+    m = len(pvals)
+    if not m:
+        return []
+    order = sorted(range(m), key=lambda i: pvals[i])
+    adj = [1.0] * m
+    prev = 0.0
+    for rank_idx, i in enumerate(order):
+        val = max(prev, pvals[i] * (m - rank_idx))
+        adj[i] = round(min(1.0, val), 4)
+        prev = adj[i]
+    return adj
+
+
+def fmt_p(p: float) -> str:
+    return "<0.001" if p < 0.001 else f"{p:.4f}"
+
+
 def main() -> None:
     report: Dict[str, Any] = {}
     md: List[str] = []
@@ -643,10 +676,11 @@ def main() -> None:
     # 10. All-4-Lab Frontier Poly8 Within-Effort Efficiency Matrix (F26 vs Complete Prose)
     # ------------------------------------------------------------------
     md.append("\n## 10. All-4-Lab Frontier Poly8 Within-Effort Efficiency Matrix (F26 vs Complete Prose)\n")
-    md.append("| Frontier Tier | N | F26 Acc | Prose Acc | Think Δ (p) | Output Δ (p) | Latency Δ (p) | Cost Δ (p) | Sig Think Down / 5 |")
-    md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    md.append("| Frontier Tier | N | F26 Acc | Prose Acc | Think Δ (p) | Input Δ | Output Δ (p) | Total (In+Out) Δ (p) | Latency Δ (p) | Cost Δ (p) | Sig Think Down / 5 |")
+    md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     crosslab_out: Dict[str, Any] = {}
     f_all5 = ["F14_TRS_REWRITE", "F26_TRS_SEMANTIC_ROUTER", "F28_LANG_NATIVE_SPEC", "F34_PROLOG_HORN_CLAUSES", "F36_MATHEMATICAL_PIECEWISE"]
+    pooled_f26_frontier_rows: List[Dict[str, Any]] = []
     for name, files in poly8_models:
         if "Frontier" not in name:
             continue
@@ -656,46 +690,98 @@ def main() -> None:
         st = fmt_stats(rows)
         if "F26_TRS_SEMANTIC_ROUTER" not in st or "F0_EN_PROSE" not in st:
             continue
-        # Ensure output_tokens & elapsed_s populated uniformly
         for r in rows:
             if r.get("output_tokens") is None and r.get("completion_tokens") is not None:
                 r["output_tokens"] = r["completion_tokens"]
+            if r.get("input_tokens") is None and r.get("prompt_tokens") is not None:
+                r["input_tokens"] = r["prompt_tokens"]
             if r.get("elapsed_s") is None and r.get("duration_s") is not None:
                 r["elapsed_s"] = r["duration_s"]
+            inp = r.get("input_tokens")
+            out = r.get("output_tokens")
+            if inp is not None and out is not None:
+                r["in_plus_out_tokens"] = float(inp) + float(out)
+        pooled_f26_frontier_rows.extend(rows)
         th = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "thinking_tokens", "F0_EN_PROSE")
+        ip = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "input_tokens", "F0_EN_PROSE")
         ot = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "output_tokens", "F0_EN_PROSE")
+        tt = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "in_plus_out_tokens", "F0_EN_PROSE")
         lt = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "elapsed_s", "F0_EN_PROSE")
         cs = cluster_metric_permutation_test(rows, "F26_TRS_SEMANTIC_ROUTER", "cost_usd", "F0_EN_PROSE")
         sig_down = 0
         sig_up = 0
+        all5_th: Dict[str, Any] = {}
         for ff in f_all5:
             tff = cluster_metric_permutation_test(rows, ff, "thinking_tokens", "F0_EN_PROSE")
-            if tff["p_two_sided"] < 0.05:
+            all5_th[ff] = tff
+            if tff["mean_b"] > 0 and tff["p_two_sided"] < 0.05:
                 if tff["pct_change"] < 0:
                     sig_down += 1
                 elif tff["pct_change"] > 0:
                     sig_up += 1
         f26_r = st["F26_TRS_SEMANTIC_ROUTER"]["rate"]
         pr_r = st["F0_EN_PROSE"]["rate"]
-        cs_str = f"{cs['pct_change']:+.1f}% ({cs['p_two_sided']:.3f})" if cs["mean_b"] > 0 else "—"
+        th_str = "n.a." if th["mean_b"] <= 0 else f"{th['pct_change']:+.1f}% ({fmt_p(th['p_two_sided'])})"
+        cs_str = f"{cs['pct_change']:+.1f}% ({fmt_p(cs['p_two_sided'])})" if cs["mean_b"] > 0 else "—"
         crosslab_out[name] = {
             "n": len(rows),
             "f26_acc": f26_r,
             "prose_acc": pr_r,
             "think": th,
+            "input": ip,
             "output": ot,
+            "total_in_out": tt,
             "latency": lt,
             "cost": cs if cs["mean_b"] > 0 else None,
             "sig_down_of_5": sig_down,
             "sig_up_of_5": sig_up,
+            "all5_think": all5_th,
         }
         md.append(
             f"| {name} | {len(rows)} | {f26_r:.1f}% | {pr_r:.1f}% | "
-            f"{th['pct_change']:+.1f}% ({th['p_two_sided']:.4f}) | "
-            f"{ot['pct_change']:+.1f}% ({ot['p_two_sided']:.3f}) | "
-            f"{lt['pct_change']:+.1f}% ({lt['p_two_sided']:.3f}) | "
+            f"{th_str} | {ip['pct_change']:+.1f}% | "
+            f"{ot['pct_change']:+.1f}% ({fmt_p(ot['p_two_sided'])}) | "
+            f"{tt['pct_change']:+.1f}% ({fmt_p(tt['p_two_sided'])}) | "
+            f"{lt['pct_change']:+.1f}% ({fmt_p(lt['p_two_sided'])}) | "
             f"{cs_str} | {sig_down}/5 (up {sig_up}) |"
         )
+    # Pooled F26 vs Prose accuracy bound + BH/Holm multiplicity summary across all 20 frontier tiers
+    f26_pooled_acc = cluster_permutation_test(pooled_f26_frontier_rows, "F26_TRS_SEMANTIC_ROUTER", "F0_EN_PROSE")
+    tiers_list = list(crosslab_out.keys())
+    th_pvals = [crosslab_out[t]["think"]["p_two_sided"] if crosslab_out[t]["think"]["mean_b"] > 0 else 1.0 for t in tiers_list]
+    ot_pvals = [crosslab_out[t]["output"]["p_two_sided"] for t in tiers_list]
+    lt_pvals = [crosslab_out[t]["latency"]["p_two_sided"] for t in tiers_list]
+    tt_pvals = [crosslab_out[t]["total_in_out"]["p_two_sided"] for t in tiers_list]
+    th_bh, th_holm = _bh_adjust(th_pvals), _holm_adjust(th_pvals)
+    ot_bh, ot_holm = _bh_adjust(ot_pvals), _holm_adjust(ot_pvals)
+    lt_bh, lt_holm = _bh_adjust(lt_pvals), _holm_adjust(lt_pvals)
+    all5_pvals = []
+    all5_dirs = []
+    for t in tiers_list:
+        for ff in f_all5:
+            tf = crosslab_out[t]["all5_think"][ff]
+            if tf["mean_b"] > 0:
+                all5_pvals.append(tf["p_two_sided"])
+                all5_dirs.append(-1 if tf["pct_change"] < 0 else (1 if tf["pct_change"] > 0 else 0))
+    all5_bh, all5_holm = _bh_adjust(all5_pvals), _holm_adjust(all5_pvals)
+    report["frontier_crosslab_summary"] = {
+        "pooled_f26_acc": f26_pooled_acc,
+        "f26_think_nominal_down": sum(1 for t, p in zip(tiers_list, th_pvals) if p < 0.05 and crosslab_out[t]["think"]["pct_change"] < 0),
+        "f26_think_bh_down": sum(1 for t, p in zip(tiers_list, th_bh) if p < 0.05 and crosslab_out[t]["think"]["pct_change"] < 0),
+        "f26_think_holm_down": sum(1 for t, p in zip(tiers_list, th_holm) if p < 0.05 and crosslab_out[t]["think"]["pct_change"] < 0),
+        "f26_out_nominal_down": sum(1 for t, p in zip(tiers_list, ot_pvals) if p < 0.05 and crosslab_out[t]["output"]["pct_change"] < 0),
+        "f26_out_holm_down": sum(1 for t, p in zip(tiers_list, ot_holm) if p < 0.05 and crosslab_out[t]["output"]["pct_change"] < 0),
+        "f26_lat_nominal_down": sum(1 for t, p in zip(tiers_list, lt_pvals) if p < 0.05 and crosslab_out[t]["latency"]["pct_change"] < 0),
+        "f26_lat_holm_down": sum(1 for t, p in zip(tiers_list, lt_holm) if p < 0.05 and crosslab_out[t]["latency"]["pct_change"] < 0),
+        "f26_total_sig_up": sum(1 for t, p in zip(tiers_list, tt_pvals) if p < 0.05 and crosslab_out[t]["total_in_out"]["pct_change"] > 0),
+        "f26_total_sig_down": sum(1 for t, p in zip(tiers_list, tt_pvals) if p < 0.05 and crosslab_out[t]["total_in_out"]["pct_change"] < 0),
+        "all5_measurable": len(all5_pvals),
+        "all5_nominal_down": sum(1 for d, p in zip(all5_dirs, all5_pvals) if p < 0.05 and d < 0),
+        "all5_nominal_up": sum(1 for d, p in zip(all5_dirs, all5_pvals) if p < 0.05 and d > 0),
+        "all5_bh_down": sum(1 for d, p in zip(all5_dirs, all5_bh) if p < 0.05 and d < 0),
+        "all5_bh_up": sum(1 for d, p in zip(all5_dirs, all5_bh) if p < 0.05 and d > 0),
+        "all5_holm_down": sum(1 for d, p in zip(all5_dirs, all5_holm) if p < 0.05 and d < 0),
+    }
     report["frontier_crosslab_poly8"] = crosslab_out
 
     # Save outputs

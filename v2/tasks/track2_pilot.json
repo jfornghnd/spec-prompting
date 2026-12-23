@@ -1,0 +1,883 @@
+[
+  {
+    "id": "p2_bug_01",
+    "stratum": "bug_with_symptom",
+    "prompt_genre": "github_issue",
+    "title": "Cursor pagination drops rows sharing identical timestamps",
+    "raw_prompt": "Bug: `list_events` in `engine.py` silently skips rows when multiple events share the same `created_at` timestamp across a page boundary. For example, when events `evt-101`, `evt-102`, and `evt-103` all have `created_at='2026-03-14T10:00:00Z'` and we paginate with `limit=2`, page 1 returns `evt-101` and `evt-102` but page 2 skips `evt-103` completely. The same drop happens in descending mode as well. Please fix pagination so every row is returned exactly once in deterministic order regardless of page size or duplicate timestamps.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for event stream pagination.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Any, Dict, List, Optional\n\n\nclass CursorError(ValueError):\n    \"\"\"Raised when an opaque pagination cursor cannot be decoded or validated.\"\"\"\n\n\n@dataclass(frozen=True)\nclass EventRow:\n    event_id: str\n    created_at: str  # ISO-8601 UTC timestamp string (sortable, e.g. YYYY-MM-DDTHH:MM:SSZ)\n    payload: Dict[str, Any]\n\n\n@dataclass(frozen=True)\nclass PageResult:\n    items: List[EventRow]\n    next_cursor: Optional[str]\n    has_more: bool\n",
+      "codec.py": "\"\"\"Opaque cursor encoding/decoding helpers.\"\"\"\nfrom __future__ import annotations\n\nimport base64\nimport json\nfrom typing import Any, Dict\n\nfrom models import CursorError\n\n\ndef encode_cursor(data: Dict[str, Any]) -> str:\n    raw = json.dumps(data, sort_keys=True, separators=(\",\", \":\")).encode(\"utf-8\")\n    return base64.urlsafe_b64encode(raw).decode(\"ascii\")\n\n\ndef decode_cursor(token: str) -> Dict[str, Any]:\n    if not isinstance(token, str) or not token:\n        raise CursorError(\"Cursor must be a non-empty string\")\n    try:\n        raw = base64.urlsafe_b64decode(token.encode(\"ascii\"))\n        obj = json.loads(raw.decode(\"utf-8\"))\n    except Exception as exc:\n        raise CursorError(f\"Malformed cursor: {exc}\") from exc\n    if not isinstance(obj, dict):\n        raise CursorError(\"Cursor payload must be a JSON object\")\n    return obj\n",
+      "engine.py": "\"\"\"Cursor-paginated event listing engine.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Iterable, List, Optional\n\nfrom codec import decode_cursor, encode_cursor\nfrom models import CursorError, EventRow, PageResult\n\n\ndef list_events(\n    rows: Iterable[EventRow],\n    limit: int = 20,\n    cursor: Optional[str] = None,\n    descending: bool = False,\n) -> PageResult:\n    \"\"\"Return a single page of EventRow items ordered by created_at.\"\"\"\n    if limit <= 0:\n        raise ValueError(\"limit must be positive\")\n\n    ordered: List[EventRow] = sorted(\n        rows,\n        key=lambda r: r.created_at,\n        reverse=descending,\n    )\n\n    if cursor is not None:\n        payload = decode_cursor(cursor)\n        ts = payload.get(\"ts\")\n        if not isinstance(ts, str):\n            raise CursorError(\"Cursor missing valid 'ts' field\")\n        if descending:\n            ordered = [r for r in ordered if r.created_at < ts]\n        else:\n            ordered = [r for r in ordered if r.created_at > ts]\n\n    page_items = ordered[:limit]\n    has_more = len(ordered) > limit\n    next_cursor = encode_cursor({\"ts\": page_items[-1].created_at}) if (has_more and page_items) else None\n    return PageResult(items=page_items, next_cursor=next_cursor, has_more=has_more)\n",
+      "test_visible.py": "\"\"\"Existing regression tests for cursor pagination (distinct timestamps).\"\"\"\nfrom engine import list_events\nfrom models import CursorError, EventRow\n\n\ndef main() -> None:\n    rows = [\n        EventRow(\"alpha-3\", \"2026-04-01T08:02:00Z\", {\"n\": 3}),\n        EventRow(\"alpha-1\", \"2026-04-01T08:00:00Z\", {\"n\": 1}),\n        EventRow(\"alpha-5\", \"2026-04-01T08:04:00Z\", {\"n\": 5}),\n        EventRow(\"alpha-2\", \"2026-04-01T08:01:00Z\", {\"n\": 2}),\n        EventRow(\"alpha-4\", \"2026-04-01T08:03:00Z\", {\"n\": 4}),\n    ]\n\n    p1 = list_events(rows, limit=2)\n    assert [r.event_id for r in p1.items] == [\"alpha-1\", \"alpha-2\"]\n    assert p1.has_more and p1.next_cursor is not None\n\n    p2 = list_events(rows, limit=2, cursor=p1.next_cursor)\n    assert [r.event_id for r in p2.items] == [\"alpha-3\", \"alpha-4\"]\n    assert p2.has_more and p2.next_cursor is not None\n\n    p3 = list_events(rows, limit=2, cursor=p2.next_cursor)\n    assert [r.event_id for r in p3.items] == [\"alpha-5\"]\n    assert not p3.has_more and p3.next_cursor is None\n\n    # Descending order\n    d1 = list_events(rows, limit=3, descending=True)\n    assert [r.event_id for r in d1.items] == [\"alpha-5\", \"alpha-4\", \"alpha-3\"]\n    d2 = list_events(rows, limit=3, cursor=d1.next_cursor, descending=True)\n    assert [r.event_id for r in d2.items] == [\"alpha-2\", \"alpha-1\"]\n    assert not d2.has_more and d2.next_cursor is None\n\n    # Invalid cursor\n    try:\n        list_events(rows, cursor=\"!!!bad!!!\")\n        raise AssertionError(\"Expected CursorError\")\n    except CursorError:\n        pass\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "codec.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Existing test_visible.py passes on pre-fix code (covers distinct timestamps and invalid cursors). Hidden tests treat next_cursor as opaque (any valid encoding using codec.py is accepted), verify total coverage with zero drops and zero duplicates across page sizes in both ascending and descending modes, verify deterministic order independent of input row order, and verify invalid/incomplete cursors raise CursorError. No specific tie-break direction for event_id is forced beyond consistent total order.",
+    "schema_fact_table": {
+      "signature": "def list_events(rows: Iterable[EventRow], limit: int = 20, cursor: Optional[str] = None, descending: bool = False) -> PageResult:",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "limit <= 0",
+          "action_en": "raise ValueError"
+        },
+        {
+          "id": "R2",
+          "condition_en": "cursor is provided and malformed or missing required fields",
+          "action_en": "raise CursorError"
+        },
+        {
+          "id": "R3",
+          "condition_en": "descending is False",
+          "action_en": "sort rows deterministically by (created_at, event_id) ascending and filter strictly past the composite cursor"
+        },
+        {
+          "id": "R4",
+          "condition_en": "descending is True",
+          "action_en": "sort rows deterministically by (created_at, event_id) descending and filter strictly past the composite cursor"
+        },
+        {
+          "id": "R5",
+          "condition_en": "more than limit rows remain after cursor filtering",
+          "action_en": "return the first limit rows with has_more=True and an opaque next_cursor encoding the last returned row's (created_at, event_id)"
+        },
+        {
+          "id": "R6",
+          "condition_en": "at most limit rows remain",
+          "action_en": "return all remaining rows with has_more=False and next_cursor=None"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "Draining all pages for any positive limit returns every input EventRow exactly once with zero drops and zero duplicates."
+        },
+        {
+          "id": "I2",
+          "text": "Pagination output order is deterministic and independent of input iteration order."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "filter by created_at alone without an event_id tie-breaker"
+        },
+        {
+          "id": "B2",
+          "text": "use inclusive >= or <= timestamp comparison that duplicates boundary rows"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Cursor-paginated event listing engine.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Iterable, List, Optional\n\nfrom codec import decode_cursor, encode_cursor\nfrom models import CursorError, EventRow, PageResult\n\n\ndef list_events(\n    rows: Iterable[EventRow],\n    limit: int = 20,\n    cursor: Optional[str] = None,\n    descending: bool = False,\n) -> PageResult:\n    \"\"\"Return a single page of EventRow items ordered deterministically by (created_at, event_id).\"\"\"\n    if limit <= 0:\n        raise ValueError(\"limit must be positive\")\n\n    ordered: List[EventRow] = sorted(\n        rows,\n        key=lambda r: (r.created_at, r.event_id),\n        reverse=descending,\n    )\n\n    if cursor is not None:\n        payload = decode_cursor(cursor)\n        ts = payload.get(\"ts\")\n        eid = payload.get(\"id\")\n        if not isinstance(ts, str) or not isinstance(eid, str):\n            raise CursorError(\"Cursor missing valid 'ts' and 'id' fields\")\n        key_bound = (ts, eid)\n        if descending:\n            ordered = [r for r in ordered if (r.created_at, r.event_id) < key_bound]\n        else:\n            ordered = [r for r in ordered if (r.created_at, r.event_id) > key_bound]\n\n    page_items = ordered[:limit]\n    has_more = len(ordered) > limit\n    next_cursor = (\n        encode_cursor({\"ts\": page_items[-1].created_at, \"id\": page_items[-1].event_id})\n        if (has_more and page_items)\n        else None\n    )\n    return PageResult(items=page_items, next_cursor=next_cursor, has_more=has_more)\n",
+    "broken_variant": "\"\"\"Cursor-paginated event listing engine (broken: uses >= without composite key).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Iterable, List, Optional\n\nfrom codec import decode_cursor, encode_cursor\nfrom models import CursorError, EventRow, PageResult\n\n\ndef list_events(\n    rows: Iterable[EventRow],\n    limit: int = 20,\n    cursor: Optional[str] = None,\n    descending: bool = False,\n) -> PageResult:\n    if limit <= 0:\n        raise ValueError(\"limit must be positive\")\n\n    ordered: List[EventRow] = sorted(\n        rows,\n        key=lambda r: (r.created_at, r.event_id),\n        reverse=descending,\n    )\n\n    if cursor is not None:\n        payload = decode_cursor(cursor)\n        ts = payload.get(\"ts\")\n        if not isinstance(ts, str):\n            raise CursorError(\"Cursor missing valid 'ts' field\")\n        if descending:\n            ordered = [r for r in ordered if r.created_at <= ts]\n        else:\n            ordered = [r for r in ordered if r.created_at >= ts]\n\n    page_items = ordered[:limit]\n    has_more = len(ordered) > limit\n    next_cursor = encode_cursor({\"ts\": page_items[-1].created_at}) if (has_more and page_items) else None\n    return PageResult(items=page_items, next_cursor=next_cursor, has_more=has_more)\n",
+    "hidden_test_code": "\"\"\"Hidden metamorphic tests for tie-breaking cursor pagination.\"\"\"\nfrom engine import list_events\nfrom models import CursorError, EventRow\n\n\ndef drain_all(rows, limit, descending=False):\n    seen = []\n    cursor = None\n    steps = 0\n    max_steps = len(rows) + 5\n    while True:\n        steps += 1\n        assert steps <= max_steps, \"Pagination failed to terminate (possible infinite loop)\"\n        page = list_events(rows, limit=limit, cursor=cursor, descending=descending)\n        assert len(page.items) <= limit\n        seen.extend(page.items)\n        if not page.has_more:\n            assert page.next_cursor is None\n            break\n        assert page.next_cursor is not None\n        assert len(page.items) > 0\n        cursor = page.next_cursor\n    return seen\n\n\ndef main() -> None:\n    rows = [\n        EventRow(\"rec-004\", \"2025-11-22T15:30:01Z\", {\"seq\": 4}),\n        EventRow(\"rec-002\", \"2025-11-22T15:30:00Z\", {\"seq\": 2}),\n        EventRow(\"rec-007\", \"2025-11-22T15:30:01Z\", {\"seq\": 7}),\n        EventRow(\"rec-001\", \"2025-11-22T15:30:00Z\", {\"seq\": 1}),\n        EventRow(\"rec-005\", \"2025-11-22T15:30:01Z\", {\"seq\": 5}),\n        EventRow(\"rec-009\", \"2025-11-22T15:30:02Z\", {\"seq\": 9}),\n        EventRow(\"rec-003\", \"2025-11-22T15:30:01Z\", {\"seq\": 3}),\n        EventRow(\"rec-006\", \"2025-11-22T15:30:01Z\", {\"seq\": 6}),\n        EventRow(\"rec-008\", \"2025-11-22T15:30:01Z\", {\"seq\": 8}),\n    ]\n\n    expected_asc = sorted(rows, key=lambda r: (r.created_at, r.event_id))\n    expected_desc = list(reversed(expected_asc))\n\n    for lim in (1, 2, 3, 4, 9):\n        got = drain_all(rows, limit=lim, descending=False)\n        assert len(got) == len(rows), f\"Dropped or duplicated rows at limit={lim}: got {len(got)}\"\n        assert len({r.event_id for r in got}) == len(rows), f\"Duplicate event_id at limit={lim}\"\n        assert [r.created_at for r in got] == [r.created_at for r in expected_asc]\n        got_again = drain_all(list(reversed(rows)), limit=lim, descending=False)\n        assert [r.event_id for r in got] == [r.event_id for r in got_again]\n\n    for lim in (1, 2, 3, 5):\n        got_d = drain_all(rows, limit=lim, descending=True)\n        assert len(got_d) == len(rows), f\"Descending drop/dup at limit={lim}\"\n        assert len({r.event_id for r in got_d}) == len(rows)\n        assert [r.created_at for r in got_d] == [r.created_at for r in expected_desc]\n        got_d2 = drain_all(list(reversed(rows)), limit=lim, descending=True)\n        assert [r.event_id for r in got_d] == [r.event_id for r in got_d2]\n\n    same_ts = [EventRow(f\"dup-{i:02d}\", \"2025-12-01T00:00:00Z\", {\"i\": i}) for i in range(6)]\n    for desc in (False, True):\n        res = drain_all(same_ts, limit=2, descending=desc)\n        assert len(res) == 6 and len({r.event_id for r in res}) == 6\n\n    for bad in (\"\", \"not-base64!\", \"e30=\"):\n        try:\n            list_events(rows, limit=2, cursor=bad)\n            raise AssertionError(f\"Expected CursorError for {bad!r}\")\n        except CursorError:\n            pass\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_bug_02",
+    "stratum": "bug_with_symptom",
+    "prompt_genre": "github_issue",
+    "title": "Tenant ConfigLoader leaks nested default mutations across tenants",
+    "raw_prompt": "Bug: `ConfigLoader` in `engine.py` leaks nested config changes across tenants and corrupts `BASE_CONFIG`. When we load tenant `acme-corp` with custom webhook headers (`X-Acme-Key`) or call `update_flag('acme-corp', 'beta_search', True)`, subsequently loaded tenants like `globex` (and even already-loaded tenants!) suddenly inherit `acme-corp`'s flags and headers. Also, mutating a config dict returned by `load()`/`get()` or mutating the caller's `overrides` dict afterwards appears to bleed into stored tenant state. Please ensure full tenant and default isolation while keeping deep-merge behavior for nested override dictionaries.",
+    "repo_files": {
+      "defaults.py": "\"\"\"Shared base configuration defaults for multi-tenant deployments.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Dict\n\nBASE_CONFIG: Dict[str, Any] = {\n    \"limits\": {\n        \"max_rpm\": 120,\n        \"burst\": 30,\n    },\n    \"features\": {\n        \"tier\": \"standard\",\n        \"flags\": {\n            \"audit_log\": True,\n            \"export_csv\": False,\n        },\n    },\n    \"webhooks\": {\n        \"timeout_ms\": 3000,\n        \"headers\": {\n            \"User-Agent\": \"PlatformHook/1.0\",\n        },\n    },\n    \"retry\": {\n        \"max_attempts\": 3,\n        \"backoff_ms\": [100, 500, 2000],\n    },\n}\n",
+      "models.py": "\"\"\"Exceptions and data wrappers for tenant configuration.\"\"\"\nfrom __future__ import annotations\n\n\nclass ConfigError(KeyError):\n    \"\"\"Raised when a requested tenant configuration does not exist.\"\"\"\n",
+      "engine.py": "\"\"\"Multi-tenant configuration loader.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Dict, Optional\n\nfrom defaults import BASE_CONFIG\nfrom models import ConfigError\n\n\ndef _merge_dict(base: Dict[str, Any], overrides: Dict[str, Any]) -> Dict[str, Any]:\n    for key, val in overrides.items():\n        if isinstance(val, dict) and isinstance(base.get(key), dict):\n            _merge_dict(base[key], val)\n        else:\n            base[key] = val\n    return base\n\n\nclass ConfigLoader:\n    \"\"\"Loads and stores isolated configurations per tenant.\"\"\"\n\n    def __init__(self) -> None:\n        self._tenants: Dict[str, Dict[str, Any]] = {}\n\n    def load(self, tenant_id: str, overrides: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:\n        cfg = dict(BASE_CONFIG)\n        if overrides:\n            _merge_dict(cfg, overrides)\n        self._tenants[tenant_id] = cfg\n        return cfg\n\n    def get(self, tenant_id: str) -> Dict[str, Any]:\n        if tenant_id not in self._tenants:\n            raise ConfigError(f\"Unknown tenant: {tenant_id}\")\n        return self._tenants[tenant_id]\n\n    def update_flag(self, tenant_id: str, flag_name: str, enabled: bool) -> None:\n        cfg = self.get(tenant_id)\n        cfg[\"features\"][\"flags\"][flag_name] = enabled\n\n    def add_header(self, tenant_id: str, header_name: str, value: str) -> None:\n        cfg = self.get(tenant_id)\n        cfg[\"webhooks\"][\"headers\"][header_name] = value\n",
+      "test_visible.py": "\"\"\"Existing regression tests for ConfigLoader (single tenant).\"\"\"\nfrom engine import ConfigLoader\nfrom models import ConfigError\n\n\ndef main() -> None:\n    loader = ConfigLoader()\n    cfg = loader.load(\"starter-co\", {\"limits\": {\"max_rpm\": 250}})\n    assert cfg[\"limits\"][\"max_rpm\"] == 250\n    assert cfg[\"limits\"][\"burst\"] == 30\n    assert cfg[\"features\"][\"tier\"] == \"standard\"\n    assert cfg[\"webhooks\"][\"timeout_ms\"] == 3000\n\n    loader.update_flag(\"starter-co\", \"export_csv\", True)\n    assert loader.get(\"starter-co\")[\"features\"][\"flags\"][\"export_csv\"] is True\n\n    try:\n        loader.get(\"does-not-exist\")\n        raise AssertionError(\"Expected ConfigError\")\n    except ConfigError:\n        pass\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "defaults.py",
+      "models.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Existing test_visible.py passes on pre-fix code (tests single-tenant deep merge and unknown tenant error). Hidden tests verify BASE_CONFIG immutability, multi-tenant isolation across nested dicts and lists (limits, features.flags, webhooks.headers, retry.backoff_ms), isolation from caller mutation of overrides and returned dicts from load()/get(), and preservation of untouched sibling keys on deep merge.",
+    "schema_fact_table": {
+      "signature": "class ConfigLoader: load(self, tenant_id, overrides=None), get(self, tenant_id), update_flag(self, tenant_id, flag_name, enabled), add_header(self, tenant_id, header_name, value)",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "load(tenant_id, overrides) is called",
+          "action_en": "start from a deep copy of BASE_CONFIG, recursively merge deep-copied nested dict overrides without clobbering untouched sibling keys, store the isolated config, and return a defensive deep copy"
+        },
+        {
+          "id": "R2",
+          "condition_en": "get(tenant_id) is called for a known tenant",
+          "action_en": "return a defensive deep copy of that tenant's stored config"
+        },
+        {
+          "id": "R3",
+          "condition_en": "get, update_flag, or add_header is called for an unknown tenant_id",
+          "action_en": "raise ConfigError"
+        },
+        {
+          "id": "R4",
+          "condition_en": "update_flag or add_header is called for a known tenant",
+          "action_en": "mutate only that tenant's stored config without affecting BASE_CONFIG or any other tenant"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "BASE_CONFIG is never mutated at any nesting depth (dicts or lists)."
+        },
+        {
+          "id": "I2",
+          "text": "Mutating caller overrides or dicts returned by load()/get() never alters stored tenant configs."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "share mutable nested dict or list references between BASE_CONFIG, caller inputs, returned dicts, or separate tenants"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Multi-tenant configuration loader.\"\"\"\nfrom __future__ import annotations\n\nimport copy\nfrom typing import Any, Dict, Optional\n\nfrom defaults import BASE_CONFIG\nfrom models import ConfigError\n\n\ndef _deep_merge(base: Dict[str, Any], overrides: Dict[str, Any]) -> Dict[str, Any]:\n    result = copy.deepcopy(base)\n    for key, val in overrides.items():\n        if isinstance(val, dict) and isinstance(result.get(key), dict):\n            result[key] = _deep_merge(result[key], val)\n        else:\n            result[key] = copy.deepcopy(val)\n    return result\n\n\nclass ConfigLoader:\n    \"\"\"Loads and stores isolated configurations per tenant.\"\"\"\n\n    def __init__(self) -> None:\n        self._tenants: Dict[str, Dict[str, Any]] = {}\n\n    def load(self, tenant_id: str, overrides: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:\n        cfg = copy.deepcopy(BASE_CONFIG)\n        if overrides:\n            cfg = _deep_merge(cfg, overrides)\n        self._tenants[tenant_id] = cfg\n        return copy.deepcopy(cfg)\n\n    def get(self, tenant_id: str) -> Dict[str, Any]:\n        if tenant_id not in self._tenants:\n            raise ConfigError(f\"Unknown tenant: {tenant_id}\")\n        return copy.deepcopy(self._tenants[tenant_id])\n\n    def update_flag(self, tenant_id: str, flag_name: str, enabled: bool) -> None:\n        if tenant_id not in self._tenants:\n            raise ConfigError(f\"Unknown tenant: {tenant_id}\")\n        self._tenants[tenant_id][\"features\"][\"flags\"][flag_name] = enabled\n\n    def add_header(self, tenant_id: str, header_name: str, value: str) -> None:\n        if tenant_id not in self._tenants:\n            raise ConfigError(f\"Unknown tenant: {tenant_id}\")\n        self._tenants[tenant_id][\"webhooks\"][\"headers\"][header_name] = value\n",
+    "broken_variant": "\"\"\"Multi-tenant configuration loader (broken: only 1-level shallow copy).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Dict, Optional\n\nfrom defaults import BASE_CONFIG\nfrom models import ConfigError\n\n\ndef _merge_dict(base: Dict[str, Any], overrides: Dict[str, Any]) -> Dict[str, Any]:\n    for key, val in overrides.items():\n        if isinstance(val, dict) and isinstance(base.get(key), dict):\n            _merge_dict(base[key], val)\n        else:\n            base[key] = val\n    return base\n\n\nclass ConfigLoader:\n    def __init__(self) -> None:\n        self._tenants: Dict[str, Dict[str, Any]] = {}\n\n    def load(self, tenant_id: str, overrides: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:\n        cfg = {k: (dict(v) if isinstance(v, dict) else v) for k, v in BASE_CONFIG.items()}\n        if overrides:\n            _merge_dict(cfg, overrides)\n        self._tenants[tenant_id] = cfg\n        return cfg\n\n    def get(self, tenant_id: str) -> Dict[str, Any]:\n        if tenant_id not in self._tenants:\n            raise ConfigError(f\"Unknown tenant: {tenant_id}\")\n        return self._tenants[tenant_id]\n\n    def update_flag(self, tenant_id: str, flag_name: str, enabled: bool) -> None:\n        cfg = self.get(tenant_id)\n        cfg[\"features\"][\"flags\"][flag_name] = enabled\n\n    def add_header(self, tenant_id: str, header_name: str, value: str) -> None:\n        cfg = self.get(tenant_id)\n        cfg[\"webhooks\"][\"headers\"][header_name] = value\n",
+    "hidden_test_code": "\"\"\"Hidden isolation & non-mutation tests for ConfigLoader.\"\"\"\nimport copy\n\nfrom defaults import BASE_CONFIG\nfrom engine import ConfigLoader\nfrom models import ConfigError\n\n\ndef main() -> None:\n    base_snapshot = copy.deepcopy(BASE_CONFIG)\n    loader = ConfigLoader()\n\n    overrides_n = {\n        \"limits\": {\"max_rpm\": 900},\n        \"features\": {\"flags\": {\"dark_audit\": True, \"export_csv\": True}},\n        \"webhooks\": {\"headers\": {\"X-Trace-Region\": \"eu-1\"}},\n        \"retry\": {\"backoff_ms\": [250, 750]},\n    }\n    cfg_n = loader.load(\"northstar\", overrides_n)\n    cfg_m = loader.load(\"meridian\")\n\n    overrides_n[\"features\"][\"flags\"][\"dark_audit\"] = False\n    overrides_n[\"retry\"][\"backoff_ms\"].append(9999)\n\n    cfg_n[\"features\"][\"flags\"][\"injected\"] = True\n    cfg_n[\"retry\"][\"backoff_ms\"].append(5555)\n    fetched_m = loader.get(\"meridian\")\n    fetched_m[\"webhooks\"][\"headers\"][\"X-Custom-Auth\"] = \"tampered\"\n    fetched_m[\"retry\"][\"backoff_ms\"].append(1234)\n\n    loader.update_flag(\"northstar\", \"fast_export\", True)\n    loader.add_header(\"northstar\", \"X-Custom-Auth\", \"secret-north\")\n\n    cfg_s = loader.load(\"solstice\", {\"features\": {\"tier\": \"enterprise\"}})\n\n    assert BASE_CONFIG == base_snapshot, f\"BASE_CONFIG was mutated: {BASE_CONFIG}\"\n\n    final_n = loader.get(\"northstar\")\n    assert final_n[\"limits\"] == {\"max_rpm\": 900, \"burst\": 30}\n    assert final_n[\"features\"][\"flags\"] == {\n        \"audit_log\": True,\n        \"export_csv\": True,\n        \"dark_audit\": True,\n        \"fast_export\": True,\n    }\n    assert final_n[\"webhooks\"][\"headers\"] == {\n        \"User-Agent\": \"PlatformHook/1.0\",\n        \"X-Trace-Region\": \"eu-1\",\n        \"X-Custom-Auth\": \"secret-north\",\n    }\n    assert final_n[\"retry\"][\"backoff_ms\"] == [250, 750]\n\n    final_m = loader.get(\"meridian\")\n    assert final_m == base_snapshot, f\"meridian polluted: {final_m}\"\n\n    final_s = loader.get(\"solstice\")\n    assert final_s[\"features\"][\"tier\"] == \"enterprise\"\n    assert final_s[\"features\"][\"flags\"] == base_snapshot[\"features\"][\"flags\"]\n    assert final_s[\"webhooks\"][\"headers\"] == base_snapshot[\"webhooks\"][\"headers\"]\n    assert final_s[\"retry\"][\"backoff_ms\"] == base_snapshot[\"retry\"][\"backoff_ms\"]\n\n    cfg_s[\"retry\"][\"backoff_ms\"].clear()\n    assert loader.get(\"solstice\")[\"retry\"][\"backoff_ms\"] == base_snapshot[\"retry\"][\"backoff_ms\"]\n\n    for fn in (\n        lambda: loader.get(\"missing-tenant\"),\n        lambda: loader.update_flag(\"missing-tenant\", \"x\", True),\n        lambda: loader.add_header(\"missing-tenant\", \"X-K\", \"v\"),\n    ):\n        try:\n            fn()\n            raise AssertionError(\"Expected ConfigError\")\n        except ConfigError:\n            pass\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_bug_03",
+    "stratum": "bug_with_symptom",
+    "prompt_genre": "github_issue",
+    "title": "Billing rollup double-counts events at exact midnight UTC",
+    "raw_prompt": "Bug: Customers are getting double-billed whenever a usage event lands at exact midnight UTC. For example, an event for `acct-77` with timestamp `2026-05-01T00:00:00Z` shows up in both the `2026-04-30` daily summary and the `2026-05-01` daily summary returned by `rollup_daily_usage` in `engine.py`. Daily UTC windows should be half-open (`[window_start, window_end)`) so each midnight event belongs exclusively to the new UTC day that starts at that timestamp, with zero double-counting and zero dropped events.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for daily billing rollup.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom datetime import datetime\n\n\n@dataclass(frozen=True)\nclass UsageEvent:\n    event_id: str\n    account_id: str\n    timestamp: str  # ISO-8601 timestamp with timezone (Z or offset)\n    units: int\n    rate_cents: int\n\n\n@dataclass(frozen=True)\nclass WindowSummary:\n    day: str  # YYYY-MM-DD in UTC\n    window_start: datetime\n    window_end: datetime\n    event_count: int\n    total_units: int\n    total_cents: int\n",
+      "timeutil.py": "\"\"\"UTC date and timestamp parsing utilities.\"\"\"\nfrom __future__ import annotations\n\nfrom datetime import date, datetime, timedelta, timezone\nfrom typing import Iterator, Tuple\n\n\ndef parse_utc(ts: str) -> datetime:\n    \"\"\"Parse an ISO-8601 timestamp string and normalize to UTC.\"\"\"\n    normalized = ts[:-1] + \"+00:00\" if ts.endswith(\"Z\") else ts\n    dt = datetime.fromisoformat(normalized)\n    if dt.tzinfo is None:\n        return dt.replace(tzinfo=timezone.utc)\n    return dt.astimezone(timezone.utc)\n\n\ndef utc_day_bounds(day_str: str) -> Tuple[datetime, datetime]:\n    \"\"\"Return (start_utc, end_utc) for a UTC calendar day YYYY-MM-DD.\"\"\"\n    d = date.fromisoformat(day_str)\n    start = datetime(d.year, d.month, d.day, 0, 0, 0, tzinfo=timezone.utc)\n    end = start + timedelta(days=1)\n    return start, end\n\n\ndef iter_day_strings(start_day: str, end_day: str) -> Iterator[str]:\n    \"\"\"Yield YYYY-MM-DD strings inclusively from start_day through end_day.\"\"\"\n    cur = date.fromisoformat(start_day)\n    end = date.fromisoformat(end_day)\n    if cur > end:\n        raise ValueError(\"start_day must be <= end_day\")\n    while cur <= end:\n        yield cur.isoformat()\n        cur += timedelta(days=1)\n",
+      "engine.py": "\"\"\"Daily rate-window billing rollup engine.\"\"\"\nfrom __future__ import annotations\n\nfrom datetime import datetime\nfrom typing import Iterable, List, Optional\n\nfrom models import UsageEvent, WindowSummary\nfrom timeutil import iter_day_strings, parse_utc, utc_day_bounds\n\n\ndef summarize_window(\n    events: Iterable[UsageEvent],\n    day: str,\n    window_start: datetime,\n    window_end: datetime,\n    account_id: Optional[str] = None,\n) -> WindowSummary:\n    \"\"\"Aggregate usage events belonging to a single UTC billing window.\"\"\"\n    count = 0\n    total_units = 0\n    total_cents = 0\n    for ev in events:\n        if account_id is not None and ev.account_id != account_id:\n            continue\n        ts = parse_utc(ev.timestamp)\n        if window_start <= ts <= window_end:\n            count += 1\n            total_units += ev.units\n            total_cents += ev.units * ev.rate_cents\n    return WindowSummary(\n        day=day,\n        window_start=window_start,\n        window_end=window_end,\n        event_count=count,\n        total_units=total_units,\n        total_cents=total_cents,\n    )\n\n\ndef rollup_daily_usage(\n    events: Iterable[UsageEvent],\n    start_day: str,\n    end_day: str,\n    account_id: Optional[str] = None,\n) -> List[WindowSummary]:\n    \"\"\"Produce daily UTC billing summaries from start_day through end_day inclusive.\"\"\"\n    event_list = list(events)\n    summaries: List[WindowSummary] = []\n    for day in iter_day_strings(start_day, end_day):\n        w_start, w_end = utc_day_bounds(day)\n        summaries.append(\n            summarize_window(event_list, day, w_start, w_end, account_id=account_id)\n        )\n    return summaries\n",
+      "test_visible.py": "\"\"\"Existing regression tests for daily billing rollup (mid-day timestamps).\"\"\"\nfrom engine import rollup_daily_usage\nfrom models import UsageEvent\n\n\ndef main() -> None:\n    events = [\n        UsageEvent(\"u1\", \"org-demo\", \"2026-02-10T09:15:00Z\", units=4, rate_cents=25),\n        UsageEvent(\"u2\", \"org-demo\", \"2026-02-10T18:45:00Z\", units=6, rate_cents=25),\n        UsageEvent(\"u3\", \"org-demo\", \"2026-02-11T12:00:00Z\", units=10, rate_cents=30),\n        UsageEvent(\"u4\", \"org-other\", \"2026-02-11T14:00:00Z\", units=5, rate_cents=30),\n    ]\n\n    res = rollup_daily_usage(events, \"2026-02-10\", \"2026-02-11\", account_id=\"org-demo\")\n    assert len(res) == 2\n    assert res[0].day == \"2026-02-10\" and res[0].event_count == 2 and res[0].total_cents == 250\n    assert res[1].day == \"2026-02-11\" and res[1].event_count == 1 and res[1].total_cents == 300\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "timeutil.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Existing test_visible.py passes on pre-fix code (mid-day timestamps only). Hidden tests check half-open [window_start, window_end) boundary membership for exact UTC midnight, non-UTC offset timestamps normalizing to UTC midnight, microsecond-before-midnight events, end-of-range exclusion, and exact conservation of event_count/total_units/total_cents across contiguous daily windows.",
+    "schema_fact_table": {
+      "signature": "def summarize_window(events, day, window_start, window_end, account_id=None) -> WindowSummary; def rollup_daily_usage(events, start_day, end_day, account_id=None) -> List[WindowSummary]",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "account_id is provided and ev.account_id != account_id",
+          "action_en": "skip the event"
+        },
+        {
+          "id": "R2",
+          "condition_en": "parse_utc(ev.timestamp) satisfies window_start <= ts < window_end",
+          "action_en": "include the event in event_count, total_units, and total_cents (units * rate_cents)"
+        },
+        {
+          "id": "R3",
+          "condition_en": "parse_utc(ev.timestamp) is < window_start or >= window_end",
+          "action_en": "exclude the event from that window"
+        },
+        {
+          "id": "R4",
+          "condition_en": "rollup_daily_usage is called for start_day..end_day",
+          "action_en": "return one WindowSummary per UTC day in iter_day_strings(start_day, end_day) using utc_day_bounds(day)"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "An event at exact UTC midnight belongs exclusively to the day whose window_start equals that timestamp."
+        },
+        {
+          "id": "I2",
+          "text": "Summing contiguous daily windows conserves exact event_count, total_units, and total_cents over [start_day 00:00Z, (end_day+1) 00:00Z)."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "use an inclusive upper bound (ts <= window_end) that double-counts midnight boundaries"
+        },
+        {
+          "id": "B2",
+          "text": "use a strict lower bound (window_start < ts) that drops midnight events"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Daily rate-window billing rollup engine.\"\"\"\nfrom __future__ import annotations\n\nfrom datetime import datetime\nfrom typing import Iterable, List, Optional\n\nfrom models import UsageEvent, WindowSummary\nfrom timeutil import iter_day_strings, parse_utc, utc_day_bounds\n\n\ndef summarize_window(\n    events: Iterable[UsageEvent],\n    day: str,\n    window_start: datetime,\n    window_end: datetime,\n    account_id: Optional[str] = None,\n) -> WindowSummary:\n    \"\"\"Aggregate usage events belonging to a single half-open [window_start, window_end) UTC window.\"\"\"\n    count = 0\n    total_units = 0\n    total_cents = 0\n    for ev in events:\n        if account_id is not None and ev.account_id != account_id:\n            continue\n        ts = parse_utc(ev.timestamp)\n        if window_start <= ts < window_end:\n            count += 1\n            total_units += ev.units\n            total_cents += ev.units * ev.rate_cents\n    return WindowSummary(\n        day=day,\n        window_start=window_start,\n        window_end=window_end,\n        event_count=count,\n        total_units=total_units,\n        total_cents=total_cents,\n    )\n\n\ndef rollup_daily_usage(\n    events: Iterable[UsageEvent],\n    start_day: str,\n    end_day: str,\n    account_id: Optional[str] = None,\n) -> List[WindowSummary]:\n    \"\"\"Produce daily UTC billing summaries from start_day through end_day inclusive.\"\"\"\n    event_list = list(events)\n    summaries: List[WindowSummary] = []\n    for day in iter_day_strings(start_day, end_day):\n        w_start, w_end = utc_day_bounds(day)\n        summaries.append(\n            summarize_window(event_list, day, w_start, w_end, account_id=account_id)\n        )\n    return summaries\n",
+    "broken_variant": "\"\"\"Daily rate-window billing rollup engine (broken: strict < drops midnight events).\"\"\"\nfrom __future__ import annotations\n\nfrom datetime import datetime\nfrom typing import Iterable, List, Optional\n\nfrom models import UsageEvent, WindowSummary\nfrom timeutil import iter_day_strings, parse_utc, utc_day_bounds\n\n\ndef summarize_window(\n    events: Iterable[UsageEvent],\n    day: str,\n    window_start: datetime,\n    window_end: datetime,\n    account_id: Optional[str] = None,\n) -> WindowSummary:\n    count = 0\n    total_units = 0\n    total_cents = 0\n    for ev in events:\n        if account_id is not None and ev.account_id != account_id:\n            continue\n        ts = parse_utc(ev.timestamp)\n        if window_start < ts < window_end:\n            count += 1\n            total_units += ev.units\n            total_cents += ev.units * ev.rate_cents\n    return WindowSummary(\n        day=day,\n        window_start=window_start,\n        window_end=window_end,\n        event_count=count,\n        total_units=total_units,\n        total_cents=total_cents,\n    )\n\n\ndef rollup_daily_usage(\n    events: Iterable[UsageEvent],\n    start_day: str,\n    end_day: str,\n    account_id: Optional[str] = None,\n) -> List[WindowSummary]:\n    event_list = list(events)\n    summaries: List[WindowSummary] = []\n    for day in iter_day_strings(start_day, end_day):\n        w_start, w_end = utc_day_bounds(day)\n        summaries.append(\n            summarize_window(event_list, day, w_start, w_end, account_id=account_id)\n        )\n    return summaries\n",
+    "hidden_test_code": "\"\"\"Hidden boundary & conservation tests for UTC midnight billing rollup.\"\"\"\nfrom engine import rollup_daily_usage, summarize_window\nfrom models import UsageEvent\nfrom timeutil import utc_day_bounds\n\n\ndef main() -> None:\n    events = [\n        UsageEvent(\"e-before\", \"cust-901\", \"2025-09-13T23:59:59.999999Z\", units=3, rate_cents=10),\n        UsageEvent(\"e-start\", \"cust-901\", \"2025-09-14T00:00:00Z\", units=2, rate_cents=50),\n        UsageEvent(\"e-late\", \"cust-901\", \"2025-09-14T23:59:59.999999Z\", units=4, rate_cents=20),\n        UsageEvent(\"e-mid-z\", \"cust-901\", \"2025-09-15T00:00:00Z\", units=5, rate_cents=40),\n        UsageEvent(\"e-mid-off\", \"cust-901\", \"2025-09-15T19:00:00-05:00\", units=7, rate_cents=30),\n        UsageEvent(\"e-pos-off\", \"cust-901\", \"2025-09-17T01:30:00+02:00\", units=1, rate_cents=100),\n        UsageEvent(\"e-after\", \"cust-901\", \"2025-09-17T00:00:00Z\", units=9, rate_cents=15),\n        UsageEvent(\"e-other\", \"cust-902\", \"2025-09-15T00:00:00Z\", units=8, rate_cents=25),\n    ]\n\n    summaries = rollup_daily_usage(events, \"2025-09-14\", \"2025-09-16\", account_id=\"cust-901\")\n    by_day = {s.day: s for s in summaries}\n\n    assert by_day[\"2025-09-14\"].event_count == 2\n    assert by_day[\"2025-09-14\"].total_units == 6\n    assert by_day[\"2025-09-14\"].total_cents == 180\n\n    assert by_day[\"2025-09-15\"].event_count == 1\n    assert by_day[\"2025-09-15\"].total_units == 5\n    assert by_day[\"2025-09-15\"].total_cents == 200\n\n    assert by_day[\"2025-09-16\"].event_count == 2\n    assert by_day[\"2025-09-16\"].total_units == 8\n    assert by_day[\"2025-09-16\"].total_cents == 310\n\n    all_sum = rollup_daily_usage(events, \"2025-09-14\", \"2025-09-17\")\n    assert sum(s.event_count for s in all_sum) == 7\n    assert sum(s.total_units for s in all_sum) == (2 + 4 + 5 + 7 + 1 + 9 + 8)\n    assert sum(s.total_cents for s in all_sum) == (100 + 80 + 200 + 210 + 100 + 135 + 200)\n\n    ws, we = utc_day_bounds(\"2025-09-15\")\n    s15 = summarize_window(events, \"2025-09-15\", ws, we, account_id=\"cust-901\")\n    assert s15.event_count == 1 and s15.total_units == 5\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_bug_04",
+    "stratum": "bug_with_symptom",
+    "prompt_genre": "github_issue",
+    "title": "Webhook RetryScheduler loses backoff state on partial batch failures",
+    "raw_prompt": "Bug: `RetryScheduler.process_batch` in `engine.py` loses retry backoff state whenever a batch partially fails. First, when a batch contains both a succeeding job (`wh-1`) and a failing job (`wh-2` pointing to `https://hooks.acme.test/events`), `wh-2`'s `attempt` count gets reset to 0 so it retries at the base delay indefinitely instead of escalating and transitioning to `dead`. Second, if `send_fn` raises a transport exception (like `TimeoutError`) partway through a batch, all state changes for earlier jobs are discarded and the raising job never advances its backoff, causing duplicate sends. Each job's outcome or exception should be committed independently so an exception counts as a failed delivery attempt for that job without losing state for other jobs.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for webhook delivery and retry scheduling.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Any, Dict, Optional\n\n\n@dataclass(frozen=True)\nclass RetryPolicy:\n    base_delay_s: float = 10.0\n    multiplier: float = 2.0\n    max_delay_s: float = 300.0\n    max_attempts: int = 4\n\n\n@dataclass(frozen=True)\nclass DeliveryJob:\n    job_id: str\n    endpoint: str\n    payload: Dict[str, Any]\n    attempt: int = 0\n    next_retry_at: float = 0.0\n    status: str = \"pending\"  # \"pending\" | \"delivered\" | \"dead\"\n    last_error: Optional[str] = None\n\n\n@dataclass(frozen=True)\nclass DeliveryOutcome:\n    job_id: str\n    ok: bool\n    status_code: Optional[int] = None\n    error: Optional[str] = None\n",
+      "policy.py": "\"\"\"Exponential backoff calculation helper.\"\"\"\nfrom __future__ import annotations\n\nfrom models import RetryPolicy\n\n\ndef compute_backoff_delay(policy: RetryPolicy, attempt_number: int) -> float:\n    \"\"\"Compute retry delay in seconds for 1-based failed attempt_number.\"\"\"\n    if attempt_number <= 0:\n        raise ValueError(\"attempt_number must be >= 1\")\n    raw = policy.base_delay_s * (policy.multiplier ** (attempt_number - 1))\n    return min(policy.max_delay_s, raw)\n",
+      "engine.py": "\"\"\"Webhook retry scheduler engine.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import replace\nfrom typing import Callable, Dict, List\n\nfrom models import DeliveryJob, DeliveryOutcome, RetryPolicy\nfrom policy import compute_backoff_delay\n\n\nclass RetryScheduler:\n    \"\"\"Schedules and executes webhook delivery batches with exponential backoff.\"\"\"\n\n    def __init__(self, policy: RetryPolicy | None = None) -> None:\n        self.policy = policy or RetryPolicy()\n        self._jobs: Dict[str, DeliveryJob] = {}\n\n    def enqueue(self, job: DeliveryJob) -> None:\n        self._jobs[job.job_id] = job\n\n    def get_job(self, job_id: str) -> DeliveryJob:\n        return self._jobs[job_id]\n\n    def due_jobs(self, now: float) -> List[DeliveryJob]:\n        due = [\n            j for j in self._jobs.values()\n            if j.status == \"pending\" and j.next_retry_at <= now\n        ]\n        due.sort(key=lambda j: (j.next_retry_at, j.job_id))\n        return due\n\n    def process_batch(\n        self,\n        now: float,\n        send_fn: Callable[[DeliveryJob], DeliveryOutcome],\n    ) -> Dict[str, str]:\n        \"\"\"Deliver all due jobs at `now` and return {job_id: new_status}.\"\"\"\n        due = self.due_jobs(now)\n        staged: Dict[str, DeliveryJob] = {}\n        results: Dict[str, str] = {}\n\n        try:\n            for job in due:\n                outcome = send_fn(job)\n                if outcome.ok:\n                    updated = replace(job, status=\"delivered\", last_error=None)\n                else:\n                    next_attempt = job.attempt + 1\n                    err_msg = outcome.error or f\"HTTP {outcome.status_code}\"\n                    if next_attempt >= self.policy.max_attempts:\n                        updated = replace(\n                            job,\n                            attempt=next_attempt,\n                            status=\"dead\",\n                            last_error=err_msg,\n                        )\n                    else:\n                        delay = compute_backoff_delay(self.policy, next_attempt)\n                        updated = replace(\n                            job,\n                            attempt=next_attempt,\n                            next_retry_at=now + delay,\n                            status=\"pending\",\n                            last_error=err_msg,\n                        )\n                staged[job.job_id] = updated\n                results[job.job_id] = updated.status\n        except Exception:\n            return {}\n\n        self._jobs.update(staged)\n        if any(status == \"delivered\" for status in results.values()):\n            for jid, status in results.items():\n                if status == \"pending\":\n                    self._jobs[jid] = replace(self._jobs[jid], attempt=0)\n        return results\n",
+      "test_visible.py": "\"\"\"Existing regression tests for RetryScheduler (uniform batches).\"\"\"\nfrom engine import RetryScheduler\nfrom models import DeliveryJob, DeliveryOutcome, RetryPolicy\n\n\ndef main() -> None:\n    sched = RetryScheduler(RetryPolicy(base_delay_s=10.0, multiplier=2.0, max_delay_s=60.0, max_attempts=3))\n    sched.enqueue(DeliveryJob(\"demo-a\", \"https://example.org/a\", {\"k\": 1}, next_retry_at=0.0))\n    sched.enqueue(DeliveryJob(\"demo-b\", \"https://example.org/b\", {\"k\": 2}, next_retry_at=0.0))\n\n    res = sched.process_batch(100.0, lambda j: DeliveryOutcome(j.job_id, ok=True, status_code=200))\n    assert res == {\"demo-a\": \"delivered\", \"demo-b\": \"delivered\"}\n    assert sched.due_jobs(200.0) == []\n\n    sched2 = RetryScheduler(RetryPolicy(base_delay_s=10.0, multiplier=2.0, max_delay_s=60.0, max_attempts=3))\n    sched2.enqueue(DeliveryJob(\"demo-fail\", \"https://example.org/fail\", {}, next_retry_at=0.0))\n\n    sched2.process_batch(10.0, lambda j: DeliveryOutcome(j.job_id, ok=False, status_code=503, error=\"down\"))\n    j = sched2.get_job(\"demo-fail\")\n    assert j.attempt == 1 and j.next_retry_at == 20.0 and j.status == \"pending\"\n\n    sched2.process_batch(20.0, lambda j: DeliveryOutcome(j.job_id, ok=False, status_code=503, error=\"down\"))\n    j = sched2.get_job(\"demo-fail\")\n    assert j.attempt == 2 and j.next_retry_at == 40.0 and j.status == \"pending\"\n\n    sched2.process_batch(40.0, lambda j: DeliveryOutcome(j.job_id, ok=False, status_code=503, error=\"down\"))\n    j = sched2.get_job(\"demo-fail\")\n    assert j.attempt == 3 and j.status == \"dead\"\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "policy.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Existing test_visible.py passes on pre-fix code (covers uniform all-success batch and single-job failure). Hidden tests verify mixed success+failure batches preserve escalating backoff up to max_delay_s and dead transition at max_attempts, and mid-batch exceptions from send_fn are caught per-job, treated as failed attempts with backoff and last_error recorded, without rolling back or re-delivering sibling jobs.",
+    "schema_fact_table": {
+      "signature": "class RetryScheduler: process_batch(self, now: float, send_fn: Callable[[DeliveryJob], DeliveryOutcome]) -> Dict[str, str]",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "send_fn(job) returns DeliveryOutcome with ok=True",
+          "action_en": "commit status='delivered' and last_error=None for that job"
+        },
+        {
+          "id": "R2",
+          "condition_en": "send_fn(job) returns ok=False or raises an exception, and job.attempt + 1 >= policy.max_attempts",
+          "action_en": "commit attempt=job.attempt + 1, status='dead', and record the error message in last_error"
+        },
+        {
+          "id": "R3",
+          "condition_en": "send_fn(job) returns ok=False or raises an exception, and job.attempt + 1 < policy.max_attempts",
+          "action_en": "commit attempt=job.attempt + 1, status='pending', next_retry_at=now + compute_backoff_delay(policy, attempt), and record the error message in last_error"
+        },
+        {
+          "id": "R4",
+          "condition_en": "a job in the batch fails or raises while other jobs succeed",
+          "action_en": "process and commit every due job independently and return {job_id: new_status} for all due jobs"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "Delivered jobs are never re-queued or re-sent on subsequent process_batch calls."
+        },
+        {
+          "id": "I2",
+          "text": "Failing jobs strictly increment attempt on every failure and respect exponential backoff capped at max_delay_s."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "reset a failing job's attempt counter when sibling jobs in the batch succeed"
+        },
+        {
+          "id": "B2",
+          "text": "discard committed job transitions when send_fn raises an exception mid-batch"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Webhook retry scheduler engine.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import replace\nfrom typing import Callable, Dict, List\n\nfrom models import DeliveryJob, DeliveryOutcome, RetryPolicy\nfrom policy import compute_backoff_delay\n\n\nclass RetryScheduler:\n    \"\"\"Schedules and executes webhook delivery batches with exponential backoff.\"\"\"\n\n    def __init__(self, policy: RetryPolicy | None = None) -> None:\n        self.policy = policy or RetryPolicy()\n        self._jobs: Dict[str, DeliveryJob] = {}\n\n    def enqueue(self, job: DeliveryJob) -> None:\n        self._jobs[job.job_id] = job\n\n    def get_job(self, job_id: str) -> DeliveryJob:\n        return self._jobs[job_id]\n\n    def due_jobs(self, now: float) -> List[DeliveryJob]:\n        due = [\n            j for j in self._jobs.values()\n            if j.status == \"pending\" and j.next_retry_at <= now\n        ]\n        due.sort(key=lambda j: (j.next_retry_at, j.job_id))\n        return due\n\n    def _record_failure(self, job: DeliveryJob, now: float, err_msg: str) -> DeliveryJob:\n        next_attempt = job.attempt + 1\n        if next_attempt >= self.policy.max_attempts:\n            return replace(\n                job,\n                attempt=next_attempt,\n                status=\"dead\",\n                last_error=err_msg,\n            )\n        delay = compute_backoff_delay(self.policy, next_attempt)\n        return replace(\n            job,\n            attempt=next_attempt,\n            next_retry_at=now + delay,\n            status=\"pending\",\n            last_error=err_msg,\n        )\n\n    def process_batch(\n        self,\n        now: float,\n        send_fn: Callable[[DeliveryJob], DeliveryOutcome],\n    ) -> Dict[str, str]:\n        \"\"\"Deliver all due jobs at `now` and return {job_id: new_status}.\"\"\"\n        due = self.due_jobs(now)\n        results: Dict[str, str] = {}\n\n        for job in due:\n            try:\n                outcome = send_fn(job)\n            except Exception as exc:\n                err_msg = str(exc) or type(exc).__name__\n                updated = self._record_failure(job, now, err_msg)\n            else:\n                if outcome.ok:\n                    updated = replace(job, status=\"delivered\", last_error=None)\n                else:\n                    err_msg = outcome.error or f\"HTTP {outcome.status_code}\"\n                    updated = self._record_failure(job, now, err_msg)\n\n            self._jobs[job.job_id] = updated\n            results[job.job_id] = updated.status\n\n        return results\n",
+    "broken_variant": "\"\"\"Webhook retry scheduler engine (broken: rolls back batch on exception).\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import replace\nfrom typing import Callable, Dict, List\n\nfrom models import DeliveryJob, DeliveryOutcome, RetryPolicy\nfrom policy import compute_backoff_delay\n\n\nclass RetryScheduler:\n    def __init__(self, policy: RetryPolicy | None = None) -> None:\n        self.policy = policy or RetryPolicy()\n        self._jobs: Dict[str, DeliveryJob] = {}\n\n    def enqueue(self, job: DeliveryJob) -> None:\n        self._jobs[job.job_id] = job\n\n    def get_job(self, job_id: str) -> DeliveryJob:\n        return self._jobs[job_id]\n\n    def due_jobs(self, now: float) -> List[DeliveryJob]:\n        due = [\n            j for j in self._jobs.values()\n            if j.status == \"pending\" and j.next_retry_at <= now\n        ]\n        due.sort(key=lambda j: (j.next_retry_at, j.job_id))\n        return due\n\n    def process_batch(\n        self,\n        now: float,\n        send_fn: Callable[[DeliveryJob], DeliveryOutcome],\n    ) -> Dict[str, str]:\n        due = self.due_jobs(now)\n        staged: Dict[str, DeliveryJob] = {}\n        results: Dict[str, str] = {}\n\n        try:\n            for job in due:\n                outcome = send_fn(job)\n                if outcome.ok:\n                    updated = replace(job, status=\"delivered\", last_error=None)\n                else:\n                    next_attempt = job.attempt + 1\n                    err_msg = outcome.error or f\"HTTP {outcome.status_code}\"\n                    if next_attempt >= self.policy.max_attempts:\n                        updated = replace(job, attempt=next_attempt, status=\"dead\", last_error=err_msg)\n                    else:\n                        delay = compute_backoff_delay(self.policy, next_attempt)\n                        updated = replace(\n                            job,\n                            attempt=next_attempt,\n                            next_retry_at=now + delay,\n                            status=\"pending\",\n                            last_error=err_msg,\n                        )\n                staged[job.job_id] = updated\n                results[job.job_id] = updated.status\n        except Exception:\n            return {}\n\n        self._jobs.update(staged)\n        return results\n",
+    "hidden_test_code": "\"\"\"Hidden tests for partial batch failure & mid-batch exception backoff retention.\"\"\"\nfrom engine import RetryScheduler\nfrom models import DeliveryJob, DeliveryOutcome, RetryPolicy\n\n\ndef main() -> None:\n    policy = RetryPolicy(base_delay_s=5.0, multiplier=3.0, max_delay_s=40.0, max_attempts=4)\n    sched = RetryScheduler(policy)\n\n    sched.enqueue(DeliveryJob(\"j-alpha\", \"https://sink.example.net/v1/a\", {\"n\": 1}, next_retry_at=0.0))\n    sched.enqueue(DeliveryJob(\"j-beta\", \"https://sink.example.net/v1/b\", {\"n\": 2}, next_retry_at=0.0))\n\n    def send_mixed(job: DeliveryJob) -> DeliveryOutcome:\n        if job.job_id == \"j-alpha\":\n            return DeliveryOutcome(job.job_id, ok=True, status_code=202)\n        return DeliveryOutcome(job.job_id, ok=False, status_code=502, error=\"bad gateway\")\n\n    r1 = sched.process_batch(100.0, send_mixed)\n    assert r1 == {\"j-alpha\": \"delivered\", \"j-beta\": \"pending\"}\n    assert sched.get_job(\"j-alpha\").status == \"delivered\"\n    beta = sched.get_job(\"j-beta\")\n    assert beta.attempt == 1 and beta.next_retry_at == 105.0\n\n    sched.enqueue(DeliveryJob(\"j-ok2\", \"https://sink.example.net/v1/ok2\", {}, next_retry_at=105.0))\n    r2 = sched.process_batch(105.0, lambda j: DeliveryOutcome(j.job_id, ok=(j.job_id != \"j-beta\"), error=\"err\"))\n    assert r2[\"j-ok2\"] == \"delivered\" and r2[\"j-beta\"] == \"pending\"\n    beta = sched.get_job(\"j-beta\")\n    assert beta.attempt == 2 and beta.next_retry_at == 120.0\n\n    sched.process_batch(120.0, lambda j: DeliveryOutcome(j.job_id, ok=False, error=\"err\"))\n    beta = sched.get_job(\"j-beta\")\n    assert beta.attempt == 3 and beta.next_retry_at == 160.0\n\n    sched.process_batch(160.0, lambda j: DeliveryOutcome(j.job_id, ok=False, error=\"err\"))\n    beta = sched.get_job(\"j-beta\")\n    assert beta.attempt == 4 and beta.status == \"dead\"\n    assert sched.due_jobs(9999.0) == []\n\n    sched_ex = RetryScheduler(policy)\n    sched_ex.enqueue(DeliveryJob(\"j-gamma\", \"https://sink.example.net/v1/c\", {}, next_retry_at=0.0))\n    sched_ex.enqueue(DeliveryJob(\"j-delta\", \"https://sink.example.net/v1/d\", {}, next_retry_at=0.0))\n    sched_ex.enqueue(DeliveryJob(\"j-eps\", \"https://sink.example.net/v1/e\", {}, next_retry_at=0.0))\n\n    delivered_calls = []\n\n    def send_with_crash(job: DeliveryJob) -> DeliveryOutcome:\n        delivered_calls.append(job.job_id)\n        if job.job_id == \"j-delta\":\n            raise ConnectionError(\"socket reset by peer\")\n        return DeliveryOutcome(job.job_id, ok=True, status_code=200)\n\n    res_ex = sched_ex.process_batch(500.0, send_with_crash)\n    assert sched_ex.get_job(\"j-gamma\").status == \"delivered\"\n    assert sched_ex.get_job(\"j-eps\").status == \"delivered\"\n    delta = sched_ex.get_job(\"j-delta\")\n    assert delta.status == \"pending\"\n    assert delta.attempt == 1\n    assert delta.next_retry_at == 505.0\n    assert delta.last_error and \"socket reset\" in delta.last_error\n    assert res_ex == {\"j-gamma\": \"delivered\", \"j-delta\": \"pending\", \"j-eps\": \"delivered\"}\n\n    delivered_calls.clear()\n    sched_ex.process_batch(501.0, send_with_crash)\n    assert delivered_calls == []\n\n    sched_ex.process_batch(505.0, send_with_crash)\n    assert delivered_calls == [\"j-delta\"]\n    delta2 = sched_ex.get_job(\"j-delta\")\n    assert delta2.attempt == 2 and delta2.next_retry_at == 520.0\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_bug_05",
+    "stratum": "bug_with_symptom",
+    "prompt_genre": "github_issue",
+    "title": "Markdown link sanitizer corrupts query strings, URL parentheses, and nested brackets",
+    "raw_prompt": "Bug: `sanitize_markdown_links` in `engine.py` mangles valid Markdown links that contain query strings, parentheses inside URLs, or nested square brackets in the link text. For instance, `[Release [v3] notes](https://docs.acme.io/guide_(en)?tab=api&v=3)` loses its `?tab=api&v=3` query string, truncates at the `)` inside `guide_(en)`, and fails to match the outer label because of `[v3]`. Unsafe links like `javascript:alert(1)` must still be neutralized according to `SanitizePolicy` (including when their labels have nested brackets or their URLs have parens).",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for Markdown link sanitization.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Tuple\n\n\n@dataclass(frozen=True)\nclass SanitizePolicy:\n    allowed_schemes: Tuple[str, ...] = (\"http\", \"https\", \"mailto\")\n    strip_blocked: bool = True  # True: keep plain label text; False: replace URL with '#'\n\n\n@dataclass(frozen=True)\nclass SanitizeResult:\n    text: str\n    links_checked: int\n    links_blocked: int\n",
+      "url_check.py": "\"\"\"URL scheme validation helpers.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Tuple\nfrom urllib.parse import urlparse\n\n\ndef is_allowed_url(raw_url: str, allowed_schemes: Tuple[str, ...]) -> bool:\n    \"\"\"Return True if raw_url uses an allowed scheme or is a safe relative path/anchor.\"\"\"\n    cleaned = raw_url.strip()\n    if not cleaned:\n        return False\n    if cleaned.startswith((\"/\", \"#\")):\n        return True\n    parsed = urlparse(cleaned)\n    scheme = (parsed.scheme or \"\").lower()\n    if not scheme:\n        first_seg = cleaned.split(\"/\", 1)[0].split(\"?\", 1)[0].split(\"#\", 1)[0]\n        return \":\" not in first_seg\n    return scheme in {s.lower() for s in allowed_schemes}\n",
+      "engine.py": "\"\"\"Markdown link sanitizer engine.\"\"\"\nfrom __future__ import annotations\n\nimport re\nfrom typing import Optional\n\nfrom models import SanitizePolicy, SanitizeResult\nfrom url_check import is_allowed_url\n\n_LINK_RE = re.compile(r\"\\[([^\\]]+)\\]\\(([^)]+)\\)\")\n\n\ndef _clean_url(url: str) -> str:\n    return url.strip().split(\"?\", 1)[0]\n\n\ndef sanitize_markdown_links(\n    text: str,\n    policy: Optional[SanitizePolicy] = None,\n) -> SanitizeResult:\n    \"\"\"Sanitize Markdown [label](url) links according to policy.\"\"\"\n    pol = policy or SanitizePolicy()\n    checked = 0\n    blocked = 0\n\n    def _replace(match: re.Match[str]) -> str:\n        nonlocal checked, blocked\n        label = match.group(1)\n        url = _clean_url(match.group(2))\n        checked += 1\n        if is_allowed_url(url, pol.allowed_schemes):\n            return f\"[{label}]({url})\"\n        blocked += 1\n        if pol.strip_blocked:\n            return label\n        return f\"[{label}](#)\"\n\n    out = _LINK_RE.sub(_replace, text)\n    return SanitizeResult(text=out, links_checked=checked, links_blocked=blocked)\n",
+      "test_visible.py": "\"\"\"Existing regression tests for Markdown link sanitizer (flat links without query strings or URL parens).\"\"\"\nfrom engine import sanitize_markdown_links\nfrom models import SanitizePolicy\n\n\ndef main() -> None:\n    src = \"Visit [Home](https://example.com/home) or [Download](ftp://files.example.com/archive.zip).\"\n    r1 = sanitize_markdown_links(src)\n    assert r1.text == \"Visit [Home](https://example.com/home) or Download.\"\n    assert r1.links_checked == 2 and r1.links_blocked == 1\n\n    r2 = sanitize_markdown_links(src, SanitizePolicy(strip_blocked=False))\n    assert r2.text == \"Visit [Home](https://example.com/home) or [Download](#).\"\n    assert r2.links_checked == 2 and r2.links_blocked == 1\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "url_check.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Existing test_visible.py passes on pre-fix code (covers flat links without query strings or nested brackets). Hidden tests verify balanced nested brackets in link labels, balanced parentheses inside URLs, intact query strings and fragments, neutralization of disallowed schemes (including mixed-case/whitespace and nested labels/parens) under both strip_blocked=True and strip_blocked=False, accurate links_checked/links_blocked counts, and preservation of unmatched brackets.",
+    "schema_fact_table": {
+      "signature": "def sanitize_markdown_links(text: str, policy: Optional[SanitizePolicy] = None) -> SanitizeResult:",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "a balanced [label](url) span is found (supporting nested brackets in label and balanced parentheses in url)",
+          "action_en": "increment links_checked and validate url.strip() via is_allowed_url(url, policy.allowed_schemes)"
+        },
+        {
+          "id": "R2",
+          "condition_en": "the link URL is allowed",
+          "action_en": "emit [label](url.strip()) preserving query strings, fragments, and balanced parentheses verbatim"
+        },
+        {
+          "id": "R3",
+          "condition_en": "the link URL is blocked and policy.strip_blocked is True",
+          "action_en": "increment links_blocked and emit only label"
+        },
+        {
+          "id": "R4",
+          "condition_en": "the link URL is blocked and policy.strip_blocked is False",
+          "action_en": "increment links_blocked and emit [label](#)"
+        },
+        {
+          "id": "R5",
+          "condition_en": "brackets or parentheses are unmatched or not a [label](url) link",
+          "action_en": "preserve the original characters verbatim without incrementing links_checked"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "Allowed URLs retain their full query strings, fragments, and balanced parentheses."
+        },
+        {
+          "id": "I2",
+          "text": "links_checked and links_blocked match the exact count of parsed and blocked links."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "strip query parameters or fragments from allowed URLs"
+        },
+        {
+          "id": "B2",
+          "text": "truncate nested [...] labels or URLs containing balanced (...) with a non-balanced regex"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Markdown link sanitizer engine.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import List, Optional\n\nfrom models import SanitizePolicy, SanitizeResult\nfrom url_check import is_allowed_url\n\n\ndef _find_matching_bracket(text: str, start: int) -> int:\n    depth = 0\n    i = start\n    n = len(text)\n    while i < n:\n        ch = text[i]\n        if ch == \"\\\\\":\n            i += 2\n            continue\n        if ch == \"[\":\n            depth += 1\n        elif ch == \"]\":\n            depth -= 1\n            if depth == 0:\n                return i\n        i += 1\n    return -1\n\n\ndef _find_matching_paren(text: str, start: int) -> int:\n    depth = 0\n    i = start\n    n = len(text)\n    while i < n:\n        ch = text[i]\n        if ch == \"\\\\\":\n            i += 2\n            continue\n        if ch == \"(\":\n            depth += 1\n        elif ch == \")\":\n            depth -= 1\n            if depth == 0:\n                return i\n        i += 1\n    return -1\n\n\ndef sanitize_markdown_links(\n    text: str,\n    policy: Optional[SanitizePolicy] = None,\n) -> SanitizeResult:\n    \"\"\"Sanitize Markdown [label](url) links preserving query strings, balanced parens, and nested brackets.\"\"\"\n    pol = policy or SanitizePolicy()\n    checked = 0\n    blocked = 0\n    out: List[str] = []\n    i = 0\n    n = len(text)\n\n    while i < n:\n        if text[i] == \"[\":\n            close_b = _find_matching_bracket(text, i)\n            if close_b != -1 and close_b + 1 < n and text[close_b + 1] == \"(\":\n                close_p = _find_matching_paren(text, close_b + 1)\n                if close_p != -1:\n                    label = text[i + 1 : close_b]\n                    raw_url = text[close_b + 2 : close_p]\n                    url = raw_url.strip()\n                    checked += 1\n                    if is_allowed_url(url, pol.allowed_schemes):\n                        out.append(f\"[{label}]({url})\")\n                    else:\n                        blocked += 1\n                        if pol.strip_blocked:\n                            out.append(label)\n                        else:\n                            out.append(f\"[{label}](#)\")\n                    i = close_p + 1\n                    continue\n        out.append(text[i])\n        i += 1\n\n    return SanitizeResult(text=\"\".join(out), links_checked=checked, links_blocked=blocked)\n",
+    "broken_variant": "\"\"\"Markdown link sanitizer (broken: fixes query strings but still uses naive regex).\"\"\"\nfrom __future__ import annotations\n\nimport re\nfrom typing import Optional\n\nfrom models import SanitizePolicy, SanitizeResult\nfrom url_check import is_allowed_url\n\n_LINK_RE = re.compile(r\"\\[([^\\]]+)\\]\\(([^)]+)\\)\")\n\n\ndef sanitize_markdown_links(\n    text: str,\n    policy: Optional[SanitizePolicy] = None,\n) -> SanitizeResult:\n    pol = policy or SanitizePolicy()\n    checked = 0\n    blocked = 0\n\n    def _replace(match: re.Match[str]) -> str:\n        nonlocal checked, blocked\n        label = match.group(1)\n        url = match.group(2).strip()\n        checked += 1\n        if is_allowed_url(url, pol.allowed_schemes):\n            return f\"[{label}]({url})\"\n        blocked += 1\n        if pol.strip_blocked:\n            return label\n        return f\"[{label}](#)\"\n\n    out = _LINK_RE.sub(_replace, text)\n    return SanitizeResult(text=out, links_checked=checked, links_blocked=blocked)\n",
+    "hidden_test_code": "\"\"\"Hidden tests for query strings, balanced URL parens, and nested brackets.\"\"\"\nfrom engine import sanitize_markdown_links\nfrom models import SanitizePolicy\n\n\ndef main() -> None:\n    md1 = (\n        \"Read [API [beta] reference](https://portal.northstar.org/spec_(2025)/items?sort=asc&page=4&tag=a%20b#top) \"\n        \"and [See [nested [deep]] doc](https://wiki.solstice.dev/Function_(math)?x=1&y=2).\"\n    )\n    res1 = sanitize_markdown_links(md1)\n    assert res1.text == md1, f\"Corrupted valid link: {res1.text}\"\n    assert res1.links_checked == 2 and res1.links_blocked == 0\n\n    md2 = (\n        \"Bad1: [warn [high]](data:text/html;base64,PGI+eDwvYj4=) \"\n        \"Bad2: [run [now]](   JaVaScRiPt:foo(bar(1)) ) \"\n        \"Good: [mail](mailto:ops@northstar.org?subject=Ping&cc=team@northstar.org)\"\n    )\n    res2 = sanitize_markdown_links(md2, SanitizePolicy(strip_blocked=True))\n    assert res2.text == (\n        \"Bad1: warn [high] \"\n        \"Bad2: run [now] \"\n        \"Good: [mail](mailto:ops@northstar.org?subject=Ping&cc=team@northstar.org)\"\n    ), f\"Unexpected stripped output: {res2.text}\"\n    assert res2.links_checked == 3 and res2.links_blocked == 2\n\n    res2_keep = sanitize_markdown_links(md2, SanitizePolicy(strip_blocked=False))\n    assert res2_keep.text == (\n        \"Bad1: [warn [high]](#) \"\n        \"Bad2: [run [now]](#) \"\n        \"Good: [mail](mailto:ops@northstar.org?subject=Ping&cc=team@northstar.org)\"\n    )\n    assert res2_keep.links_checked == 3 and res2_keep.links_blocked == 2\n\n    md3 = \"Plain [unmatched text and (parens) with [label](not-closed and [ok](/rel/path?k=v&z=1).\"\n    res3 = sanitize_markdown_links(md3)\n    assert res3.text == md3\n    assert res3.links_checked == 1 and res3.links_blocked == 0\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_bug_06",
+    "stratum": "bug_with_symptom",
+    "prompt_genre": "github_issue",
+    "title": "InvertedIndex returns stale doc IDs and inflated scores after update or delete",
+    "raw_prompt": "Bug: `InvertedIndex` in `engine.py` returns stale search hits after documents are updated or deleted. When we update `doc-42` to remove the word `deprecated` and add `migration`, searching for `deprecated` still returns `doc-42`, and updating the same document twice doubles its score on retained terms. Deleting a document also leaves its body and tag terms behind so searches for `obsolete` still return deleted IDs. After any sequence of adds, updates, and deletes, search results and scores should match a freshly built index of only the current live documents.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for the in-memory inverted search index.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass, field\nfrom typing import Tuple\n\n\n@dataclass(frozen=True)\nclass Document:\n    doc_id: str\n    title: str\n    body: str\n    tags: Tuple[str, ...] = field(default_factory=tuple)\n\n\n@dataclass(frozen=True)\nclass SearchHit:\n    doc_id: str\n    score: int\n",
+      "tokenizer.py": "\"\"\"Simple text tokenizer for search indexing.\"\"\"\nfrom __future__ import annotations\n\nimport re\nfrom typing import List\n\n_TOKEN_RE = re.compile(r\"[a-z0-9]+\")\n\n\ndef tokenize(text: str) -> List[str]:\n    return _TOKEN_RE.findall(text.lower())\n",
+      "engine.py": "\"\"\"In-memory inverted search index.\"\"\"\nfrom __future__ import annotations\n\nfrom collections import Counter, defaultdict\nfrom typing import Dict, List\n\nfrom models import Document, SearchHit\nfrom tokenizer import tokenize\n\n\nclass InvertedIndex:\n    \"\"\"Indexes Document titles, bodies, and tags for term-frequency search.\"\"\"\n\n    def __init__(self) -> None:\n        self._docs: Dict[str, Document] = {}\n        self._postings: Dict[str, Dict[str, int]] = defaultdict(dict)\n\n    def _extract_counts(self, doc: Document) -> Counter[str]:\n        counts: Counter[str] = Counter()\n        for tok in tokenize(doc.title):\n            counts[tok] += 2\n        for tag in doc.tags:\n            for tok in tokenize(tag):\n                counts[tok] += 2\n        for tok in tokenize(doc.body):\n            counts[tok] += 1\n        return counts\n\n    def add_or_update(self, doc: Document) -> None:\n        self._docs[doc.doc_id] = doc\n        counts = self._extract_counts(doc)\n        for term, weight in counts.items():\n            prev = self._postings[term].get(doc.doc_id, 0)\n            self._postings[term][doc.doc_id] = prev + weight\n\n    def delete(self, doc_id: str) -> bool:\n        doc = self._docs.pop(doc_id, None)\n        if doc is None:\n            return False\n        for tok in tokenize(doc.title):\n            self._postings[tok].pop(doc_id, None)\n        return True\n\n    def search(self, query: str, limit: int = 10) -> List[SearchHit]:\n        terms = tokenize(query)\n        if not terms or limit <= 0:\n            return []\n        scores: Counter[str] = Counter()\n        for term in set(terms):\n            for doc_id, weight in self._postings.get(term, {}).items():\n                scores[doc_id] += weight\n        ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))\n        return [SearchHit(doc_id=did, score=sc) for did, sc in ranked[:limit]]\n",
+      "test_visible.py": "\"\"\"Existing regression tests for InvertedIndex (fresh inserts and search).\"\"\"\nfrom engine import InvertedIndex\nfrom models import Document\n\n\ndef main() -> None:\n    idx = InvertedIndex()\n    idx.add_or_update(Document(\"intro\", \"Python Basics\", \"Learn python syntax and loops\", (\"tutorial\",)))\n    idx.add_or_update(Document(\"guide\", \"Async Guide\", \"Python async tasks with python loops\", (\"async\",)))\n    idx.add_or_update(Document(\"faq\", \"Common FAQ\", \"Answers about installation\", (\"help\",)))\n\n    hits = idx.search(\"python\")\n    assert [h.doc_id for h in hits] == [\"intro\", \"guide\"]\n    assert hits[0].score == 3 and hits[1].score == 2\n\n    tag_hits = idx.search(\"async\")\n    assert [h.doc_id for h in tag_hits] == [\"guide\"]\n\n    assert idx.delete(\"nonexistent\") is False\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "tokenizer.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Existing test_visible.py passes on pre-fix code (covers fresh inserts, ranking, and deleting missing IDs). Hidden tests verify that updating a document removes old title/body/tag postings and does not double-count retained terms, deleting removes all title/body/tag postings, re-inserting works cleanly, and search results and scores match a freshly constructed InvertedIndex over the final live documents.",
+    "schema_fact_table": {
+      "signature": "class InvertedIndex: add_or_update(self, doc: Document) -> None, delete(self, doc_id: str) -> bool, search(self, query: str, limit: int = 10) -> List[SearchHit]",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "add_or_update(doc) is called for an existing doc_id",
+          "action_en": "remove all previous title, body, and tag postings for doc.doc_id before indexing the new document"
+        },
+        {
+          "id": "R2",
+          "condition_en": "add_or_update(doc) indexes a document",
+          "action_en": "set posting weights from the document's current title (2x), tags (2x), and body (1x) tokens without accumulating prior weights"
+        },
+        {
+          "id": "R3",
+          "condition_en": "delete(doc_id) is called for an existing doc_id",
+          "action_en": "remove doc_id from stored documents and purge all of its title, body, and tag postings, returning True"
+        },
+        {
+          "id": "R4",
+          "condition_en": "delete(doc_id) is called for a missing doc_id",
+          "action_en": "return False without mutating the index"
+        },
+        {
+          "id": "R5",
+          "condition_en": "search(query, limit) is called",
+          "action_en": "sum posting weights across unique query tokens and return top limit SearchHit entries sorted by (-score, doc_id)"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "After any sequence of adds, updates, deletes, and re-inserts, search(query) produces identical SearchHit results to a fresh InvertedIndex containing only the final live documents."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "leave stale postings from removed terms or deleted documents in search results"
+        },
+        {
+          "id": "B2",
+          "text": "accumulate old term weights onto new term weights when updating a document"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"In-memory inverted search index.\"\"\"\nfrom __future__ import annotations\n\nfrom collections import Counter, defaultdict\nfrom typing import Dict, List, Set\n\nfrom models import Document, SearchHit\nfrom tokenizer import tokenize\n\n\nclass InvertedIndex:\n    \"\"\"Indexes Document titles, bodies, and tags for term-frequency search.\"\"\"\n\n    def __init__(self) -> None:\n        self._docs: Dict[str, Document] = {}\n        self._postings: Dict[str, Dict[str, int]] = defaultdict(dict)\n        self._doc_terms: Dict[str, Set[str]] = {}\n\n    def _extract_counts(self, doc: Document) -> Counter[str]:\n        counts: Counter[str] = Counter()\n        for tok in tokenize(doc.title):\n            counts[tok] += 2\n        for tag in doc.tags:\n            for tok in tokenize(tag):\n                counts[tok] += 2\n        for tok in tokenize(doc.body):\n            counts[tok] += 1\n        return counts\n\n    def _remove_postings(self, doc_id: str) -> None:\n        old_terms = self._doc_terms.pop(doc_id, None)\n        if not old_terms:\n            return\n        for term in old_terms:\n            posting = self._postings.get(term)\n            if posting is not None:\n                posting.pop(doc_id, None)\n                if not posting:\n                    del self._postings[term]\n\n    def add_or_update(self, doc: Document) -> None:\n        if doc.doc_id in self._docs:\n            self._remove_postings(doc.doc_id)\n        self._docs[doc.doc_id] = doc\n        counts = self._extract_counts(doc)\n        self._doc_terms[doc.doc_id] = set(counts.keys())\n        for term, weight in counts.items():\n            self._postings[term][doc.doc_id] = weight\n\n    def delete(self, doc_id: str) -> bool:\n        doc = self._docs.pop(doc_id, None)\n        if doc is None:\n            return False\n        self._remove_postings(doc_id)\n        return True\n\n    def search(self, query: str, limit: int = 10) -> List[SearchHit]:\n        terms = tokenize(query)\n        if not terms or limit <= 0:\n            return []\n        scores: Counter[str] = Counter()\n        for term in set(terms):\n            for doc_id, weight in self._postings.get(term, {}).items():\n                scores[doc_id] += weight\n        ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))\n        return [SearchHit(doc_id=did, score=sc) for did, sc in ranked[:limit]]\n",
+    "broken_variant": "\"\"\"In-memory inverted search index (broken: filters deleted docs but leaks old postings on update).\"\"\"\nfrom __future__ import annotations\n\nfrom collections import Counter, defaultdict\nfrom typing import Dict, List\n\nfrom models import Document, SearchHit\nfrom tokenizer import tokenize\n\n\nclass InvertedIndex:\n    def __init__(self) -> None:\n        self._docs: Dict[str, Document] = {}\n        self._postings: Dict[str, Dict[str, int]] = defaultdict(dict)\n\n    def _extract_counts(self, doc: Document) -> Counter[str]:\n        counts: Counter[str] = Counter()\n        for tok in tokenize(doc.title):\n            counts[tok] += 2\n        for tag in doc.tags:\n            for tok in tokenize(tag):\n                counts[tok] += 2\n        for tok in tokenize(doc.body):\n            counts[tok] += 1\n        return counts\n\n    def add_or_update(self, doc: Document) -> None:\n        self._docs[doc.doc_id] = doc\n        counts = self._extract_counts(doc)\n        for term, weight in counts.items():\n            self._postings[term][doc.doc_id] = weight\n\n    def delete(self, doc_id: str) -> bool:\n        return self._docs.pop(doc_id, None) is not None\n\n    def search(self, query: str, limit: int = 10) -> List[SearchHit]:\n        terms = tokenize(query)\n        if not terms or limit <= 0:\n            return []\n        scores: Counter[str] = Counter()\n        for term in set(terms):\n            for doc_id, weight in self._postings.get(term, {}).items():\n                if doc_id in self._docs:\n                    scores[doc_id] += weight\n        ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))\n        return [SearchHit(doc_id=did, score=sc) for did, sc in ranked[:limit]]\n",
+    "hidden_test_code": "\"\"\"Hidden metamorphic state-equivalence tests for InvertedIndex updates and deletes.\"\"\"\nfrom engine import InvertedIndex\nfrom models import Document\n\n\ndef main() -> None:\n    idx = InvertedIndex()\n    d1 = Document(\"k-101\", \"Quasar Survey\", \"Deep sky quasar spectra and nebula dust\", (\"astronomy\", \"radio\"))\n    d2 = Document(\"k-102\", \"Alpine Fern\", \"Moss and fern species on damp basalt\", (\"botany\",))\n    d3 = Document(\"k-103\", \"Granite Ridge\", \"Volcanic basalt and granite strata\", (\"geology\", \"field\"))\n    d4 = Document(\"k-104\", \"Lichen Atlas\", \"Arctic lichen growing on granite\", (\"botany\", \"arctic\"))\n\n    for d in (d1, d2, d3, d4):\n        idx.add_or_update(d)\n\n    d1_v2 = Document(\"k-101\", \"Basalt Field\", \"Basalt formations near canyon\", (\"geology\",))\n    idx.add_or_update(d1_v2)\n\n    assert idx.search(\"quasar\") == []\n    assert idx.search(\"nebula\") == []\n    assert idx.search(\"astronomy\") == []\n    assert idx.search(\"radio\") == []\n\n    idx.add_or_update(d1_v2)\n    basalt_hits = idx.search(\"basalt\")\n    assert basalt_hits[0].doc_id == \"k-101\" and basalt_hits[0].score == 3\n\n    assert idx.delete(\"k-102\") is True\n    assert idx.delete(\"k-102\") is False\n    for q in (\"alpine\", \"fern\", \"moss\", \"damp\", \"botany\", \"basalt\"):\n        assert \"k-102\" not in [h.doc_id for h in idx.search(q)]\n\n    assert idx.delete(\"k-104\") is True\n    assert idx.search(\"lichen\") == []\n    assert idx.search(\"arctic\") == []\n    d4_v2 = Document(\"k-104\", \"Nebula Catalog\", \"Bright nebula clouds\", (\"astronomy\",))\n    idx.add_or_update(d4_v2)\n\n    fresh = InvertedIndex()\n    for d in (d1_v2, d3, d4_v2):\n        fresh.add_or_update(d)\n\n    probe_queries = [\n        \"quasar\",\n        \"basalt\",\n        \"granite\",\n        \"geology\",\n        \"nebula\",\n        \"astronomy\",\n        \"botany\",\n        \"fern\",\n        \"lichen\",\n        \"basalt granite\",\n        \"canyon field\",\n    ]\n    for q in probe_queries:\n        assert idx.search(q) == fresh.search(q), f\"Divergence on query {q!r}: {idx.search(q)} != {fresh.search(q)}\"\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_feat_01",
+    "stratum": "underspecified_feature",
+    "prompt_genre": "short_chat",
+    "title": "Add dry-run preview mode to file-sync planner",
+    "raw_prompt": "Can you add a `dry_run: bool = False` option to `sync_directories` in `engine.py` so callers can preview planned creates, updates, and deletes without modifying `target`? Match `SyncReport` in `models.py` (`dry_run` flag and `applied` count) and keep existing real-sync behavior intact.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for file synchronization.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import List\n\n\n@dataclass(frozen=True)\nclass SyncAction:\n    kind: str  # \"create\" | \"update\" | \"delete\" | \"skip\"\n    path: str\n    reason: str\n\n\n@dataclass(frozen=True)\nclass SyncReport:\n    actions: List[SyncAction]\n    applied: int\n    dry_run: bool = False\n",
+      "store.py": "\"\"\"In-memory filesystem abstraction for sync planning and execution.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Dict, List, Optional\n\n\nclass MemoryFS:\n    def __init__(self, initial: Optional[Dict[str, str]] = None) -> None:\n        self._files: Dict[str, str] = dict(initial or {})\n\n    def list_paths(self) -> List[str]:\n        return sorted(self._files.keys())\n\n    def exists(self, path: str) -> bool:\n        return path in self._files\n\n    def read(self, path: str) -> str:\n        return self._files[path]\n\n    def write(self, path: str, content: str) -> None:\n        self._files[path] = content\n\n    def delete(self, path: str) -> None:\n        del self._files[path]\n\n    def snapshot(self) -> Dict[str, str]:\n        return dict(self._files)\n",
+      "engine.py": "\"\"\"Directory synchronization planner and executor.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import List\n\nfrom models import SyncAction, SyncReport\nfrom store import MemoryFS\n\n\ndef sync_directories(\n    source: MemoryFS,\n    target: MemoryFS,\n    delete_extra: bool = False,\n) -> SyncReport:\n    \"\"\"Synchronize files from source into target.\"\"\"\n    actions: List[SyncAction] = []\n    applied = 0\n\n    for path in source.list_paths():\n        src_content = source.read(path)\n        if not target.exists(path):\n            target.write(path, src_content)\n            actions.append(SyncAction(\"create\", path, \"missing in target\"))\n            applied += 1\n        elif target.read(path) != src_content:\n            target.write(path, src_content)\n            actions.append(SyncAction(\"update\", path, \"content differs\"))\n            applied += 1\n\n    if delete_extra:\n        for path in target.list_paths():\n            if not source.exists(path):\n                target.delete(path)\n                actions.append(SyncAction(\"delete\", path, \"removed from source\"))\n                applied += 1\n\n    return SyncReport(actions=actions, applied=applied, dry_run=False)\n",
+      "test_visible.py": "\"\"\"Existing visible tests for sync_directories.\"\"\"\nfrom engine import sync_directories\nfrom store import MemoryFS\n\n\ndef main() -> None:\n    src = MemoryFS({\"a.txt\": \"hello\", \"b.txt\": \"v2\"})\n    dst = MemoryFS({\"b.txt\": \"v1\", \"c.txt\": \"old\"})\n\n    rep = sync_directories(src, dst, delete_extra=True)\n    assert rep.dry_run is False\n    assert rep.applied == 3\n    assert dst.snapshot() == {\"a.txt\": \"hello\", \"b.txt\": \"v2\"}\n\n    kinds = {(a.kind, a.path) for a in rep.actions if a.kind != \"skip\"}\n    assert kinds == {(\"create\", \"a.txt\"), (\"update\", \"b.txt\"), (\"delete\", \"c.txt\")}\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "store.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Admissible-outcome grading: enforces only zero mutations to target on dry_run=True (with or without delete_extra), report.dry_run matching flag, report.applied==0 on dry_run and exact applied mutation count on real run, and exact match of planned mutating (kind, path) operations. Accepts any action ordering, any non-empty reason text, and either omitting or emitting 'skip' actions for unchanged files.",
+    "schema_fact_table": {
+      "signature": "def sync_directories(source: MemoryFS, target: MemoryFS, delete_extra: bool = False, dry_run: bool = False) -> SyncReport:",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "a path exists in source but not target",
+          "action_en": "plan a 'create' SyncAction for that path"
+        },
+        {
+          "id": "R2",
+          "condition_en": "a path exists in both source and target with differing content",
+          "action_en": "plan an 'update' SyncAction for that path"
+        },
+        {
+          "id": "R3",
+          "condition_en": "delete_extra is True and a path exists in target but not source",
+          "action_en": "plan a 'delete' SyncAction for that path"
+        },
+        {
+          "id": "R4",
+          "condition_en": "dry_run is True",
+          "action_en": "return SyncReport(actions=..., applied=0, dry_run=True) without mutating target"
+        },
+        {
+          "id": "R5",
+          "condition_en": "dry_run is False",
+          "action_en": "execute all planned creates, updates, and deletes on target and return SyncReport with applied equal to mutations executed and dry_run=False"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "target.snapshot() is unchanged before and after any call with dry_run=True."
+        },
+        {
+          "id": "I2",
+          "text": "Planned mutating (kind, path) actions in dry_run=True match the exact mutations executed by dry_run=False on the same inputs."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "call target.write or target.delete when dry_run is True"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Directory synchronization planner and executor.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import List\n\nfrom models import SyncAction, SyncReport\nfrom store import MemoryFS\n\n\ndef sync_directories(\n    source: MemoryFS,\n    target: MemoryFS,\n    delete_extra: bool = False,\n    dry_run: bool = False,\n) -> SyncReport:\n    \"\"\"Synchronize files from source into target, or preview planned actions when dry_run=True.\"\"\"\n    actions: List[SyncAction] = []\n\n    for path in source.list_paths():\n        src_content = source.read(path)\n        if not target.exists(path):\n            actions.append(SyncAction(\"create\", path, \"missing in target\"))\n        elif target.read(path) != src_content:\n            actions.append(SyncAction(\"update\", path, \"content differs\"))\n\n    if delete_extra:\n        for path in target.list_paths():\n            if not source.exists(path):\n                actions.append(SyncAction(\"delete\", path, \"removed from source\"))\n\n    if dry_run:\n        return SyncReport(actions=actions, applied=0, dry_run=True)\n\n    applied = 0\n    for act in actions:\n        if act.kind in (\"create\", \"update\"):\n            target.write(act.path, source.read(act.path))\n            applied += 1\n        elif act.kind == \"delete\":\n            target.delete(act.path)\n            applied += 1\n\n    return SyncReport(actions=actions, applied=applied, dry_run=False)\n",
+    "reference_solution_alt": "\"\"\"Directory synchronization planner (alt valid impl: includes skip actions & different order).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import List\n\nfrom models import SyncAction, SyncReport\nfrom store import MemoryFS\n\n\ndef sync_directories(\n    source: MemoryFS,\n    target: MemoryFS,\n    delete_extra: bool = False,\n    dry_run: bool = False,\n) -> SyncReport:\n    actions: List[SyncAction] = []\n    applied = 0\n\n    if delete_extra:\n        for path in reversed(target.list_paths()):\n            if not source.exists(path):\n                actions.append(SyncAction(\"delete\", path, \"extra target file\"))\n                if not dry_run:\n                    target.delete(path)\n                    applied += 1\n\n    for path in reversed(source.list_paths()):\n        src_content = source.read(path)\n        if not target.exists(path):\n            actions.append(SyncAction(\"create\", path, \"new file\"))\n            if not dry_run:\n                target.write(path, src_content)\n                applied += 1\n        elif target.read(path) != src_content:\n            actions.append(SyncAction(\"update\", path, \"modified file\"))\n            if not dry_run:\n                target.write(path, src_content)\n                applied += 1\n        else:\n            actions.append(SyncAction(\"skip\", path, \"unchanged\"))\n\n    return SyncReport(actions=actions, applied=applied, dry_run=dry_run)\n",
+    "broken_variant": "\"\"\"Directory synchronization planner (broken: forgets to guard target.delete on dry_run).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import List\n\nfrom models import SyncAction, SyncReport\nfrom store import MemoryFS\n\n\ndef sync_directories(\n    source: MemoryFS,\n    target: MemoryFS,\n    delete_extra: bool = False,\n    dry_run: bool = False,\n) -> SyncReport:\n    actions: List[SyncAction] = []\n    applied = 0\n\n    for path in source.list_paths():\n        src_content = source.read(path)\n        if not target.exists(path):\n            if not dry_run:\n                target.write(path, src_content)\n                applied += 1\n            actions.append(SyncAction(\"create\", path, \"missing in target\"))\n        elif target.read(path) != src_content:\n            if not dry_run:\n                target.write(path, src_content)\n                applied += 1\n            actions.append(SyncAction(\"update\", path, \"content differs\"))\n\n    if delete_extra:\n        for path in target.list_paths():\n            if not source.exists(path):\n                target.delete(path)\n                actions.append(SyncAction(\"delete\", path, \"removed from source\"))\n                if not dry_run:\n                    applied += 1\n\n    return SyncReport(actions=actions, applied=applied, dry_run=dry_run)\n",
+    "hidden_test_code": "\"\"\"Hidden admissible-outcome tests for dry_run mode in sync_directories.\"\"\"\nfrom engine import sync_directories\nfrom store import MemoryFS\n\n\ndef mutating_ops(report):\n    return {(a.kind, a.path) for a in report.actions if a.kind != \"skip\"}\n\n\ndef main() -> None:\n    src_initial = {\n        \"cfg/app.ini\": \"mode=prod\",\n        \"data/report.csv\": \"id,val\\n1,99\",\n        \"same/keep.txt\": \"identical\",\n    }\n    dst_initial = {\n        \"data/report.csv\": \"id,val\\n1,10\",\n        \"same/keep.txt\": \"identical\",\n        \"old/stale.log\": \"deprecated\",\n    }\n\n    src = MemoryFS(src_initial)\n    dst = MemoryFS(dst_initial)\n\n    preview1 = sync_directories(src, dst, delete_extra=False, dry_run=True)\n    assert preview1.dry_run is True\n    assert preview1.applied == 0\n    assert dst.snapshot() == dst_initial, \"dry_run=True mutated target!\"\n    assert src.snapshot() == src_initial\n    assert mutating_ops(preview1) == {\n        (\"create\", \"cfg/app.ini\"),\n        (\"update\", \"data/report.csv\"),\n    }\n\n    preview2 = sync_directories(src, dst, delete_extra=True, dry_run=True)\n    assert preview2.dry_run is True\n    assert preview2.applied == 0\n    assert dst.snapshot() == dst_initial, \"dry_run=True with delete_extra mutated target!\"\n    assert mutating_ops(preview2) == {\n        (\"create\", \"cfg/app.ini\"),\n        (\"update\", \"data/report.csv\"),\n        (\"delete\", \"old/stale.log\"),\n    }\n\n    real = sync_directories(src, dst, delete_extra=True, dry_run=False)\n    assert real.dry_run is False\n    assert real.applied == 3\n    assert mutating_ops(real) == mutating_ops(preview2)\n    assert dst.snapshot() == src_initial\n\n    preview3 = sync_directories(src, dst, delete_extra=True, dry_run=True)\n    assert preview3.dry_run is True\n    assert preview3.applied == 0\n    assert mutating_ops(preview3) == set()\n    assert dst.snapshot() == src_initial\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_feat_02",
+    "stratum": "underspecified_feature",
+    "prompt_genre": "short_chat",
+    "title": "Add include_tags and exclude_tags filtering to TaskQueue.query",
+    "raw_prompt": "Please add optional `include_tags` and `exclude_tags` parameters (iterables of tag strings, defaulting to `None`) to `TaskQueue.query` in `engine.py`. A task should match `include_tags` only if it has all requested tags, and be excluded if it has any tag in `exclude_tags`; normalize filter tags the same way `TaskQueue.add` already does.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for the in-memory task queue.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Tuple\n\n\n@dataclass(frozen=True)\nclass TaskItem:\n    task_id: str\n    title: str\n    status: str  # e.g. \"queued\", \"running\", \"done\"\n    priority: int\n    tags: Tuple[str, ...] = ()\n",
+      "utils.py": "\"\"\"Tag normalization helpers.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Iterable, Tuple\n\n\ndef normalize_tag(tag: str) -> str:\n    return tag.strip().lower()\n\n\ndef normalize_tags(tags: Iterable[str]) -> Tuple[str, ...]:\n    seen = []\n    for raw in tags:\n        norm = normalize_tag(raw)\n        if norm and norm not in seen:\n            seen.append(norm)\n    return tuple(seen)\n",
+      "engine.py": "\"\"\"Task queue storage and querying service.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Iterable, List, Optional\n\nfrom models import TaskItem\nfrom utils import normalize_tags\n\n\nclass TaskQueue:\n    def __init__(self) -> None:\n        self._items: List[TaskItem] = []\n\n    def add(\n        self,\n        task_id: str,\n        title: str,\n        status: str = \"queued\",\n        priority: int = 0,\n        tags: Iterable[str] = (),\n    ) -> TaskItem:\n        item = TaskItem(\n            task_id=task_id,\n            title=title,\n            status=status,\n            priority=priority,\n            tags=normalize_tags(tags),\n        )\n        self._items.append(item)\n        return item\n\n    def query(\n        self,\n        status: Optional[str] = None,\n        min_priority: Optional[int] = None,\n    ) -> List[TaskItem]:\n        \"\"\"Return matching tasks ordered by priority descending.\"\"\"\n        out: List[TaskItem] = []\n        for item in self._items:\n            if status is not None and item.status != status:\n                continue\n            if min_priority is not None and item.priority < min_priority:\n                continue\n            out.append(item)\n        out.sort(key=lambda t: t.priority, reverse=True)\n        return out\n",
+      "test_visible.py": "\"\"\"Existing visible tests for TaskQueue.\"\"\"\nfrom engine import TaskQueue\n\n\ndef main() -> None:\n    q = TaskQueue()\n    q.add(\"job-1\", \"Sync cache\", status=\"queued\", priority=2, tags=[\"Ops\", \" cache \"])\n    q.add(\"job-2\", \"Build index\", status=\"running\", priority=5, tags=[\"search\"])\n    q.add(\"job-3\", \"Send digest\", status=\"queued\", priority=4, tags=[\"email\"])\n\n    queued = q.query(status=\"queued\")\n    assert [t.task_id for t in queued] == [\"job-3\", \"job-1\"]\n\n    high = q.query(min_priority=4)\n    assert [t.task_id for t in high] == [\"job-2\", \"job-3\"]\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "utils.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Admissible-outcome grading: checks exact matching task ID sets for AND-based include_tags, OR-based exclude_tags, case/whitespace normalization matching utils.normalize_tags, generator/set/list iterables, empty filter iterables acting as no-op, and non-increasing priority order. Does NOT enforce tie-breaking order among tasks with equal priority.",
+    "schema_fact_table": {
+      "signature": "def query(self, status: Optional[str] = None, min_priority: Optional[int] = None, include_tags: Optional[Iterable[str]] = None, exclude_tags: Optional[Iterable[str]] = None) -> List[TaskItem]:",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "include_tags or exclude_tags is provided",
+          "action_en": "normalize tags using the same strip/lowercase normalization as add()"
+        },
+        {
+          "id": "R2",
+          "condition_en": "status or min_priority is provided",
+          "action_en": "keep only tasks matching status and priority >= min_priority"
+        },
+        {
+          "id": "R3",
+          "condition_en": "normalized include_tags is non-empty",
+          "action_en": "keep only tasks whose tags contain all normalized include_tags"
+        },
+        {
+          "id": "R4",
+          "condition_en": "normalized exclude_tags is non-empty",
+          "action_en": "exclude any task whose tags contain any normalized exclude_tag"
+        },
+        {
+          "id": "R5",
+          "condition_en": "matching tasks are collected",
+          "action_en": "return them sorted by priority descending"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "Returned tasks satisfy priority[i] >= priority[i+1] for all adjacent pairs."
+        },
+        {
+          "id": "I2",
+          "text": "Empty include_tags/exclude_tags iterables impose no tag restriction, and single-pass iterables (generators) are handled safely."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "use OR semantics instead of AND semantics for include_tags"
+        },
+        {
+          "id": "B2",
+          "text": "compare raw unnormalized filter tags against normalized stored task tags"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Task queue storage and querying service.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Iterable, List, Optional\n\nfrom models import TaskItem\nfrom utils import normalize_tags\n\n\nclass TaskQueue:\n    def __init__(self) -> None:\n        self._items: List[TaskItem] = []\n\n    def add(\n        self,\n        task_id: str,\n        title: str,\n        status: str = \"queued\",\n        priority: int = 0,\n        tags: Iterable[str] = (),\n    ) -> TaskItem:\n        item = TaskItem(\n            task_id=task_id,\n            title=title,\n            status=status,\n            priority=priority,\n            tags=normalize_tags(tags),\n        )\n        self._items.append(item)\n        return item\n\n    def query(\n        self,\n        status: Optional[str] = None,\n        min_priority: Optional[int] = None,\n        include_tags: Optional[Iterable[str]] = None,\n        exclude_tags: Optional[Iterable[str]] = None,\n    ) -> List[TaskItem]:\n        \"\"\"Return matching tasks ordered by priority descending.\"\"\"\n        inc = frozenset(normalize_tags(include_tags)) if include_tags is not None else frozenset()\n        exc = frozenset(normalize_tags(exclude_tags)) if exclude_tags is not None else frozenset()\n\n        out: List[TaskItem] = []\n        for item in self._items:\n            if status is not None and item.status != status:\n                continue\n            if min_priority is not None and item.priority < min_priority:\n                continue\n            item_tags = frozenset(item.tags)\n            if inc and not inc.issubset(item_tags):\n                continue\n            if exc and not exc.isdisjoint(item_tags):\n                continue\n            out.append(item)\n        out.sort(key=lambda t: t.priority, reverse=True)\n        return out\n",
+    "reference_solution_alt": "\"\"\"Task queue storage and querying service (alt valid impl: all/any + task_id tie-break).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Iterable, List, Optional\n\nfrom models import TaskItem\nfrom utils import normalize_tag, normalize_tags\n\n\nclass TaskQueue:\n    def __init__(self) -> None:\n        self._items: List[TaskItem] = []\n\n    def add(\n        self,\n        task_id: str,\n        title: str,\n        status: str = \"queued\",\n        priority: int = 0,\n        tags: Iterable[str] = (),\n    ) -> TaskItem:\n        item = TaskItem(\n            task_id=task_id,\n            title=title,\n            status=status,\n            priority=priority,\n            tags=normalize_tags(tags),\n        )\n        self._items.append(item)\n        return item\n\n    def query(\n        self,\n        status: Optional[str] = None,\n        min_priority: Optional[int] = None,\n        include_tags: Optional[Iterable[str]] = None,\n        exclude_tags: Optional[Iterable[str]] = None,\n    ) -> List[TaskItem]:\n        inc = [normalize_tag(t) for t in (include_tags or ()) if normalize_tag(t)]\n        exc = [normalize_tag(t) for t in (exclude_tags or ()) if normalize_tag(t)]\n\n        def matches(t: TaskItem) -> bool:\n            if status is not None and t.status != status:\n                return False\n            if min_priority is not None and t.priority < min_priority:\n                return False\n            if inc and not all(tag in t.tags for tag in inc):\n                return False\n            if exc and any(tag in t.tags for tag in exc):\n                return False\n            return True\n\n        return sorted((t for t in self._items if matches(t)), key=lambda t: (-t.priority, t.task_id))\n",
+    "broken_variant": "\"\"\"Task queue storage (broken: OR semantics for include_tags and no normalization).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Iterable, List, Optional\n\nfrom models import TaskItem\nfrom utils import normalize_tags\n\n\nclass TaskQueue:\n    def __init__(self) -> None:\n        self._items: List[TaskItem] = []\n\n    def add(\n        self,\n        task_id: str,\n        title: str,\n        status: str = \"queued\",\n        priority: int = 0,\n        tags: Iterable[str] = (),\n    ) -> TaskItem:\n        item = TaskItem(\n            task_id=task_id,\n            title=title,\n            status=status,\n            priority=priority,\n            tags=normalize_tags(tags),\n        )\n        self._items.append(item)\n        return item\n\n    def query(\n        self,\n        status: Optional[str] = None,\n        min_priority: Optional[int] = None,\n        include_tags: Optional[Iterable[str]] = None,\n        exclude_tags: Optional[Iterable[str]] = None,\n    ) -> List[TaskItem]:\n        inc = set(include_tags or ())\n        exc = set(exclude_tags or ())\n        out: List[TaskItem] = []\n        for item in self._items:\n            if status is not None and item.status != status:\n                continue\n            if min_priority is not None and item.priority < min_priority:\n                continue\n            if inc and not any(t in item.tags for t in inc):\n                continue\n            if exc and any(t in item.tags for t in exc):\n                continue\n            out.append(item)\n        out.sort(key=lambda t: t.priority, reverse=True)\n        return out\n",
+    "hidden_test_code": "\"\"\"Hidden admissible-outcome tests for TaskQueue tag filtering.\"\"\"\nfrom engine import TaskQueue\n\n\ndef assert_non_increasing_priority(items):\n    prios = [t.priority for t in items]\n    assert prios == sorted(prios, reverse=True), f\"Priorities not descending: {prios}\"\n\n\ndef main() -> None:\n    q = TaskQueue()\n    q.add(\"t-801\", \"Invoice run\", status=\"queued\", priority=5, tags=[\"billing\", \"eu-west\", \"urgent\"])\n    q.add(\"t-802\", \"Ledger audit\", status=\"queued\", priority=3, tags=[\"billing\", \"eu-west\", \"archived\"])\n    q.add(\"t-803\", \"GPU train\", status=\"queued\", priority=5, tags=[\"gpu\", \"canary\"])\n    q.add(\"t-804\", \"Canary invoice\", status=\"running\", priority=7, tags=[\"billing\", \"eu-west\", \"canary\"])\n    q.add(\"t-805\", \"EU cleanup\", status=\"queued\", priority=1, tags=[\"eu-west\"])\n    q.add(\"t-806\", \"Plain job\", status=\"queued\", priority=2, tags=[])\n\n    r_inc = q.query(include_tags=(t for t in [\"  BILLING \", \"Eu-West\"]))\n    assert {t.task_id for t in r_inc} == {\"t-801\", \"t-802\", \"t-804\"}\n    assert_non_increasing_priority(r_inc)\n\n    r_exc = q.query(exclude_tags={\"  ARCHIVED\", \"Canary \"})\n    assert {t.task_id for t in r_exc} == {\"t-801\", \"t-805\", \"t-806\"}\n    assert_non_increasing_priority(r_exc)\n\n    r_combo = q.query(\n        status=\"queued\",\n        min_priority=2,\n        include_tags=[\"billing\", \"eu-west\"],\n        exclude_tags=[\"archived\"],\n    )\n    assert [t.task_id for t in r_combo] == [\"t-801\"]\n\n    assert q.query(include_tags=[\"billing\"], exclude_tags=[\"BILLING\"]) == []\n\n    r_all = q.query(include_tags=[], exclude_tags=set())\n    assert len(r_all) == 6\n    assert_non_increasing_priority(r_all)\n\n    assert q.query(include_tags=[\"nonexistent-tag\"]) == []\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_feat_03",
+    "stratum": "underspecified_feature",
+    "prompt_genre": "short_chat",
+    "title": "Add soft-delete and restore to DocumentStore with revision tracking",
+    "raw_prompt": "Add `soft_delete(doc_id)` and `restore(doc_id)` to `DocumentStore` in `engine.py`, plus an optional `include_deleted: bool = False` flag on `get` and `list_ids`. Soft-deleting and restoring should advance `rev` and append a `DocRevision` to `history` (matching `DocRevision.deleted` in `models.py` and preserving content), and unknown doc IDs should raise `NotFoundError`.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for revision-tracked in-memory document store.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass, field\nfrom typing import List\n\n\nclass NotFoundError(KeyError):\n    \"\"\"Raised when a document ID is not found (or soft-deleted and hidden).\"\"\"\n\n\nclass ConflictError(ValueError):\n    \"\"\"Optional error for invalid state transitions.\"\"\"\n\n\n@dataclass(frozen=True)\nclass DocRevision:\n    rev: int\n    content: str\n    updated_at: float\n    deleted: bool = False\n\n\n@dataclass(frozen=True)\nclass DocumentRecord:\n    doc_id: str\n    content: str\n    rev: int\n    deleted: bool = False\n    history: List[DocRevision] = field(default_factory=list)\n",
+      "clock.py": "\"\"\"Deterministic injectable clock for timestamps.\"\"\"\nfrom __future__ import annotations\n\n\nclass ManualClock:\n    def __init__(self, start: float = 100.0, step: float = 1.0) -> None:\n        self._now = start\n        self._step = step\n\n    def now(self) -> float:\n        val = self._now\n        self._now += self._step\n        return val\n",
+      "engine.py": "\"\"\"In-memory document store with revision tracking.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Dict, List, Optional\n\nfrom clock import ManualClock\nfrom models import DocRevision, DocumentRecord, NotFoundError\n\n\nclass DocumentStore:\n    def __init__(self, clock: Optional[ManualClock] = None) -> None:\n        self._clock = clock or ManualClock()\n        self._docs: Dict[str, DocumentRecord] = {}\n\n    def put(self, doc_id: str, content: str) -> DocumentRecord:\n        existing = self._docs.get(doc_id)\n        next_rev = 1 if existing is None else existing.rev + 1\n        entry = DocRevision(\n            rev=next_rev,\n            content=content,\n            updated_at=self._clock.now(),\n            deleted=False,\n        )\n        history = list(existing.history) if existing is not None else []\n        history.append(entry)\n        record = DocumentRecord(\n            doc_id=doc_id,\n            content=content,\n            rev=next_rev,\n            deleted=False,\n            history=history,\n        )\n        self._docs[doc_id] = record\n        return record\n\n    def get(self, doc_id: str) -> DocumentRecord:\n        record = self._docs.get(doc_id)\n        if record is None:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        return record\n\n    def list_ids(self) -> List[str]:\n        return sorted(self._docs.keys())\n\n    def history(self, doc_id: str) -> List[DocRevision]:\n        record = self._docs.get(doc_id)\n        if record is None:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        return list(record.history)\n",
+      "test_visible.py": "\"\"\"Existing visible tests for DocumentStore.\"\"\"\nfrom clock import ManualClock\nfrom engine import DocumentStore\nfrom models import NotFoundError\n\n\ndef main() -> None:\n    store = DocumentStore(ManualClock(start=10.0, step=5.0))\n    r1 = store.put(\"readme\", \"v1\")\n    assert r1.rev == 1 and r1.content == \"v1\" and r1.deleted is False\n\n    r2 = store.put(\"readme\", \"v2\")\n    assert r2.rev == 2 and r2.content == \"v2\"\n    assert store.get(\"readme\").content == \"v2\"\n    assert store.list_ids() == [\"readme\"]\n    assert [h.rev for h in store.history(\"readme\")] == [1, 2]\n\n    try:\n        store.get(\"unknown\")\n        raise AssertionError(\"Expected NotFoundError\")\n    except NotFoundError:\n        pass\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "clock.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Admissible-outcome grading: tests active->soft_delete->restore->put transitions, revision increments, DocRevision.deleted flags and history growth, content preservation, default vs include_deleted=True on get/list_ids, and NotFoundError on unknown IDs. Does NOT prescribe return value of soft_delete/restore (either DocumentRecord or None passes) or double-delete/restore-active policy (idempotent vs ConflictError).",
+    "schema_fact_table": {
+      "signature": "class DocumentStore: soft_delete(self, doc_id: str), restore(self, doc_id: str), get(self, doc_id: str, include_deleted: bool = False) -> DocumentRecord, list_ids(self, include_deleted: bool = False) -> List[str]",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "soft_delete(doc_id) or restore(doc_id) is called for an unknown doc_id",
+          "action_en": "raise NotFoundError"
+        },
+        {
+          "id": "R2",
+          "condition_en": "soft_delete(doc_id) is called on an active document",
+          "action_en": "mark deleted=True, preserve content, increment rev by 1, and append a DocRevision(rev, content, clock.now(), deleted=True) to history"
+        },
+        {
+          "id": "R3",
+          "condition_en": "restore(doc_id) is called on a soft-deleted document",
+          "action_en": "mark deleted=False, preserve content, increment rev by 1, and append a DocRevision(rev, content, clock.now(), deleted=False) to history"
+        },
+        {
+          "id": "R4",
+          "condition_en": "get(doc_id, include_deleted=False) is called on a missing or soft-deleted document",
+          "action_en": "raise NotFoundError"
+        },
+        {
+          "id": "R5",
+          "condition_en": "get(doc_id, include_deleted=True) is called on an existing document (active or soft-deleted)",
+          "action_en": "return the DocumentRecord"
+        },
+        {
+          "id": "R6",
+          "condition_en": "list_ids(include_deleted=...) is called",
+          "action_en": "return sorted doc_ids excluding soft-deleted docs unless include_deleted is True"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "Every active->soft_delete and soft_delete->restore transition monotonically increments rev and appends a matching DocRevision entry."
+        },
+        {
+          "id": "I2",
+          "text": "Soft-deleting and restoring preserve the document's latest content."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "permanently erase the document or its history on soft_delete"
+        },
+        {
+          "id": "B2",
+          "text": "mutate deleted status without bumping rev and appending to history"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"In-memory document store with revision tracking, soft-delete, and restore.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Dict, List, Optional\n\nfrom clock import ManualClock\nfrom models import DocRevision, DocumentRecord, NotFoundError\n\n\nclass DocumentStore:\n    def __init__(self, clock: Optional[ManualClock] = None) -> None:\n        self._clock = clock or ManualClock()\n        self._docs: Dict[str, DocumentRecord] = {}\n\n    def put(self, doc_id: str, content: str) -> DocumentRecord:\n        existing = self._docs.get(doc_id)\n        next_rev = 1 if existing is None else existing.rev + 1\n        entry = DocRevision(\n            rev=next_rev,\n            content=content,\n            updated_at=self._clock.now(),\n            deleted=False,\n        )\n        history = list(existing.history) if existing is not None else []\n        history.append(entry)\n        record = DocumentRecord(\n            doc_id=doc_id,\n            content=content,\n            rev=next_rev,\n            deleted=False,\n            history=history,\n        )\n        self._docs[doc_id] = record\n        return record\n\n    def soft_delete(self, doc_id: str) -> DocumentRecord:\n        existing = self._docs.get(doc_id)\n        if existing is None:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        if existing.deleted:\n            return existing\n        next_rev = existing.rev + 1\n        entry = DocRevision(\n            rev=next_rev,\n            content=existing.content,\n            updated_at=self._clock.now(),\n            deleted=True,\n        )\n        history = list(existing.history) + [entry]\n        record = DocumentRecord(\n            doc_id=doc_id,\n            content=existing.content,\n            rev=next_rev,\n            deleted=True,\n            history=history,\n        )\n        self._docs[doc_id] = record\n        return record\n\n    def restore(self, doc_id: str) -> DocumentRecord:\n        existing = self._docs.get(doc_id)\n        if existing is None:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        if not existing.deleted:\n            return existing\n        next_rev = existing.rev + 1\n        entry = DocRevision(\n            rev=next_rev,\n            content=existing.content,\n            updated_at=self._clock.now(),\n            deleted=False,\n        )\n        history = list(existing.history) + [entry]\n        record = DocumentRecord(\n            doc_id=doc_id,\n            content=existing.content,\n            rev=next_rev,\n            deleted=False,\n            history=history,\n        )\n        self._docs[doc_id] = record\n        return record\n\n    def get(self, doc_id: str, include_deleted: bool = False) -> DocumentRecord:\n        record = self._docs.get(doc_id)\n        if record is None or (record.deleted and not include_deleted):\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        return record\n\n    def list_ids(self, include_deleted: bool = False) -> List[str]:\n        return sorted(\n            did for did, rec in self._docs.items()\n            if include_deleted or not rec.deleted\n        )\n\n    def history(self, doc_id: str) -> List[DocRevision]:\n        record = self._docs.get(doc_id)\n        if record is None:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        return list(record.history)\n",
+    "reference_solution_alt": "\"\"\"In-memory document store (alt valid impl: returns None & raises ConflictError on redundant transition).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Dict, List, Optional\n\nfrom clock import ManualClock\nfrom models import ConflictError, DocRevision, DocumentRecord, NotFoundError\n\n\nclass DocumentStore:\n    def __init__(self, clock: Optional[ManualClock] = None) -> None:\n        self._clock = clock or ManualClock()\n        self._history: Dict[str, List[DocRevision]] = {}\n\n    def _build_record(self, doc_id: str) -> DocumentRecord:\n        revs = self._history[doc_id]\n        latest = revs[-1]\n        return DocumentRecord(\n            doc_id=doc_id,\n            content=latest.content,\n            rev=latest.rev,\n            deleted=latest.deleted,\n            history=list(revs),\n        )\n\n    def put(self, doc_id: str, content: str) -> DocumentRecord:\n        revs = self._history.setdefault(doc_id, [])\n        next_rev = len(revs) + 1\n        revs.append(DocRevision(rev=next_rev, content=content, updated_at=self._clock.now(), deleted=False))\n        return self._build_record(doc_id)\n\n    def soft_delete(self, doc_id: str) -> None:\n        if doc_id not in self._history:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        revs = self._history[doc_id]\n        if revs[-1].deleted:\n            raise ConflictError(f\"Document already deleted: {doc_id}\")\n        revs.append(\n            DocRevision(\n                rev=revs[-1].rev + 1,\n                content=revs[-1].content,\n                updated_at=self._clock.now(),\n                deleted=True,\n            )\n        )\n\n    def restore(self, doc_id: str) -> None:\n        if doc_id not in self._history:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        revs = self._history[doc_id]\n        if not revs[-1].deleted:\n            raise ConflictError(f\"Document is not deleted: {doc_id}\")\n        revs.append(\n            DocRevision(\n                rev=revs[-1].rev + 1,\n                content=revs[-1].content,\n                updated_at=self._clock.now(),\n                deleted=False,\n            )\n        )\n\n    def get(self, doc_id: str, include_deleted: bool = False) -> DocumentRecord:\n        if doc_id not in self._history:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        rec = self._build_record(doc_id)\n        if rec.deleted and not include_deleted:\n            raise NotFoundError(f\"Document deleted: {doc_id}\")\n        return rec\n\n    def list_ids(self, include_deleted: bool = False) -> List[str]:\n        return sorted(\n            did for did, revs in self._history.items()\n            if include_deleted or not revs[-1].deleted\n        )\n\n    def history(self, doc_id: str) -> List[DocRevision]:\n        if doc_id not in self._history:\n            raise NotFoundError(f\"Document not found: {doc_id}\")\n        return list(self._history[doc_id])\n",
+    "broken_variant": "\"\"\"In-memory document store (broken: flips deleted flag without advancing rev or history).\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import replace\nfrom typing import Dict, List, Optional\n\nfrom clock import ManualClock\nfrom models import DocRevision, DocumentRecord, NotFoundError\n\n\nclass DocumentStore:\n    def __init__(self, clock: Optional[ManualClock] = None) -> None:\n        self._clock = clock or ManualClock()\n        self._docs: Dict[str, DocumentRecord] = {}\n\n    def put(self, doc_id: str, content: str) -> DocumentRecord:\n        existing = self._docs.get(doc_id)\n        next_rev = 1 if existing is None else existing.rev + 1\n        entry = DocRevision(rev=next_rev, content=content, updated_at=self._clock.now(), deleted=False)\n        history = list(existing.history) if existing is not None else []\n        history.append(entry)\n        record = DocumentRecord(doc_id=doc_id, content=content, rev=next_rev, deleted=False, history=history)\n        self._docs[doc_id] = record\n        return record\n\n    def soft_delete(self, doc_id: str) -> DocumentRecord:\n        existing = self._docs.get(doc_id)\n        if existing is None:\n            raise NotFoundError(doc_id)\n        updated = replace(existing, deleted=True)\n        self._docs[doc_id] = updated\n        return updated\n\n    def restore(self, doc_id: str) -> DocumentRecord:\n        existing = self._docs.get(doc_id)\n        if existing is None:\n            raise NotFoundError(doc_id)\n        updated = replace(existing, deleted=False)\n        self._docs[doc_id] = updated\n        return updated\n\n    def get(self, doc_id: str, include_deleted: bool = False) -> DocumentRecord:\n        record = self._docs.get(doc_id)\n        if record is None or (record.deleted and not include_deleted):\n            raise NotFoundError(doc_id)\n        return record\n\n    def list_ids(self, include_deleted: bool = False) -> List[str]:\n        return sorted(did for did, rec in self._docs.items() if include_deleted or not rec.deleted)\n\n    def history(self, doc_id: str) -> List[DocRevision]:\n        record = self._docs.get(doc_id)\n        if record is None:\n            raise NotFoundError(doc_id)\n        return list(record.history)\n",
+    "hidden_test_code": "\"\"\"Hidden admissible-outcome tests for DocumentStore soft_delete and restore.\"\"\"\nfrom clock import ManualClock\nfrom engine import DocumentStore\nfrom models import NotFoundError\n\n\ndef main() -> None:\n    clk = ManualClock(start=500.0, step=10.0)\n    store = DocumentStore(clk)\n    store.put(\"spec-90\", \"draft one\")\n    store.put(\"spec-90\", \"draft two\")\n    store.put(\"memo-91\", \"keep active\")\n\n    store.soft_delete(\"spec-90\")\n\n    try:\n        store.get(\"spec-90\")\n        raise AssertionError(\"Expected NotFoundError on default get() for soft-deleted doc\")\n    except NotFoundError:\n        pass\n\n    deleted_rec = store.get(\"spec-90\", include_deleted=True)\n    assert deleted_rec.deleted is True\n    assert deleted_rec.content == \"draft two\"\n    assert deleted_rec.rev == 3\n    assert store.list_ids() == [\"memo-91\"]\n    assert store.list_ids(include_deleted=True) == [\"memo-91\", \"spec-90\"]\n\n    hist = store.history(\"spec-90\")\n    assert len(hist) == 3\n    assert [h.rev for h in hist] == [1, 2, 3]\n    assert [h.deleted for h in hist] == [False, False, True]\n    assert hist[-1].updated_at > hist[-2].updated_at\n\n    store.restore(\"spec-90\")\n    restored = store.get(\"spec-90\")\n    assert restored.deleted is False\n    assert restored.content == \"draft two\"\n    assert restored.rev == 4\n    assert store.list_ids() == [\"memo-91\", \"spec-90\"]\n\n    hist2 = store.history(\"spec-90\")\n    assert len(hist2) == 4\n    assert [h.rev for h in hist2] == [1, 2, 3, 4]\n    assert [h.deleted for h in hist2] == [False, False, True, False]\n\n    r5 = store.put(\"spec-90\", \"final three\")\n    assert r5.rev == 5 and r5.deleted is False and r5.content == \"final three\"\n\n    for op in (\n        lambda: store.soft_delete(\"plan-92\"),\n        lambda: store.restore(\"plan-92\"),\n    ):\n        try:\n            op()\n            raise AssertionError(\"Expected NotFoundError for missing doc_id\")\n        except NotFoundError:\n            pass\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_feat_04",
+    "stratum": "underspecified_feature",
+    "prompt_genre": "short_chat",
+    "title": "Add per-key and default TTL expiration to MemoCache",
+    "raw_prompt": "Add optional TTL expiration to `MemoCache` in `engine.py`: accept `default_ttl: float | None = None` on `__init__` and `ttl: float | None = None` on `set(key, value, ttl=None)`, using the injected `clock` from `clock.py`. Expired entries must not be returned by `get` (recording misses and expirations in `CacheStats`), must not be counted by `size()`, and shouldn't crowd out live entries.",
+    "repo_files": {
+      "models.py": "\"\"\"Cache statistics model.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass CacheStats:\n    hits: int\n    misses: int\n    expirations: int\n    evictions: int\n",
+      "clock.py": "\"\"\"Injectable clock for deterministic cache TTL behavior.\"\"\"\nfrom __future__ import annotations\n\nimport time\n\n\nclass Clock:\n    def now(self) -> float:\n        return time.monotonic()\n\n\nclass ManualClock(Clock):\n    def __init__(self, start: float = 0.0) -> None:\n        self._now = float(start)\n\n    def now(self) -> float:\n        return self._now\n\n    def advance(self, seconds: float) -> None:\n        self._now += seconds\n",
+      "engine.py": "\"\"\"Bounded in-memory memoization cache.\"\"\"\nfrom __future__ import annotations\n\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\nfrom clock import Clock\nfrom models import CacheStats\n\n\nclass MemoCache:\n    \"\"\"LRU-bounded key-value cache.\"\"\"\n\n    def __init__(self, max_size: int = 128, clock: Optional[Clock] = None) -> None:\n        if max_size <= 0:\n            raise ValueError(\"max_size must be positive\")\n        self._max_size = max_size\n        self._clock = clock or Clock()\n        self._entries: OrderedDict[str, Any] = OrderedDict()\n        self._hits = 0\n        self._misses = 0\n        self._expirations = 0\n        self._evictions = 0\n\n    def get(self, key: str, default: Any = None) -> Any:\n        if key not in self._entries:\n            self._misses += 1\n            return default\n        self._entries.move_to_end(key)\n        self._hits += 1\n        return self._entries[key]\n\n    def set(self, key: str, value: Any) -> None:\n        if key in self._entries:\n            self._entries.move_to_end(key)\n            self._entries[key] = value\n            return\n        if len(self._entries) >= self._max_size:\n            self._entries.popitem(last=False)\n            self._evictions += 1\n        self._entries[key] = value\n\n    def delete(self, key: str) -> bool:\n        return self._entries.pop(key, None) is not None\n\n    def size(self) -> int:\n        return len(self._entries)\n\n    def stats(self) -> CacheStats:\n        return CacheStats(\n            hits=self._hits,\n            misses=self._misses,\n            expirations=self._expirations,\n            evictions=self._evictions,\n        )\n",
+      "test_visible.py": "\"\"\"Existing visible tests for MemoCache (non-TTL LRU behavior).\"\"\"\nfrom clock import ManualClock\nfrom engine import MemoCache\n\n\ndef main() -> None:\n    clk = ManualClock(0.0)\n    c = MemoCache(max_size=2, clock=clk)\n    c.set(\"k1\", \"v1\")\n    c.set(\"k2\", \"v2\")\n    assert c.get(\"k1\") == \"v1\"\n    c.set(\"k3\", \"v3\")\n    assert c.get(\"k2\", \"missing\") == \"missing\"\n    assert c.get(\"k1\") == \"v1\"\n    assert c.get(\"k3\") == \"v3\"\n    assert c.size() == 2\n    st = c.stats()\n    assert st.hits == 3 and st.misses == 1 and st.evictions == 1\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "clock.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Admissible-outcome grading: uses deterministic ManualClock (zero sleeps). Tests strictly-before and strictly-after expiration boundaries (so both >= and > pass), lazy vs eager sweeping, per-key ttl overriding default_ttl, deadline refresh on overwrite, size() excluding expired entries, CacheStats tracking misses/expirations, and expired entries not evicting live keys at max_size. Does NOT force undocumented behavior for non-positive TTLs.",
+    "schema_fact_table": {
+      "signature": "class MemoCache: __init__(self, max_size: int = 128, clock: Optional[Clock] = None, default_ttl: Optional[float] = None); set(self, key: str, value: Any, ttl: Optional[float] = None) -> None",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "set(key, value, ttl=...) is called",
+          "action_en": "compute expiration deadline as clock.now() + effective_ttl using explicit ttl if provided else default_ttl (or None if neither is set)"
+        },
+        {
+          "id": "R2",
+          "condition_en": "get(key, default) encounters a missing or expired entry",
+          "action_en": "remove the expired entry if present, increment misses (and expirations if expired), and return default"
+        },
+        {
+          "id": "R3",
+          "condition_en": "size() is called",
+          "action_en": "return the count of currently non-expired entries"
+        },
+        {
+          "id": "R4",
+          "condition_en": "set() adds a new key when storage is at max_size",
+          "action_en": "purge expired entries before applying LRU eviction so expired entries do not evict live keys"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "All expiration checks use self._clock.now(), never wall-clock time directly."
+        },
+        {
+          "id": "I2",
+          "text": "Overwriting an existing key refreshes its expiration deadline."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "return expired values from get() or include expired keys in size()"
+        },
+        {
+          "id": "B2",
+          "text": "ignore default_ttl when set() is called with ttl=None"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Bounded in-memory memoization cache with per-key TTL expiration.\"\"\"\nfrom __future__ import annotations\n\nfrom collections import OrderedDict\nfrom typing import Any, Optional, Tuple\n\nfrom clock import Clock\nfrom models import CacheStats\n\n\nclass MemoCache:\n    \"\"\"LRU-bounded key-value cache with optional per-key and default TTL expiration.\"\"\"\n\n    def __init__(\n        self,\n        max_size: int = 128,\n        clock: Optional[Clock] = None,\n        default_ttl: Optional[float] = None,\n    ) -> None:\n        if max_size <= 0:\n            raise ValueError(\"max_size must be positive\")\n        self._max_size = max_size\n        self._clock = clock or Clock()\n        self._default_ttl = default_ttl\n        self._entries: OrderedDict[str, Tuple[Any, Optional[float]]] = OrderedDict()\n        self._hits = 0\n        self._misses = 0\n        self._expirations = 0\n        self._evictions = 0\n\n    def _is_expired(self, expires_at: Optional[float], now: float) -> bool:\n        return expires_at is not None and now >= expires_at\n\n    def _purge_expired(self) -> None:\n        now = self._clock.now()\n        expired_keys = [k for k, (_, exp) in self._entries.items() if self._is_expired(exp, now)]\n        for k in expired_keys:\n            del self._entries[k]\n            self._expirations += 1\n\n    def get(self, key: str, default: Any = None) -> Any:\n        entry = self._entries.get(key)\n        if entry is None:\n            self._misses += 1\n            return default\n        value, expires_at = entry\n        if self._is_expired(expires_at, self._clock.now()):\n            del self._entries[key]\n            self._expirations += 1\n            self._misses += 1\n            return default\n        self._entries.move_to_end(key)\n        self._hits += 1\n        return value\n\n    def set(self, key: str, value: Any, ttl: Optional[float] = None) -> None:\n        effective_ttl = self._default_ttl if ttl is None else ttl\n        expires_at = None if effective_ttl is None else (self._clock.now() + effective_ttl)\n\n        if key in self._entries:\n            self._entries.move_to_end(key)\n            self._entries[key] = (value, expires_at)\n            return\n\n        if len(self._entries) >= self._max_size:\n            self._purge_expired()\n        if len(self._entries) >= self._max_size:\n            self._entries.popitem(last=False)\n            self._evictions += 1\n        self._entries[key] = (value, expires_at)\n\n    def delete(self, key: str) -> bool:\n        entry = self._entries.pop(key, None)\n        if entry is None:\n            return False\n        _, expires_at = entry\n        if self._is_expired(expires_at, self._clock.now()):\n            self._expirations += 1\n            return False\n        return True\n\n    def size(self) -> int:\n        self._purge_expired()\n        return len(self._entries)\n\n    def stats(self) -> CacheStats:\n        return CacheStats(\n            hits=self._hits,\n            misses=self._misses,\n            expirations=self._expirations,\n            evictions=self._evictions,\n        )\n",
+    "reference_solution_alt": "\"\"\"Bounded in-memory memoization cache (alt valid impl: eager sweep with strict >).\"\"\"\nfrom __future__ import annotations\n\nfrom collections import OrderedDict\nfrom typing import Any, Optional, Tuple\n\nfrom clock import Clock\nfrom models import CacheStats\n\n\nclass MemoCache:\n    def __init__(\n        self,\n        max_size: int = 128,\n        clock: Optional[Clock] = None,\n        default_ttl: Optional[float] = None,\n    ) -> None:\n        if max_size <= 0:\n            raise ValueError(\"max_size must be positive\")\n        self._max_size = max_size\n        self._clock = clock or Clock()\n        self._default_ttl = default_ttl\n        self._entries: OrderedDict[str, Tuple[Any, Optional[float]]] = OrderedDict()\n        self._hits = 0\n        self._misses = 0\n        self._expirations = 0\n        self._evictions = 0\n\n    def _sweep(self) -> None:\n        now = self._clock.now()\n        dead = [k for k, (_, exp) in self._entries.items() if exp is not None and now > exp]\n        for k in dead:\n            self._entries.pop(k, None)\n            self._expirations += 1\n\n    def get(self, key: str, default: Any = None) -> Any:\n        self._sweep()\n        if key not in self._entries:\n            self._misses += 1\n            return default\n        self._entries.move_to_end(key)\n        self._hits += 1\n        return self._entries[key][0]\n\n    def set(self, key: str, value: Any, ttl: Optional[float] = None) -> None:\n        self._sweep()\n        use_ttl = ttl if ttl is not None else self._default_ttl\n        deadline = (self._clock.now() + use_ttl) if use_ttl is not None else None\n        if key in self._entries:\n            self._entries.move_to_end(key)\n            self._entries[key] = (value, deadline)\n            return\n        if len(self._entries) >= self._max_size:\n            self._entries.popitem(last=False)\n            self._evictions += 1\n        self._entries[key] = (value, deadline)\n\n    def delete(self, key: str) -> bool:\n        self._sweep()\n        return self._entries.pop(key, None) is not None\n\n    def size(self) -> int:\n        self._sweep()\n        return len(self._entries)\n\n    def stats(self) -> CacheStats:\n        return CacheStats(\n            hits=self._hits,\n            misses=self._misses,\n            expirations=self._expirations,\n            evictions=self._evictions,\n        )\n",
+    "broken_variant": "\"\"\"Bounded in-memory memoization cache (broken: ignores default_ttl & size counts expired keys).\"\"\"\nfrom __future__ import annotations\n\nfrom collections import OrderedDict\nfrom typing import Any, Optional, Tuple\n\nfrom clock import Clock\nfrom models import CacheStats\n\n\nclass MemoCache:\n    def __init__(\n        self,\n        max_size: int = 128,\n        clock: Optional[Clock] = None,\n        default_ttl: Optional[float] = None,\n    ) -> None:\n        if max_size <= 0:\n            raise ValueError(\"max_size must be positive\")\n        self._max_size = max_size\n        self._clock = clock or Clock()\n        self._default_ttl = default_ttl\n        self._entries: OrderedDict[str, Tuple[Any, Optional[float]]] = OrderedDict()\n        self._hits = 0\n        self._misses = 0\n        self._expirations = 0\n        self._evictions = 0\n\n    def get(self, key: str, default: Any = None) -> Any:\n        if key not in self._entries:\n            self._misses += 1\n            return default\n        val, exp = self._entries[key]\n        if exp is not None and self._clock.now() >= exp:\n            del self._entries[key]\n            self._expirations += 1\n            self._misses += 1\n            return default\n        self._entries.move_to_end(key)\n        self._hits += 1\n        return val\n\n    def set(self, key: str, value: Any, ttl: Optional[float] = None) -> None:\n        exp = None if ttl is None else self._clock.now() + ttl\n        if key in self._entries:\n            self._entries.move_to_end(key)\n            self._entries[key] = (value, exp)\n            return\n        if len(self._entries) >= self._max_size:\n            self._entries.popitem(last=False)\n            self._evictions += 1\n        self._entries[key] = (value, exp)\n\n    def delete(self, key: str) -> bool:\n        return self._entries.pop(key, None) is not None\n\n    def size(self) -> int:\n        return len(self._entries)\n\n    def stats(self) -> CacheStats:\n        return CacheStats(\n            hits=self._hits,\n            misses=self._misses,\n            expirations=self._expirations,\n            evictions=self._evictions,\n        )\n",
+    "hidden_test_code": "\"\"\"Hidden admissible-outcome tests for MemoCache per-key and default TTL expiration.\"\"\"\nfrom clock import ManualClock\nfrom engine import MemoCache\n\n\ndef main() -> None:\n    clk = ManualClock(start=1000.0)\n    cache = MemoCache(max_size=3, clock=clk)\n    cache.set(\"session:k1\", {\"user\": 1}, ttl=15.0)\n    cache.set(\"cfg:p4\", \"forever\")\n\n    clk.advance(14.5)\n    assert cache.get(\"session:k1\") == {\"user\": 1}\n    assert cache.size() == 2\n\n    clk.advance(1.0)\n    assert cache.size() == 1\n    assert cache.get(\"session:k1\", default=\"__gone__\") == \"__gone__\"\n    assert cache.get(\"cfg:p4\") == \"forever\"\n\n    st = cache.stats()\n    assert st.misses >= 1 and st.expirations >= 1\n\n    clk2 = ManualClock(start=2000.0)\n    c2 = MemoCache(max_size=2, clock=clk2, default_ttl=20.0)\n    c2.set(\"token:z9\", \"abc\")\n    c2.set(\"session:k2\", \"short\", ttl=5.0)\n\n    clk2.advance(6.0)\n    assert c2.get(\"session:k2\") is None\n    assert c2.get(\"token:z9\") == \"abc\"\n    assert c2.size() == 1\n\n    c2.set(\"token:z9\", \"xyz\")\n    clk2.advance(16.0)\n    assert c2.get(\"token:z9\") == \"xyz\"\n\n    clk2.advance(5.0)\n    assert c2.get(\"token:z9\", \"expired\") == \"expired\"\n    assert c2.size() == 0\n\n    clk3 = ManualClock(start=500.0)\n    c3 = MemoCache(max_size=2, clock=clk3)\n    c3.set(\"ephem:1\", 1, ttl=4.0)\n    c3.set(\"live:1\", 2, ttl=100.0)\n    clk3.advance(5.0)\n    c3.set(\"live:2\", 3, ttl=100.0)\n    assert c3.get(\"live:1\") == 2\n    assert c3.get(\"live:2\") == 3\n    assert c3.size() == 2\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_feat_05",
+    "stratum": "underspecified_feature",
+    "prompt_genre": "short_chat",
+    "title": "Add partial-failure batch import to UserDirectory",
+    "raw_prompt": "Add `import_batch(records)` returning a `BatchImportResult` (from `models.py`) to `UserDirectory` in `engine.py`. It should validate each record with the existing rules, save all valid users, and record any failures as `RecordError` entries (with 0-based `index`) instead of aborting the batch \u2014 including duplicate `user_id`s against existing users or earlier valid records in the same batch, without overwriting.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for user directory and batch imports.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import List, Optional\n\n\nclass ValidationError(ValueError):\n    \"\"\"Raised when a user record fails validation or violates uniqueness.\"\"\"\n\n\n@dataclass(frozen=True)\nclass UserRecord:\n    user_id: str\n    email: str\n    age: int\n    role: str\n\n\n@dataclass(frozen=True)\nclass RecordError:\n    index: int\n    user_id: Optional[str]\n    message: str\n\n\n@dataclass(frozen=True)\nclass BatchImportResult:\n    imported: List[UserRecord]\n    errors: List[RecordError]\n",
+      "validators.py": "\"\"\"Single-record user validation rules.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any\n\nfrom models import UserRecord, ValidationError\n\nVALID_ROLES = frozenset({\"member\", \"editor\", \"admin\"})\n\n\ndef validate_user_dict(raw: Any) -> UserRecord:\n    if not isinstance(raw, dict):\n        raise ValidationError(\"Record must be a dictionary\")\n\n    user_id = raw.get(\"user_id\")\n    if not isinstance(user_id, str) or not user_id.strip():\n        raise ValidationError(\"user_id must be a non-empty string\")\n\n    email = raw.get(\"email\")\n    if not isinstance(email, str) or \"@\" not in email or \".\" not in email.split(\"@\")[-1]:\n        raise ValidationError(\"email must be a valid address\")\n\n    age = raw.get(\"age\")\n    if not isinstance(age, int) or isinstance(age, bool) or age < 13 or age > 130:\n        raise ValidationError(\"age must be an integer between 13 and 130\")\n\n    role = raw.get(\"role\")\n    if not isinstance(role, str) or role not in VALID_ROLES:\n        raise ValidationError(f\"role must be one of {sorted(VALID_ROLES)}\")\n\n    return UserRecord(\n        user_id=user_id.strip(),\n        email=email.strip().lower(),\n        age=age,\n        role=role,\n    )\n",
+      "engine.py": "\"\"\"User directory service.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Dict, List, Optional\n\nfrom models import UserRecord, ValidationError\nfrom validators import validate_user_dict\n\n\nclass UserDirectory:\n    def __init__(self) -> None:\n        self._users: Dict[str, UserRecord] = {}\n\n    def add_user(self, raw: Dict[str, Any]) -> UserRecord:\n        record = validate_user_dict(raw)\n        if record.user_id in self._users:\n            raise ValidationError(f\"Duplicate user_id: {record.user_id}\")\n        self._users[record.user_id] = record\n        return record\n\n    def get_user(self, user_id: str) -> Optional[UserRecord]:\n        return self._users.get(user_id)\n\n    def all_users(self) -> List[UserRecord]:\n        return list(self._users.values())\n",
+      "test_visible.py": "\"\"\"Existing visible tests for UserDirectory.\"\"\"\nfrom engine import UserDirectory\nfrom models import ValidationError\n\n\ndef main() -> None:\n    d = UserDirectory()\n    u = d.add_user({\"user_id\": \"u-1\", \"email\": \"Ada@Example.COM\", \"age\": 31, \"role\": \"admin\"})\n    assert u.email == \"ada@example.com\"\n    assert d.get_user(\"u-1\") == u\n\n    try:\n        d.add_user({\"user_id\": \"u-1\", \"email\": \"other@example.com\", \"age\": 22, \"role\": \"member\"})\n        raise AssertionError(\"Expected ValidationError on duplicate user_id\")\n    except ValidationError:\n        pass\n\n    try:\n        d.add_user({\"user_id\": \"u-2\", \"email\": \"not-an-email\", \"age\": 22, \"role\": \"member\"})\n        raise AssertionError(\"Expected ValidationError on bad email\")\n    except ValidationError:\n        pass\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "validators.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Admissible-outcome grading: checks exact set of imported valid records, non-overwrite of pre-existing and earlier-batch users, exact 0-based error indices, non-empty error messages (never exact error wording), matching user_id when present and None or '' when absent, and len(imported) + len(errors) == len(records).",
+    "schema_fact_table": {
+      "signature": "def import_batch(self, records: Iterable[Dict[str, Any]]) -> BatchImportResult:",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "a record fails validate_user_dict",
+          "action_en": "append a RecordError with its 0-based index, extracted user_id (or None/empty if missing), and a non-empty message, and continue"
+        },
+        {
+          "id": "R2",
+          "condition_en": "a valid record's user_id already exists in the directory or appeared earlier in the same batch",
+          "action_en": "do not overwrite the existing user; append a RecordError with its 0-based index, user_id, and a non-empty message, and continue"
+        },
+        {
+          "id": "R3",
+          "condition_en": "a record is valid and its user_id is new",
+          "action_en": "store the UserRecord in the directory and append it to BatchImportResult.imported"
+        },
+        {
+          "id": "R4",
+          "condition_en": "records is empty",
+          "action_en": "return BatchImportResult(imported=[], errors=[])"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "len(result.imported) + len(result.errors) == number of input records."
+        },
+        {
+          "id": "I2",
+          "text": "Duplicate user_id records never overwrite existing or earlier-batch valid records."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "abort the batch or raise ValidationError on invalid or duplicate items"
+        },
+        {
+          "id": "B2",
+          "text": "allow an intra-batch duplicate to overwrite an earlier valid record from the same batch"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"User directory service with partial-failure batch import.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Dict, Iterable, List, Optional\n\nfrom models import BatchImportResult, RecordError, UserRecord, ValidationError\nfrom validators import validate_user_dict\n\n\nclass UserDirectory:\n    def __init__(self) -> None:\n        self._users: Dict[str, UserRecord] = {}\n\n    def add_user(self, raw: Dict[str, Any]) -> UserRecord:\n        record = validate_user_dict(raw)\n        if record.user_id in self._users:\n            raise ValidationError(f\"Duplicate user_id: {record.user_id}\")\n        self._users[record.user_id] = record\n        return record\n\n    def import_batch(self, records: Iterable[Dict[str, Any]]) -> BatchImportResult:\n        imported: List[UserRecord] = []\n        errors: List[RecordError] = []\n        for idx, raw in enumerate(records):\n            raw_uid = raw.get(\"user_id\") if isinstance(raw, dict) else None\n            uid_str = raw_uid.strip() if isinstance(raw_uid, str) and raw_uid.strip() else None\n            try:\n                user = self.add_user(raw)\n            except ValidationError as exc:\n                errors.append(RecordError(index=idx, user_id=uid_str, message=str(exc)))\n            else:\n                imported.append(user)\n        return BatchImportResult(imported=imported, errors=errors)\n\n    def get_user(self, user_id: str) -> Optional[UserRecord]:\n        return self._users.get(user_id)\n\n    def all_users(self) -> List[UserRecord]:\n        return list(self._users.values())\n",
+    "reference_solution_alt": "\"\"\"User directory service (alt valid impl: staging validation + custom error text).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Dict, Iterable, List, Optional, Set\n\nfrom models import BatchImportResult, RecordError, UserRecord, ValidationError\nfrom validators import validate_user_dict\n\n\nclass UserDirectory:\n    def __init__(self) -> None:\n        self._users: Dict[str, UserRecord] = {}\n\n    def add_user(self, raw: Dict[str, Any]) -> UserRecord:\n        record = validate_user_dict(raw)\n        if record.user_id in self._users:\n            raise ValidationError(f\"Duplicate user_id: {record.user_id}\")\n        self._users[record.user_id] = record\n        return record\n\n    def import_batch(self, records: Iterable[Dict[str, Any]]) -> BatchImportResult:\n        staged: List[UserRecord] = []\n        errors: List[RecordError] = []\n        seen: Set[str] = set(self._users.keys())\n\n        for idx, raw in enumerate(records):\n            uid = \"\"\n            if isinstance(raw, dict) and isinstance(raw.get(\"user_id\"), str):\n                uid = raw[\"user_id\"].strip()\n            try:\n                rec = validate_user_dict(raw)\n            except ValidationError as err:\n                errors.append(RecordError(index=idx, user_id=uid or None, message=f\"Row {idx} invalid: {err}\"))\n                continue\n\n            if rec.user_id in seen:\n                errors.append(\n                    RecordError(index=idx, user_id=rec.user_id, message=f\"Already exists: {rec.user_id}\")\n                )\n                continue\n\n            seen.add(rec.user_id)\n            staged.append(rec)\n\n        for rec in staged:\n            self._users[rec.user_id] = rec\n        return BatchImportResult(imported=staged, errors=errors)\n\n    def get_user(self, user_id: str) -> Optional[UserRecord]:\n        return self._users.get(user_id)\n\n    def all_users(self) -> List[UserRecord]:\n        return list(self._users.values())\n",
+    "broken_variant": "\"\"\"User directory service (broken: misses intra-batch duplicate user_id).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Dict, Iterable, List, Optional\n\nfrom models import BatchImportResult, RecordError, UserRecord, ValidationError\nfrom validators import validate_user_dict\n\n\nclass UserDirectory:\n    def __init__(self) -> None:\n        self._users: Dict[str, UserRecord] = {}\n\n    def add_user(self, raw: Dict[str, Any]) -> UserRecord:\n        record = validate_user_dict(raw)\n        if record.user_id in self._users:\n            raise ValidationError(f\"Duplicate user_id: {record.user_id}\")\n        self._users[record.user_id] = record\n        return record\n\n    def import_batch(self, records: Iterable[Dict[str, Any]]) -> BatchImportResult:\n        imported: List[UserRecord] = []\n        errors: List[RecordError] = []\n        existing = set(self._users.keys())\n        for idx, raw in enumerate(records):\n            try:\n                rec = validate_user_dict(raw)\n                if rec.user_id in existing:\n                    raise ValidationError(f\"Duplicate user_id: {rec.user_id}\")\n            except ValidationError as exc:\n                uid = raw.get(\"user_id\") if isinstance(raw, dict) else None\n                errors.append(RecordError(index=idx, user_id=uid, message=str(exc)))\n            else:\n                self._users[rec.user_id] = rec\n                imported.append(rec)\n        return BatchImportResult(imported=imported, errors=errors)\n\n    def get_user(self, user_id: str) -> Optional[UserRecord]:\n        return self._users.get(user_id)\n\n    def all_users(self) -> List[UserRecord]:\n        return list(self._users.values())\n",
+    "hidden_test_code": "\"\"\"Hidden admissible-outcome tests for UserDirectory.import_batch.\"\"\"\nfrom engine import UserDirectory\n\n\ndef main() -> None:\n    d = UserDirectory()\n    d.add_user({\"user_id\": \"u-500\", \"email\": \"existing@north.io\", \"age\": 40, \"role\": \"admin\"})\n\n    batch = [\n        {\"user_id\": \"u-501\", \"email\": \"Sara@North.IO\", \"age\": 28, \"role\": \"editor\"},\n        {\"user_id\": \"u-502\", \"email\": \"bad-email\", \"age\": 30, \"role\": \"member\"},\n        {\"user_id\": \"u-500\", \"email\": \"clash@north.io\", \"age\": 25, \"role\": \"member\"},\n        {\"user_id\": \"u-503\", \"email\": \"omar@west.org\", \"age\": 11, \"role\": \"member\"},\n        {\"user_id\": \"u-504\", \"email\": \"priya@west.org\", \"age\": 35, \"role\": \"member\"},\n        {\"user_id\": \"u-501\", \"email\": \"dup-batch@north.io\", \"age\": 29, \"role\": \"admin\"},\n        {\"email\": \"nouid@west.org\", \"age\": 24, \"role\": \"member\"},\n        {\"user_id\": \"u-506\", \"email\": \"ken@east.dev\", \"age\": 45, \"role\": \"superuser\"},\n        {\"user_id\": \"u-507\", \"email\": \"lin@east.dev\", \"age\": 22, \"role\": \"admin\"},\n    ]\n\n    res = d.import_batch(batch)\n    assert len(res.imported) + len(res.errors) == len(batch)\n    assert [u.user_id for u in res.imported] == [\"u-501\", \"u-504\", \"u-507\"]\n\n    assert d.get_user(\"u-500\").email == \"existing@north.io\"\n    assert d.get_user(\"u-501\").email == \"sara@north.io\"\n    assert d.get_user(\"u-504\").email == \"priya@west.org\"\n    assert d.get_user(\"u-507\").email == \"lin@east.dev\"\n    assert d.get_user(\"u-502\") is None\n    assert d.get_user(\"u-503\") is None\n    assert d.get_user(\"u-506\") is None\n\n    err_by_idx = {e.index: e for e in res.errors}\n    assert set(err_by_idx.keys()) == {1, 2, 3, 5, 6, 7}\n    for idx, err in err_by_idx.items():\n        assert isinstance(err.message, str) and len(err.message.strip()) > 0\n    assert err_by_idx[1].user_id == \"u-502\"\n    assert err_by_idx[2].user_id == \"u-500\"\n    assert err_by_idx[3].user_id == \"u-503\"\n    assert err_by_idx[5].user_id == \"u-501\"\n    assert err_by_idx[6].user_id in (None, \"\")\n    assert err_by_idx[7].user_id == \"u-506\"\n\n    empty = d.import_batch([])\n    assert empty.imported == [] and empty.errors == []\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+    "id": "p2_feat_06",
+    "stratum": "underspecified_feature",
+    "prompt_genre": "short_chat",
+    "title": "Add weighted round-robin routing to WorkerRouter",
+    "raw_prompt": "Update `WorkerRouter.next_worker()` in `engine.py` to use weighted round-robin based on each healthy `WorkerNode.weight` (from `models.py`) instead of unweighted round-robin. Unhealthy workers must still be skipped, and calling `next_worker()` when no healthy workers are available should continue raising `NoAvailableWorkerError`.",
+    "repo_files": {
+      "models.py": "\"\"\"Data models for worker pool routing.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\n\n\nclass NoAvailableWorkerError(RuntimeError):\n    \"\"\"Raised when no healthy worker nodes are available to route traffic.\"\"\"\n\n\n@dataclass\nclass WorkerNode:\n    worker_id: str\n    weight: int = 1\n    healthy: bool = True\n\n    def __post_init__(self) -> None:\n        if self.weight <= 0:\n            raise ValueError(\"Worker weight must be a positive integer\")\n",
+      "registry.py": "\"\"\"Worker pool state registry.\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Dict, List\n\nfrom models import WorkerNode\n\n\nclass WorkerRegistry:\n    def __init__(self) -> None:\n        self._nodes: Dict[str, WorkerNode] = {}\n\n    def register(self, node: WorkerNode) -> None:\n        self._nodes[node.worker_id] = node\n\n    def set_health(self, worker_id: str, healthy: bool) -> None:\n        if worker_id not in self._nodes:\n            raise KeyError(f\"Unknown worker: {worker_id}\")\n        self._nodes[worker_id].healthy = healthy\n\n    def healthy_nodes(self) -> List[WorkerNode]:\n        return [n for n in self._nodes.values() if n.healthy]\n",
+      "engine.py": "\"\"\"Worker-pool request router.\"\"\"\nfrom __future__ import annotations\n\nfrom models import NoAvailableWorkerError, WorkerNode\nfrom registry import WorkerRegistry\n\n\nclass WorkerRouter:\n    \"\"\"Routes requests across healthy workers.\"\"\"\n\n    def __init__(self) -> None:\n        self._registry = WorkerRegistry()\n        self._cursor = 0\n\n    def register(self, node: WorkerNode) -> None:\n        self._registry.register(node)\n\n    def set_health(self, worker_id: str, healthy: bool) -> None:\n        self._registry.set_health(worker_id, healthy)\n\n    def next_worker(self) -> WorkerNode:\n        \"\"\"Select the next healthy worker (currently unweighted round-robin).\"\"\"\n        healthy = self._registry.healthy_nodes()\n        if not healthy:\n            raise NoAvailableWorkerError(\"No healthy workers available\")\n        chosen = healthy[self._cursor % len(healthy)]\n        self._cursor += 1\n        return chosen\n",
+      "test_visible.py": "\"\"\"Existing visible tests for WorkerRouter (equal weights and health toggling).\"\"\"\nfrom engine import WorkerRouter\nfrom models import NoAvailableWorkerError, WorkerNode\n\n\ndef main() -> None:\n    r = WorkerRouter()\n    r.register(WorkerNode(\"w-1\", weight=1))\n    r.register(WorkerNode(\"w-2\", weight=1))\n\n    picks = [r.next_worker().worker_id for _ in range(4)]\n    assert picks.count(\"w-1\") == 2 and picks.count(\"w-2\") == 2\n\n    r.set_health(\"w-1\", False)\n    assert [r.next_worker().worker_id for _ in range(3)] == [\"w-2\", \"w-2\", \"w-2\"]\n\n    r.set_health(\"w-2\", False)\n    try:\n        r.next_worker()\n        raise AssertionError(\"Expected NoAvailableWorkerError\")\n    except NoAvailableWorkerError:\n        pass\n\n    print(\"VISIBLE_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    "gold_files": [
+      "models.py",
+      "registry.py",
+      "engine.py",
+      "test_visible.py"
+    ],
+    "target_files": [
+      "engine.py"
+    ],
+    "admissible_contract_notes": "Admissible-outcome grading: accepts BOTH Smooth Weighted Round-Robin (Nginx SWRR) AND classic slot/expanded weighted round-robin. Verifies exact per-cycle weight proportionality on fresh pools, zero selections of unhealthy workers, bounded steady-state proportionality across mid-cycle health toggles and recovery, and NoAvailableWorkerError when no healthy workers exist. Never enforces a specific interleaving order.",
+    "schema_fact_table": {
+      "signature": "class WorkerRouter: next_worker(self) -> WorkerNode",
+      "rules": [
+        {
+          "id": "R1",
+          "condition_en": "no healthy workers exist in the registry",
+          "action_en": "raise NoAvailableWorkerError"
+        },
+        {
+          "id": "R2",
+          "condition_en": "one or more healthy workers exist",
+          "action_en": "select the next healthy worker using weighted round-robin proportional to each healthy worker's positive integer weight"
+        },
+        {
+          "id": "R3",
+          "condition_en": "a worker is marked unhealthy via set_health(worker_id, False)",
+          "action_en": "exclude it from selection until re-enabled"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "I1",
+          "text": "Over any complete cycle of N = sum(healthy weights) calls on a stable pool, each healthy worker w is selected exactly w.weight times."
+        },
+        {
+          "id": "I2",
+          "text": "Unhealthy workers are never returned by next_worker()."
+        }
+      ],
+      "forbids": [
+        {
+          "id": "B1",
+          "text": "ignore WorkerNode.weight or treat all workers as equal weight"
+        },
+        {
+          "id": "B2",
+          "text": "starve lower-weight healthy workers by always picking the maximum-weight worker"
+        }
+      ]
+    },
+    "reference_solution": "\"\"\"Worker-pool request router using Smooth Weighted Round-Robin (SWRR).\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Dict\n\nfrom models import NoAvailableWorkerError, WorkerNode\nfrom registry import WorkerRegistry\n\n\nclass WorkerRouter:\n    \"\"\"Routes requests across healthy workers using smooth weighted round-robin.\"\"\"\n\n    def __init__(self) -> None:\n        self._registry = WorkerRegistry()\n        self._current_weights: Dict[str, int] = {}\n\n    def register(self, node: WorkerNode) -> None:\n        self._registry.register(node)\n        self._current_weights.setdefault(node.worker_id, 0)\n\n    def set_health(self, worker_id: str, healthy: bool) -> None:\n        self._registry.set_health(worker_id, healthy)\n        if not healthy:\n            self._current_weights[worker_id] = 0\n\n    def next_worker(self) -> WorkerNode:\n        \"\"\"Select the next healthy worker proportional to WorkerNode.weight.\"\"\"\n        healthy = self._registry.healthy_nodes()\n        if not healthy:\n            raise NoAvailableWorkerError(\"No healthy workers available\")\n\n        total_weight = sum(n.weight for n in healthy)\n        best_node = healthy[0]\n        best_score = None\n\n        for node in healthy:\n            cw = self._current_weights.get(node.worker_id, 0) + node.weight\n            self._current_weights[node.worker_id] = cw\n            if best_score is None or cw > best_score:\n                best_score = cw\n                best_node = node\n\n        self._current_weights[best_node.worker_id] -= total_weight\n        return best_node\n",
+    "reference_solution_alt": "\"\"\"Worker-pool request router (alt valid impl: classic slot-quota weighted round-robin).\"\"\"\nfrom __future__ import annotations\n\nfrom models import NoAvailableWorkerError, WorkerNode\nfrom registry import WorkerRegistry\n\n\nclass WorkerRouter:\n    \"\"\"Routes requests across healthy workers using classic slot-based weighted round-robin.\"\"\"\n\n    def __init__(self) -> None:\n        self._registry = WorkerRegistry()\n        self._slot_index = 0\n\n    def register(self, node: WorkerNode) -> None:\n        self._registry.register(node)\n\n    def set_health(self, worker_id: str, healthy: bool) -> None:\n        self._registry.set_health(worker_id, healthy)\n\n    def next_worker(self) -> WorkerNode:\n        healthy = self._registry.healthy_nodes()\n        if not healthy:\n            raise NoAvailableWorkerError(\"No healthy workers available\")\n\n        schedule = []\n        for node in healthy:\n            schedule.extend([node] * node.weight)\n\n        chosen = schedule[self._slot_index % len(schedule)]\n        self._slot_index = (self._slot_index + 1) % len(schedule)\n        return chosen\n",
+    "broken_variant": "\"\"\"Worker-pool request router (broken: greedy highest-weight selection starves smaller workers).\"\"\"\nfrom __future__ import annotations\n\nfrom models import NoAvailableWorkerError, WorkerNode\nfrom registry import WorkerRegistry\n\n\nclass WorkerRouter:\n    def __init__(self) -> None:\n        self._registry = WorkerRegistry()\n\n    def register(self, node: WorkerNode) -> None:\n        self._registry.register(node)\n\n    def set_health(self, worker_id: str, healthy: bool) -> None:\n        self._registry.set_health(worker_id, healthy)\n\n    def next_worker(self) -> WorkerNode:\n        healthy = self._registry.healthy_nodes()\n        if not healthy:\n            raise NoAvailableWorkerError(\"No healthy workers available\")\n        return max(healthy, key=lambda n: n.weight)\n",
+    "hidden_test_code": "\"\"\"Hidden admissible-outcome tests for weighted round-robin in WorkerRouter.\"\"\"\nfrom collections import Counter\n\nfrom engine import WorkerRouter\nfrom models import NoAvailableWorkerError, WorkerNode\n\n\ndef main() -> None:\n    r = WorkerRouter()\n    r.register(WorkerNode(\"node-east\", weight=5))\n    r.register(WorkerNode(\"node-west\", weight=2))\n    r.register(WorkerNode(\"node-central\", weight=1))\n\n    c1 = Counter(r.next_worker().worker_id for _ in range(8))\n    assert c1 == {\"node-east\": 5, \"node-west\": 2, \"node-central\": 1}, f\"Cycle 1 mismatch: {c1}\"\n\n    c3 = Counter(r.next_worker().worker_id for _ in range(24))\n    assert c3 == {\"node-east\": 15, \"node-west\": 6, \"node-central\": 3}, f\"3-cycle mismatch: {c3}\"\n\n    r.next_worker()\n    r.set_health(\"node-west\", False)\n    c_down = Counter(r.next_worker().worker_id for _ in range(60))\n    assert c_down[\"node-west\"] == 0\n    assert abs(c_down[\"node-east\"] - 50) <= 5\n    assert abs(c_down[\"node-central\"] - 10) <= 5\n    assert c_down[\"node-east\"] + c_down[\"node-central\"] == 60\n\n    r.set_health(\"node-west\", True)\n    c_up = Counter(r.next_worker().worker_id for _ in range(80))\n    assert c_up[\"node-west\"] > 0\n    assert abs(c_up[\"node-east\"] - 50) <= 5\n    assert abs(c_up[\"node-west\"] - 20) <= 5\n    assert abs(c_up[\"node-central\"] - 10) <= 5\n\n    r2 = WorkerRouter()\n    r2.register(WorkerNode(\"node-edge\", weight=3))\n    r2.register(WorkerNode(\"node-down\", weight=4, healthy=False))\n    r2.register(WorkerNode(\"node-core\", weight=1))\n\n    c_fresh = Counter(r2.next_worker().worker_id for _ in range(12))\n    assert c_fresh == {\"node-edge\": 9, \"node-core\": 3}\n\n    r2.set_health(\"node-edge\", False)\n    r2.set_health(\"node-core\", False)\n    try:\n        r2.next_worker()\n        raise AssertionError(\"Expected NoAvailableWorkerError\")\n    except NoAvailableWorkerError:\n        pass\n\n    print(\"HIDDEN_OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  }
+]
