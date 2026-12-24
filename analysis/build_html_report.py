@@ -2028,6 +2028,9 @@ def main() -> None:
           <tbody>{"".join(crosslab_rows_html)}</tbody>
         </table>
       </div>
+      <p style="margin:-14px 0 20px;font-size:12.5px;color:var(--muted);line-height:1.55;">
+        <strong>CLI scaffolding note:</strong> Each lab ran through its native CLI (<code>claude</code> stripped to <code>~2.3k</code> input tokens via <code>--system-prompt</code> / <code>--setting-sources ""</code>; <code>grok</code>, <code>codex</code>, and <code>helium</code> retained <code>~15&ndash;21k</code> of built-in CLI scaffolding and user skills). Because <code>Input &Delta;</code>, <code>Total (In+Out) &Delta;</code>, and <code>Billed Cost &Delta;</code> depend on that denominator, read every percentage strictly <strong>within</strong> its row &mdash; do not compare raw inputs or dollars across CLIs. In absolute tokens per task, <code>F26</code> adds <code>~+250</code> to <code>+450</code> input tokens (<code>Claude</code> <code>+454</code>, <code>Codex</code> <code>+246</code>), which is easily outweighed by large output cuts on heavy reasoners (<code>Grok-4.7-Med</code> <code>-3,300</code> out, <code>Grok-4.7-Low</code> <code>-1,208</code> out) but exceeds smaller output cuts on concise reasoners (<code>Claude-Opus-5.6-Med</code> <code>-173</code> out, <code>GPT-6.2-Sol-Med</code> <code>-197</code> out).
+      </p>
       <h3 style="margin:0 0 10px;font-size:15.5px;">Within-Effort Accuracy + Thinking Tokens + Latency Across Frontier Cloud Suites</h3>
       <div class="table-wrap" style="margin-bottom:20px;">
         <table>

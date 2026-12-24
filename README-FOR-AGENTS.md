@@ -411,6 +411,8 @@ EVAL normalize_discount(10.0, True)  ===  0.15
 | Claude-Sonnet-5.5-Medium (Frontier) | 94.8% vs 95.8% | **+3.7%** (`p=0.674`) | +19.4% | **-1.3%** (`p=0.520`) | — | -0.7% (`p=0.783`) | -1.1% (`p=0.548`) | `0/5` (↑1) |
 | Claude-Sonnet-5.5-Low (Frontier) | 95.8% vs 95.8% | **+3.1%** (`p=0.770`) | +19.4% | **+2.1%** (`p=0.365`) | — | +2.0% (`p=0.448`) | +6.6% (`p=<0.001`) | `0/5` |
 
+*CLI scaffolding note: Each lab ran through its native CLI (`claude` stripped to `~2.3k` input tokens via `--system-prompt` / `--setting-sources ""`; `grok`, `codex`, and `helium` retained `~15–21k` of built-in CLI scaffolding and user skills). Because `Input Δ`, `Total (In+Out) Δ`, and `Billed Cost Δ` depend on that denominator, read every percentage strictly **within** its row — do not compare raw inputs or dollars across CLIs. In absolute tokens per task, `F26` adds `~+250` to `+450` input tokens (`Claude` `+454`, `Codex` `+246`), which is easily outweighed by large output cuts on heavy reasoners (`Grok-4.7-Med` `-3,300` out, `Grok-4.7-Low` `-1,208` out) but exceeds smaller output cuts on concise reasoners (`Claude-Opus-5.6-Med` `-173` out, `GPT-6.2-Sol-Med` `-197` out).*
+
 ### 4B. Full 5-Spec Thinking-Token Change Matrix (`F14`–`F36` vs. `F0_EN_PROSE`, Within-Effort)
 
 | Frontier Tier (Poly8, 48 Tasks) | Prose Think | `F14` Δ | `F26` Δ | `F28` Δ | `F34` Δ | `F36` Δ | Cheapest Spec |
