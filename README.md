@@ -4,7 +4,7 @@
 
 Across **4 frontier labs (20 tiers, 48 polyglot tasks)**, compiling coding prompts into pure-ASCII specs (`F26`) cuts within-effort thinking tokens **-8% to -68%**, output tokens **-5% to -22%**, and latency **-6% to -25%** with a pooled pass-rate difference of (`-0.38 pp`, `p = 0.42`) — though longer spec headers can raise total `input + output` tokens on some models. For weaker local sub-agents on messy issues, having a lead clarify the task into clean Markdown or a contract boosts pass rates **+18 to +24 pp** (while formal notation itself does not beat clean expanded Markdown for local accuracy). Backed by **74,464 retained V1 compiler-verified runs** (`53,374` in the `37 × 13` matrix) + V2 controlled suites across **37 model tiers and 13 languages**.
 
-**Grok 4.7 Medium follow-up.** F26 reduced reasoning by 23.9% on Poly8. On 17 paired complex Python tasks it used 2.1% more than full prose (p = 0.786). [See all five experiments](#grok-47-medium-follow-up).
+**Grok 4.7 Medium · 1,728 new calls.** On Python command tasks, F34 used 12.7% less reasoning than English and 6.7% less than F26 in the first study. The matched replication also favored F34 on average. Neither study established a rule count for switching formats. [Results, charts and data](#grok-47-medium-follow-up)
 
 [![Interactive Playbook](https://img.shields.io/badge/Interactive_Playbook-37_Models_%C3%97_13_Languages-2563eb?style=for-the-badge)](https://jfornghnd.github.io/spec-prompting/)
 [![For Coding Agents](https://img.shields.io/badge/For_Agents-README--FOR--AGENTS.md-10b981?style=for-the-badge)](README-FOR-AGENTS.md)
@@ -67,6 +67,24 @@ On `Poly8` (`48` tasks across 8 languages, paired task-cluster permutation test 
 - **Important total-token & billing caveats:** Because `F26` includes a structured prompt header (`+19.4%` input tokens on Claude), **total `input + output` tokens rose significantly on `11/20` tiers** (all 8 Claude tiers `+5.7%` to `+12.5%`, plus `Sol-Low`, `Terra-Low/Med`) and fell significantly on **`3/20` tiers** (`Grok-4.7-Med/Low`, `Helium-Low`). On `Grok`, net billed USD cost dropped `-8.0%` to `-15.9%` (`p <= 0.001`). On `Claude`, billed USD changes were small (`-5.6%` to `-0.2%`) except **`Claude-Sonnet-5.5-Low` (`+6.6%`, `p < 0.001`)**. Avoid `F36` on `Claude-Sonnet-5.6` (`+15–17%` thinking), and note that dense `Tauri v2` contracts saw thinking-token *increases* under structured specs across all 4 labs.
 
 ### Grok 4.7 Medium follow-up
+
+Two [controlled studies](grok_complexity/README.md) tested whether reasoning savings depend on the number of commands a Python function supports or on whether each command reads the previous result. The 1,728 calls are separate from V1 and the earlier 120-attempt pilot.
+
+| Reasoning tokens | First study, 96 command sets | Holm-adjusted p | Matched study, 144 new sets |
+|---|---:|---:|---:|
+| F26 transition rules vs English | −6.4% | 0.0206 | −7.8% |
+| F34 Horn clauses vs English | **−12.7%** | **0.00000126** | **−17.3%** |
+| F34 vs F26 | −6.7% | 0.0206 | −10.3% |
+
+Changes are paired geometric comparisons of reasoning tokens plus one. The p-values apply to the [first study’s seven planned tests](grok_complexity/RESULTS.md). The last column is descriptive.
+
+**No clear optimum at eight commands.** F34’s largest percentage saving came at four commands in both studies. The difference between four and twelve remained uncertain. The first study also suggested that F26 saved less when commands depended on earlier results. With the same commands tested in both modes, the estimated shift fell from 14.1% to **2.9%** (95% CI −7.0% to +13.9%, p = 0.579).
+
+Each format passed **575/576** assignments across the two studies. Near-perfect scores limit conclusions about accuracy. F34’s average CLI-reported cost was about **2.9% lower** than English in each study. The larger reasoning savings did not translate directly into dollar savings.
+
+[First study chart](grok_complexity/complexity.png) · [Matched results](grok_complexity/matched/RESULTS.md) · [Matched chart](grok_complexity/matched/complexity.png) · [Reproduce both studies](grok_complexity/REPRODUCE.md)
+
+#### Earlier exploratory pilot
 
 The [pilot](grok_pilot/README.md) tested how well the Poly8 finding transfers to Python. It adds **120 attempts** separately from the V1 totals. Each prompt received one generation at Medium effort. Several comparisons reuse the same responses.
 
@@ -184,6 +202,8 @@ python3 grok_pilot/cache_check.py > grok_pilot/CACHE.md
 python3 analysis/build_html_report.py
 ```
 
+The Playbook embeds the committed [Grok complexity reports and charts](grok_complexity/). To regenerate those inputs from the response archives, follow the [offline instructions](grok_complexity/REPRODUCE.md) before building the Playbook.
+
 ---
 
 ## Repository Structure
@@ -199,6 +219,7 @@ spec-prompting/
 ├── bench/                             # Verified 13-language benchmark suites & real-toolchain verifiers
 ├── runner/                            # Evaluation runners & harnesses (scrubbed local/API defaults)
 ├── v2/                                # V2 controlled-suite tasks, runners, fact renderer & preregistration
+├── grok_complexity/                  # Two controlled Grok studies, including matched replication
 ├── grok_pilot/                       # Grok follow-up prompts, responses, tests, metrics and cache check
 ├── analysis/                          # Statistical permutation tests, V2 audit, code-quality & HTML builder
 ├── probe/                             # Live 48-layer 3-loop MoE router C++ tracer & analysis scripts

@@ -9,7 +9,8 @@
 
 1. **VALIDATED — Poly8 Frontier Reasoning Efficiency (`Neon`, `Helium`, `GPT-6.2/6.1`, `Grok-4.7/4.6`, `Claude Opus/Sonnet 5.6`, `Opus 5.5`):** Emit **`F26_TRS_SEMANTIC_ROUTER`** (or `F28`/`F14`) with its exact system legend (Section 3). Cuts within-effort thinking tokens **`-7.7%` to `-68.1%`** (`15/19` reasoning tiers significant, `14` Holm; `55/95` measurable pairs down, `52` BH / `27` Holm vs `3` up) and output tokens **`-4.7%` to `-22.5%`** (`17/20`, `15` Holm) with a pooled pass-rate difference of `-0.38 pp` (`95% CI [-1.25, +0.44]`, `p=0.42`).
    - **Caveats:** Total `in+out` tokens *rose* on `11/20` tiers (all 8 Claude tiers `+5.7%` to `+12.5%`); `Claude-Sonnet-5.5-Low` billed USD rose `+6.6%` (`p<0.001`); **NEVER emit `F36` on `Claude-Sonnet-5.6` (`+15–17%` thinking)**; keep prose on `Tauri v2` if optimizing thinking tokens.
-   - **Grok 4.7 Medium on complex Python.** Keep complete prose when available. On 17 matched V2 tasks F26 used 2.1% more reasoning than continuous English (p = 0.786) and 1.4% less than ordered English (p = 0.801). On fresh tasks F34 used 17.1% less than F26 (six families, p = 0.094). Treat F34 as experimental. Neither command count nor the CLI override yielded a reliable routing rule. [Pilot results and limitations](grok_pilot/RESULTS.md)
+   - **Grok 4.7 Medium on Python command tasks.** Prefer `F34_PROLOG_HORN_CLAUSES` with its native legend when minimizing reasoning. It used 12.7% less reasoning than prose and 6.7% less than F26 in the [first study](grok_complexity/RESULTS.md). Both differences survived Holm correction. Average reported cost fell about 2.9% versus English. The [matched study](grok_complexity/matched/RESULTS.md) found no reliable dependency effect. Avoid switching at a fixed command count.
+   - **Other complex Python tasks.** Preserve full English when supplied. On 17 matched [V2 pilot tasks](grok_pilot/RESULTS.md), F26 used 2.1% more reasoning than continuous English (p = 0.786). That panel did not evaluate F34.
 2. **VALIDATED — Messy GitHub Issue / Short Chat → Local Sub-Agent (`4B–27B`, V2 Track 2):** Have a zero-leak frontier lead write a behavioral contract (`D1` Markdown or `D2` Contract or `D3` ASCII Spec) before invoking the local sub-agent. Lifts pass rate by **`+18.1` to `+23.6 pp`** (`T=0.0`: `55.6% → 75.0–79.2%`, `p <= 0.0042`; `T=1.0`: `70.8% → 88.9–91.7%`, `p <= 0.025`). **Use `D1` Markdown as the clean default** — `D3` ASCII spec did not beat `D1` (`+4.2 pp p=0.50` at `T=0.0`; `-2.8 pp p=0.75` at `T=1.0`). Do NOT delegate simple tasks if the lead itself is solving them directly (`Sol-Med` solved `12/12` directly in `~17.3k` tokens vs `~17.4–17.5k` lead tokens just to write a handoff).
 3. **VALIDATED — Hard Keep-Prose Boundaries:**
    - **Local zero-think `Three.js` / 3D spatial geometry:** `-12.0 pp` mean drop (`-10.8` to `-14.1 pp`) under symbolic compression.
@@ -45,7 +46,8 @@ validated_routing_policy:
   xai_grok:
     grok_47_med_and_low:  # Poly8 defaults
       default:            F26_TRS_SEMANTIC_ROUTER  # Poly8 thinking -23.9% Medium and -26.1% Low
-      complex_python_med: "Keep full English when supplied. V2 pilot found no reliable reasoning advantage."
+      python_command_tasks_med: F34_PROLOG_HORN_CLAUSES  # Reasoning efficiency on 4, 8 and 12 commands
+      complex_python_med: "For other tasks, keep full English when supplied. V2 tested F26 against prose."
       lowest_think:       F34_PROLOG_HORN_CLAUSES  # -29.1% (Med) / -32.6% (Low) think tokens
     grok_46_med:
       default:            F26_TRS_SEMANTIC_ROUTER  # 4/5 sig down! -28.7% think (p<0.001), -22.0% out, -8.0% USD (p=0.001)
