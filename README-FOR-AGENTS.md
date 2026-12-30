@@ -7,8 +7,9 @@
 
 ## 0. 30-Second Agent Cheat Sheet (Validated vs. Exploratory)
 
-1. **VALIDATED — Frontier Reasoning Polyglot Efficiency (`Neon`, `Helium`, `GPT-6.2/6.1`, `Grok-4.7/4.6`, `Claude Opus/Sonnet 5.6`, `Opus 5.5`):** Emit **`F26_TRS_SEMANTIC_ROUTER`** (or `F28`/`F14`) with its exact system legend (Section 3). Cuts within-effort thinking tokens **`-7.7%` to `-68.1%`** (`15/19` reasoning tiers significant, `14` Holm; `55/95` measurable pairs down, `52` BH / `27` Holm vs `3` up) and output tokens **`-4.7%` to `-22.5%`** (`17/20`, `15` Holm) at pooled accuracy `-0.38 pp` (`95% CI [-1.25, +0.44]`, `p=0.42`).
+1. **VALIDATED — Poly8 Frontier Reasoning Efficiency (`Neon`, `Helium`, `GPT-6.2/6.1`, `Grok-4.7/4.6`, `Claude Opus/Sonnet 5.6`, `Opus 5.5`):** Emit **`F26_TRS_SEMANTIC_ROUTER`** (or `F28`/`F14`) with its exact system legend (Section 3). Cuts within-effort thinking tokens **`-7.7%` to `-68.1%`** (`15/19` reasoning tiers significant, `14` Holm; `55/95` measurable pairs down, `52` BH / `27` Holm vs `3` up) and output tokens **`-4.7%` to `-22.5%`** (`17/20`, `15` Holm) with a pooled pass-rate difference of `-0.38 pp` (`95% CI [-1.25, +0.44]`, `p=0.42`).
    - **Caveats:** Total `in+out` tokens *rose* on `11/20` tiers (all 8 Claude tiers `+5.7%` to `+12.5%`); `Claude-Sonnet-5.5-Low` billed USD rose `+6.6%` (`p<0.001`); **NEVER emit `F36` on `Claude-Sonnet-5.6` (`+15–17%` thinking)**; keep prose on `Tauri v2` if optimizing thinking tokens.
+   - **Grok 4.7 Medium on complex Python.** Keep complete prose when available. On 17 matched V2 tasks F26 used 2.1% more reasoning than continuous English (p = 0.786) and 1.4% less than ordered English (p = 0.801). On fresh tasks F34 used 17.1% less than F26 (six families, p = 0.094). Treat F34 as experimental. Neither command count nor the CLI override yielded a reliable routing rule. [Pilot results and limitations](grok_pilot/RESULTS.md)
 2. **VALIDATED — Messy GitHub Issue / Short Chat → Local Sub-Agent (`4B–27B`, V2 Track 2):** Have a zero-leak frontier lead write a behavioral contract (`D1` Markdown or `D2` Contract or `D3` ASCII Spec) before invoking the local sub-agent. Lifts pass rate by **`+18.1` to `+23.6 pp`** (`T=0.0`: `55.6% → 75.0–79.2%`, `p <= 0.0042`; `T=1.0`: `70.8% → 88.9–91.7%`, `p <= 0.025`). **Use `D1` Markdown as the clean default** — `D3` ASCII spec did not beat `D1` (`+4.2 pp p=0.50` at `T=0.0`; `-2.8 pp p=0.75` at `T=1.0`). Do NOT delegate simple tasks if the lead itself is solving them directly (`Sol-Med` solved `12/12` directly in `~17.3k` tokens vs `~17.4–17.5k` lead tokens just to write a handoff).
 3. **VALIDATED — Hard Keep-Prose Boundaries:**
    - **Local zero-think `Three.js` / 3D spatial geometry:** `-12.0 pp` mean drop (`-10.8` to `-14.1 pp`) under symbolic compression.
@@ -42,8 +43,9 @@ validated_routing_policy:
       default:            F14_TRS_REWRITE          # or F26/F34 (-33.5..-68.1% think, p<0.001; -8.6..-9.1% out; note Terra-Med F26 acc 89.6% vs 92.7%)
 
   xai_grok:
-    grok_47_med_and_low:
-      default:            F26_TRS_SEMANTIC_ROUTER  # 5/5 specs sig down! -23.9..-26.1% think (p<0.001), -22% out, -8.6..-11.2% in+out, -11.7..-15.9% USD!
+    grok_47_med_and_low:  # Poly8 defaults
+      default:            F26_TRS_SEMANTIC_ROUTER  # Poly8 thinking -23.9% Medium and -26.1% Low
+      complex_python_med: "Keep full English when supplied. V2 pilot found no reliable reasoning advantage."
       lowest_think:       F34_PROLOG_HORN_CLAUSES  # -29.1% (Med) / -32.6% (Low) think tokens
     grok_46_med:
       default:            F26_TRS_SEMANTIC_ROUTER  # 4/5 sig down! -28.7% think (p<0.001), -22.0% out, -8.0% USD (p=0.001)
@@ -398,10 +400,10 @@ EVAL normalize_discount(10.0, True)  ===  0.15
 | GPT-6.2-Sol-Low (Frontier) | 93.8% vs 93.8% | n.a. | +1.5% | **+0.7%** (`p=0.723`) | — | -1.6% (`p=0.304`) | — | `0/5` |
 | GPT-6.1-Terra-Medium (Frontier) | 89.6% vs 92.7% | **-33.5%** (`p=<0.001`) | +1.6% | **-9.1%** (`p=<0.001`) | — | -8.0% (`p=<0.001`) | — | `5/5` |
 | GPT-6.1-Terra-Low (Frontier) | 90.6% vs 90.6% | **-68.1%** (`p=<0.001`) | +1.5% | **-8.6%** (`p=<0.001`) | — | -5.8% (`p=0.004`) | — | `5/5` |
-| Grok-4.7-Medium (Frontier) | 94.7% vs 91.7% | **-23.9%** (`p=<0.001`) | -2.0% | **-22.5%** (`p=<0.001`) | — | -25.3% (`p=<0.001`) | -15.9% (`p=<0.001`) | `5/5` |
-| Grok-4.7-Low (Frontier) | 92.7% vs 91.7% | **-26.1%** (`p=<0.001`) | -4.0% | **-21.9%** (`p=<0.001`) | — | -22.3% (`p=<0.001`) | -11.7% (`p=<0.001`) | `5/5` |
-| Grok-4.6-Medium (Frontier) | 88.5% vs 89.6% | **-28.7%** (`p=<0.001`) | +2.5% | **-22.0%** (`p=<0.001`) | — | -13.5% (`p=0.180`) | -8.0% (`p=0.001`) | `4/5` |
-| Grok-4.6-Low (Frontier) | 82.3% vs 83.3% | **-62.7%** (`p=0.213`) | +1.2% | **-8.3%** (`p=0.043`) | — | +7.2% (`p=0.708`) | -0.3% (`p=0.788`) | `0/5` |
+| Grok-4.7-Medium (Frontier) | 94.7% vs 91.7% | **-23.9%** (`p<0.001`) | -2.0% | **-22.5%** (`p<0.001`) | -11.2% (`p<0.001`) | -25.3% (`p<0.001`) | -15.9% (`p<0.001`) | `5/5` |
+| Grok-4.7-Low (Frontier) | 92.7% vs 91.7% | **-26.1%** (`p<0.001`) | -4.0% | **-21.9%** (`p<0.001`) | -8.6% (`p<0.001`) | -22.3% (`p<0.001`) | -11.7% (`p<0.001`) | `5/5` |
+| Grok-4.6-Medium (Frontier) | 88.5% vs 89.6% | **-28.7%** (`p<0.001`) | +2.5% | **-22.0%** (`p<0.001`) | -2.7% (`p=0.157`) | -13.5% (`p=0.180`) | -8.0% (`p=0.001`) | `4/5` |
+| Grok-4.6-Low (Frontier) | 82.3% vs 83.3% | **-62.7%** (`p=0.213`) | +1.2% | **-8.3%** (`p=0.043`) | +0.6% (`p=0.674`) | +7.2% (`p=0.708`) | -0.3% (`p=0.788`) | `0/5` |
 | Claude-Opus-5.6-Medium (Frontier) | 95.8% vs 95.8% | **-19.9%** (`p=<0.001`) | +19.4% | **-7.7%** (`p=<0.001`) | — | -8.4% (`p=<0.001`) | -2.9% (`p=0.175`) | `4/5` |
 | Claude-Opus-5.6-Low (Frontier) | 94.8% vs 95.8% | **-23.5%** (`p=<0.001`) | +19.4% | **-8.9%** (`p=<0.001`) | — | -9.7% (`p=<0.001`) | -3.8% (`p=0.064`) | `4/5` |
 | Claude-Sonnet-5.6-Medium (Frontier) | 93.8% vs 97.9% | **-13.2%** (`p=0.001`) | +19.4% | **-7.4%** (`p=<0.001`) | — | -6.4% (`p=0.003`) | -2.6% (`p=0.163`) | `1/5` (↑1) |
@@ -410,6 +412,8 @@ EVAL normalize_discount(10.0, True)  ===  0.15
 | Claude-Opus-5.5-Low (Frontier) | 95.8% vs 94.8% | **-31.5%** (`p=0.003`) | +19.4% | **-6.5%** (`p=<0.001`) | — | -6.1% (`p=<0.001`) | -0.2% (`p=0.855`) | `2/5` |
 | Claude-Sonnet-5.5-Medium (Frontier) | 94.8% vs 95.8% | **+3.7%** (`p=0.674`) | +19.4% | **-1.3%** (`p=0.520`) | — | -0.7% (`p=0.783`) | -1.1% (`p=0.548`) | `0/5` (↑1) |
 | Claude-Sonnet-5.5-Low (Frontier) | 95.8% vs 95.8% | **+3.1%** (`p=0.770`) | +19.4% | **+2.1%** (`p=0.365`) | — | +2.0% (`p=0.448`) | +6.6% (`p=<0.001`) | `0/5` |
+
+**Grok cache accounting.** The V1 table uses the original runner’s input and total fields. Grok CLI 1.0.116 reported cache reads separately on all 118 follow-up responses. Applying that convention to V1 adds about 260 input tokens for F26 versus prose and changes the estimated total-token savings from 11.24% to **7.84%** on 4.7 Medium and from 8.55% to **3.24%** on Low. The archive lacks provider totals, so these [cache-inclusive estimates](grok_pilot/CACHE.md) are a sensitivity check. The reasoning and output measurements are unchanged.
 
 *CLI scaffolding note: Each lab ran through its native CLI (`claude` stripped to `~2.3k` input tokens via `--system-prompt` / `--setting-sources ""`; `grok`, `codex`, and `helium` retained `~15–21k` of built-in CLI scaffolding and user skills). Because `Input Δ`, `Total (In+Out) Δ`, and `Billed Cost Δ` depend on that denominator, read every percentage strictly **within** its row — do not compare raw inputs or dollars across CLIs. In absolute tokens per task, `F26` adds `~+250` to `+450` input tokens (`Claude` `+454`, `Codex` `+246`), which is easily outweighed by large output cuts on heavy reasoners (`Grok-4.7-Med` `-3,300` out, `Grok-4.7-Low` `-1,208` out) but exceeds smaller output cuts on concise reasoners (`Claude-Opus-5.6-Med` `-173` out, `GPT-6.2-Sol-Med` `-197` out).*
 

@@ -2,7 +2,7 @@
 PROMPT_FORMAT_PLAYBOOK.html
 
 Computes every single cell directly from the raw JSONL datasets in results/
-plus results/master_13lang_audit.json and results/code_quality_audit_full.json.
+plus the audit summaries and the separate grok_pilot reports.
 """
 from __future__ import annotations
 
@@ -935,6 +935,23 @@ def build_model_matrix() -> List[Dict[str, Any]]:
     return out_models
 
 
+def pilot_table(report: str, heading: str) -> str:
+    """Render a plain pipe table from a generated Grok report, including its header."""
+    source = (REPO_ROOT / "grok_pilot" / report).read_text(encoding="utf-8")
+    section = source.split(heading, 1)[1].split("\n## ", 1)[0]
+    rows = [line.strip("|").split("|") for line in section.splitlines() if line.startswith("|")]
+    if len(rows) < 3 or any(len(row) != len(rows[0]) for row in rows):
+        raise ValueError(f"Invalid pilot table in {report} under {heading}")
+
+    def render_row(cells: List[str], tag: str) -> str:
+        body = "".join(f"<{tag}>{html.escape(cell.strip())}</{tag}>" for cell in cells)
+        return f"<tr>{body}</tr>"
+
+    header = render_row(rows[0], "th")
+    body = "".join(render_row(row, "td") for row in rows[2:])
+    return f'<div class="table-wrap"><table><thead>{header}</thead><tbody>{body}</tbody></table></div>'
+
+
 def main() -> None:
     audit = json.loads((RESULTS / "master_13lang_audit.json").read_text(encoding="utf-8"))
     qual_path = RESULTS / "code_quality_audit_full.json"
@@ -1852,10 +1869,10 @@ def main() -> None:
   <header class="hero">
     <div class="hero-top">
       <div>
-        <span class="eyebrow">spec-prompting &middot; Empirical Playbook &middot; 2026-12-22 &middot; <a class="model-link" href="https://github.com/jfornghnd/spec-prompting" target="_blank" rel="noopener noreferrer">GitHub</a></span>
+        <span class="eyebrow">spec-prompting &middot; Empirical Playbook &middot; 2026-12-29 &middot; <a class="model-link" href="https://github.com/jfornghnd/spec-prompting" target="_blank" rel="noopener noreferrer">GitHub</a></span>
         <h1>Structured Prompt Specs That Cut Frontier Reasoning &amp; Output Tokens</h1>
         <p class="subtitle">
-          Across <strong>4 frontier labs (20 tiers, 48 polyglot tasks)</strong>, compiling coding prompts into pure-ASCII specs (<code>F26</code>) cuts within-effort thinking tokens <strong>-8% to -68%</strong>, output tokens <strong>-5% to -22%</strong>, and latency <strong>-6% to -25%</strong> at equivalent accuracy (<code>{pooled_acc['delta_pp']:+.2f} pp</code>, <code>p = {pooled_acc['p_two_sided']:.2f}</code>) &mdash; though longer spec headers can raise total <code>input + output</code> tokens on some models. For weaker local sub-agents on messy issues, having a lead clarify the task into clean Markdown or a contract boosts pass rates <strong>+18 to +24 pp</strong> (while formal notation itself does not beat clean expanded Markdown for local accuracy). Backed by <strong>{total_clean:,} retained V1 compiler-verified runs</strong> (<code>53,374</code> in the <code>37 &times; 13</code> matrix) + V2 controlled suites across <strong>{len(models)} model tiers and 13 languages</strong>.
+          Across <strong>4 frontier labs (20 tiers, 48 polyglot tasks)</strong>, compiling coding prompts into pure-ASCII specs (<code>F26</code>) cuts within-effort thinking tokens <strong>-8% to -68%</strong>, output tokens <strong>-5% to -22%</strong>, and latency <strong>-6% to -25%</strong> with a pooled pass-rate difference of (<code>{pooled_acc['delta_pp']:+.2f} pp</code>, <code>p = {pooled_acc['p_two_sided']:.2f}</code>) &mdash; though longer spec headers can raise total <code>input + output</code> tokens on some models. For weaker local sub-agents on messy issues, having a lead clarify the task into clean Markdown or a contract boosts pass rates <strong>+18 to +24 pp</strong> (while formal notation itself does not beat clean expanded Markdown for local accuracy). Backed by <strong>{total_clean:,} retained V1 compiler-verified runs</strong> (<code>53,374</code> in the <code>37 &times; 13</code> matrix) + V2 controlled suites across <strong>{len(models)} model tiers and 13 languages</strong>.
         </p>
       </div>
       <button class="theme-btn" id="themeToggle" type="button">Switch to Light Theme</button>
@@ -2006,6 +2023,7 @@ def main() -> None:
 
     <div class="tabs" data-tabgroup="tables">
       <button class="tab-btn active" data-tab="tb-pareto" type="button">All-4-Lab Frontier Efficiency</button>
+      <button class="tab-btn" data-tab="tb-grok" type="button">Grok 4.7 follow-up</button>
       <button class="tab-btn" data-tab="tb-v2" type="button">V2 Delegation &amp; Official Sampling</button>
       <button class="tab-btn" data-tab="tb-poly8" type="button">Poly8 (8 Languages)</button>
       <button class="tab-btn" data-tab="tb-tauri" type="button">Tauri v2 (Rust &harr; TS)</button>
@@ -2029,6 +2047,7 @@ def main() -> None:
         </table>
       </div>
       <p style="margin:-14px 0 20px;font-size:12.5px;color:var(--muted);line-height:1.55;">
+        <strong>Grok 4.7 Medium</strong> used 23.9% less reasoning with F26 on Poly8 and 2.1% more on 17 matched V2 Python tasks. The Grok 4.7 follow-up tab covers both the replication and the effect of adding cache reads to the historical totals.<br>
         <strong>CLI scaffolding note:</strong> Each lab ran through its native CLI (<code>claude</code> stripped to <code>~2.3k</code> input tokens via <code>--system-prompt</code> / <code>--setting-sources ""</code>; <code>grok</code>, <code>codex</code>, and <code>helium</code> retained <code>~15&ndash;21k</code> of built-in CLI scaffolding and user skills). Because <code>Input &Delta;</code>, <code>Total (In+Out) &Delta;</code>, and <code>Billed Cost &Delta;</code> depend on that denominator, read every percentage strictly <strong>within</strong> its row &mdash; do not compare raw inputs or dollars across CLIs. In absolute tokens per task, <code>F26</code> adds <code>~+250</code> to <code>+450</code> input tokens (<code>Claude</code> <code>+454</code>, <code>Codex</code> <code>+246</code>), which is easily outweighed by large output cuts on heavy reasoners (<code>Grok-4.7-Med</code> <code>-3,300</code> out, <code>Grok-4.7-Low</code> <code>-1,208</code> out) but exceeds smaller output cuts on concise reasoners (<code>Claude-Opus-5.6-Med</code> <code>-173</code> out, <code>GPT-6.2-Sol-Med</code> <code>-197</code> out).
       </p>
       <h3 style="margin:0 0 10px;font-size:15.5px;">Within-Effort Accuracy + Thinking Tokens + Latency Across Frontier Cloud Suites</h3>
@@ -2052,6 +2071,25 @@ def main() -> None:
           <tbody>{"".join(think_p_html)}</tbody>
         </table>
       </div>
+    </div>
+
+    <div class="tab-panel" id="tb-grok">
+      <h3>Grok 4.7 Medium across two Python panels</h3>
+      <p class="section-sub"><strong>The Poly8 reasoning savings did not carry over to complex Python.</strong>
+        F26 used 2.1% more reasoning than the full English contract on 17 matched tasks. On fresh tasks, F34 used 17.1% less than F26.
+        Five of six families favored F34, but the exact test was inconclusive. Increasing the command count produced no consistent trend.</p>
+      <h3>Five exploratory experiments</h3>
+      <p class="section-sub">Changes compare the first format with the second. The tests and bootstrap intervals use 18 V2 tasks or six fresh families as sampling units, with incomplete pairs omitted. The exact p-values are unadjusted. With six families, bootstrap intervals can be unstable.</p>
+      {pilot_table("RESULTS.md", "## Paired reasoning comparisons")}
+      <h3>Pass counts and average usage</h3>
+      <p class="section-sub">The 120 attempts are separate from V1. Pfull is continuous English with the complete E5 contract. E5 uses ordered English, F26 uses transition rules and F34 uses Horn clauses. The 8-command rows reuse fresh calls for the system prompt comparison.
+        Two calls on <code>p1_09</code> timed out. They count as failures and have no usage data. Paired comparisons above use matched tasks, so their percentages can differ from ratios of the means below.</p>
+      {pilot_table("RESULTS.md", "## Per-call means")}
+      <p class="section-sub">All three V2 formats failed a disputed test on <code>p1_01</code>. Excluding it and requiring all three responses leaves 16 tasks, with F26 using 4.6% more reasoning than continuous English.</p>
+      <h3>What the CLI counted</h3>
+      <p class="section-sub">The system prompt override removed an average of 1,042 input tokens across 12 prompts and left 22,609. Both arms used the CLI. All 118 returned responses counted cache reads separately. The table below applies that convention to V1 as a sensitivity check. Original provider totals were unavailable.</p>
+      {pilot_table("CACHE.md", "## Archived Poly8 sensitivity to cache accounting")}
+      <p class="section-sub"><a class="model-link" href="https://github.com/jfornghnd/spec-prompting/tree/main/grok_pilot">Read the design, results and attempt logs on GitHub</a></p>
     </div>
 
     <div class="tab-panel" id="tb-v2">
@@ -2523,7 +2561,9 @@ renderMatrix();
 </body>
 </html>
 """
-    OUT_HTML.write_text(html_doc, encoding="utf-8")
+    for path in (OUT_HTML, REPO_ROOT / "docs" / "index.html"):
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(html_doc, encoding="utf-8")
     print(f"Wrote {OUT_HTML} ({len(html_doc):,} bytes) | Models={len(models)} | Clean rows={total_clean:,}")
 
 

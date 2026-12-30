@@ -2,7 +2,9 @@
 
 ### Structured Prompt Specs That Cut Frontier Reasoning & Output Tokens
 
-Across **4 frontier labs (20 tiers, 48 polyglot tasks)**, compiling coding prompts into pure-ASCII specs (`F26`) cuts within-effort thinking tokens **-8% to -68%**, output tokens **-5% to -22%**, and latency **-6% to -25%** at equivalent accuracy (`-0.38 pp`, `p = 0.42`) — though longer spec headers can raise total `input + output` tokens on some models. For weaker local sub-agents on messy issues, having a lead clarify the task into clean Markdown or a contract boosts pass rates **+18 to +24 pp** (while formal notation itself does not beat clean expanded Markdown for local accuracy). Backed by **74,464 retained V1 compiler-verified runs** (`53,374` in the `37 × 13` matrix) + V2 controlled suites across **37 model tiers and 13 languages**.
+Across **4 frontier labs (20 tiers, 48 polyglot tasks)**, compiling coding prompts into pure-ASCII specs (`F26`) cuts within-effort thinking tokens **-8% to -68%**, output tokens **-5% to -22%**, and latency **-6% to -25%** with a pooled pass-rate difference of (`-0.38 pp`, `p = 0.42`) — though longer spec headers can raise total `input + output` tokens on some models. For weaker local sub-agents on messy issues, having a lead clarify the task into clean Markdown or a contract boosts pass rates **+18 to +24 pp** (while formal notation itself does not beat clean expanded Markdown for local accuracy). Backed by **74,464 retained V1 compiler-verified runs** (`53,374` in the `37 × 13` matrix) + V2 controlled suites across **37 model tiers and 13 languages**.
+
+**Grok 4.7 Medium follow-up.** F26 reduced reasoning by 23.9% on Poly8. On 17 paired complex Python tasks it used 2.1% more than full prose (p = 0.786). [See all five experiments](#grok-47-medium-follow-up).
 
 [![Interactive Playbook](https://img.shields.io/badge/Interactive_Playbook-37_Models_%C3%97_13_Languages-2563eb?style=for-the-badge)](https://jfornghnd.github.io/spec-prompting/)
 [![For Coding Agents](https://img.shields.io/badge/For_Agents-README--FOR--AGENTS.md-10b981?style=for-the-badge)](README-FOR-AGENTS.md)
@@ -45,10 +47,10 @@ On `Poly8` (`48` tasks across 8 languages, paired task-cluster permutation test 
 | GPT-6.2-Sol-Low (Frontier) | 93.8% vs 93.8% | n.a. | +1.5% | **+0.7%** (`p=0.723`) | — | -1.6% (`p=0.304`) | — | `0/5` |
 | GPT-6.1-Terra-Medium (Frontier) | 89.6% vs 92.7% | **-33.5%** (`p=<0.001`) | +1.6% | **-9.1%** (`p=<0.001`) | — | -8.0% (`p=<0.001`) | — | `5/5` |
 | GPT-6.1-Terra-Low (Frontier) | 90.6% vs 90.6% | **-68.1%** (`p=<0.001`) | +1.5% | **-8.6%** (`p=<0.001`) | — | -5.8% (`p=0.004`) | — | `5/5` |
-| Grok-4.7-Medium (Frontier) | 94.7% vs 91.7% | **-23.9%** (`p=<0.001`) | -2.0% | **-22.5%** (`p=<0.001`) | — | -25.3% (`p=<0.001`) | -15.9% (`p=<0.001`) | `5/5` |
-| Grok-4.7-Low (Frontier) | 92.7% vs 91.7% | **-26.1%** (`p=<0.001`) | -4.0% | **-21.9%** (`p=<0.001`) | — | -22.3% (`p=<0.001`) | -11.7% (`p=<0.001`) | `5/5` |
-| Grok-4.6-Medium (Frontier) | 88.5% vs 89.6% | **-28.7%** (`p=<0.001`) | +2.5% | **-22.0%** (`p=<0.001`) | — | -13.5% (`p=0.180`) | -8.0% (`p=0.001`) | `4/5` |
-| Grok-4.6-Low (Frontier) | 82.3% vs 83.3% | **-62.7%** (`p=0.213`) | +1.2% | **-8.3%** (`p=0.043`) | — | +7.2% (`p=0.708`) | -0.3% (`p=0.788`) | `0/5` |
+| Grok-4.7-Medium (Frontier) | 94.7% vs 91.7% | **-23.9%** (`p<0.001`) | -2.0% | **-22.5%** (`p<0.001`) | -11.2% (`p<0.001`) | -25.3% (`p<0.001`) | -15.9% (`p<0.001`) | `5/5` |
+| Grok-4.7-Low (Frontier) | 92.7% vs 91.7% | **-26.1%** (`p<0.001`) | -4.0% | **-21.9%** (`p<0.001`) | -8.6% (`p<0.001`) | -22.3% (`p<0.001`) | -11.7% (`p<0.001`) | `5/5` |
+| Grok-4.6-Medium (Frontier) | 88.5% vs 89.6% | **-28.7%** (`p<0.001`) | +2.5% | **-22.0%** (`p<0.001`) | -2.7% (`p=0.157`) | -13.5% (`p=0.180`) | -8.0% (`p=0.001`) | `4/5` |
+| Grok-4.6-Low (Frontier) | 82.3% vs 83.3% | **-62.7%** (`p=0.213`) | +1.2% | **-8.3%** (`p=0.043`) | +0.6% (`p=0.674`) | +7.2% (`p=0.708`) | -0.3% (`p=0.788`) | `0/5` |
 | Claude-Opus-5.6-Medium (Frontier) | 95.8% vs 95.8% | **-19.9%** (`p=<0.001`) | +19.4% | **-7.7%** (`p=<0.001`) | — | -8.4% (`p=<0.001`) | -2.9% (`p=0.175`) | `4/5` |
 | Claude-Opus-5.6-Low (Frontier) | 94.8% vs 95.8% | **-23.5%** (`p=<0.001`) | +19.4% | **-8.9%** (`p=<0.001`) | — | -9.7% (`p=<0.001`) | -3.8% (`p=0.064`) | `4/5` |
 | Claude-Sonnet-5.6-Medium (Frontier) | 93.8% vs 97.9% | **-13.2%** (`p=0.001`) | +19.4% | **-7.4%** (`p=<0.001`) | — | -6.4% (`p=0.003`) | -2.6% (`p=0.163`) | `1/5` (↑1) |
@@ -58,9 +60,27 @@ On `Poly8` (`48` tasks across 8 languages, paired task-cluster permutation test 
 | Claude-Sonnet-5.5-Medium (Frontier) | 94.8% vs 95.8% | **+3.7%** (`p=0.674`) | +19.4% | **-1.3%** (`p=0.520`) | — | -0.7% (`p=0.783`) | -1.1% (`p=0.548`) | `0/5` (↑1) |
 | Claude-Sonnet-5.5-Low (Frontier) | 95.8% vs 95.8% | **+3.1%** (`p=0.770`) | +19.4% | **+2.1%** (`p=0.365`) | — | +2.0% (`p=0.448`) | +6.6% (`p=<0.001`) | `0/5` |
 
+**Grok cache accounting.** The V1 table uses the original runner’s input and total fields. Grok CLI 1.0.116 reported cache reads separately on all 118 follow-up responses. Applying that convention to V1 adds about 260 input tokens for F26 versus prose and changes the estimated total-token savings from 11.24% to **7.84%** on 4.7 Medium and from 8.55% to **3.24%** on Low. The archive lacks provider totals, so these [cache-inclusive estimates](grok_pilot/CACHE.md) are a sensitivity check. The reasoning and output measurements are unchanged.
+
 *CLI scaffolding note: Each lab ran through its native CLI (`claude` stripped to `~2.3k` input tokens via `--system-prompt` / `--setting-sources ""`; `grok`, `codex`, and `helium` retained `~15–21k` of built-in CLI scaffolding and user skills). Because `Input Δ`, `Total (In+Out) Δ`, and `Billed Cost Δ` depend on that denominator, read every percentage strictly **within** its row — do not compare raw inputs or dollars across CLIs. In absolute tokens per task, `F26` adds `~+250` to `+450` input tokens (`Claude` `+454`, `Codex` `+246`), which is easily outweighed by large output cuts on heavy reasoners (`Grok-4.7-Med` `-3,300` out, `Grok-4.7-Low` `-1,208` out) but exceeds smaller output cuts on concise reasoners (`Claude-Opus-5.6-Med` `-173` out, `GPT-6.2-Sol-Med` `-197` out).*
 
 - **Important total-token & billing caveats:** Because `F26` includes a structured prompt header (`+19.4%` input tokens on Claude), **total `input + output` tokens rose significantly on `11/20` tiers** (all 8 Claude tiers `+5.7%` to `+12.5%`, plus `Sol-Low`, `Terra-Low/Med`) and fell significantly on **`3/20` tiers** (`Grok-4.7-Med/Low`, `Helium-Low`). On `Grok`, net billed USD cost dropped `-8.0%` to `-15.9%` (`p <= 0.001`). On `Claude`, billed USD changes were small (`-5.6%` to `-0.2%`) except **`Claude-Sonnet-5.5-Low` (`+6.6%`, `p < 0.001`)**. Avoid `F36` on `Claude-Sonnet-5.6` (`+15–17%` thinking), and note that dense `Tauri v2` contracts saw thinking-token *increases* under structured specs across all 4 labs.
+
+### Grok 4.7 Medium follow-up
+
+The [pilot](grok_pilot/README.md) tested how well the Poly8 finding transfers to Python. It adds **120 attempts** separately from the V1 totals. Each prompt received one generation at Medium effort. Several comparisons reuse the same responses.
+
+| Experiment | Change in mean reasoning tokens | Interpretation |
+|---|---:|---|
+| 1. V2 F26 vs full continuous English | +2.1% (p = 0.786) | F26 used fewer tokens on 6 of 17 pairs. |
+| 2. Fresh F34 vs F26 | −17.1% (p = 0.094) | F34 used fewer tokens on 14/18 tasks across five of six families. The family-level result remains inconclusive. |
+| 3. V2 notation and layout | F26 vs ordered English −1.4% (p = 0.801) | Ordered English used 3.5% more than continuous English (p = 0.723). |
+| 4. F26 vs prose as commands increase | +54.0%, −20.9%, +9.4% | At 4, 8 and 12 commands the direction changed twice. No clear threshold emerged. |
+| 5. CLI system override vs default | −3.0% (p = 0.719) | Across 12 matched prompts, the override removed 1,042 input tokens on average and left 22,609. Both arms used the CLI. |
+
+On V2, continuous English passed **16/18**, ordered English **15/18** and F26 **14/18**. Two calls timed out on `p1_09`. They count as failures and have no usage data. All three formats failed a disputed test on `p1_01`. Excluding both tasks leaves F26 at **+4.6%** reasoning versus continuous English. All 66 fresh calls passed.
+
+The exact paired tests use V2 tasks or six fresh task families as independent units. These exploratory p-values are unadjusted. [Full results and sensitivity checks](grok_pilot/RESULTS.md) · [Attempt metrics](grok_pilot/metrics.csv) · [Design](grok_pilot/DESIGN.md)
 
 ### 2. Realistic Delegation (`V2 Track 2`), English Spectrum (`Track 1`) & Parity-Verified `CL-53`
 Our V1 baseline `F0_EN_PROSE` is a **complete acceptance specification** (every edge case spelled out), not a messy chat prompt or GitHub issue. In **V2**, we tested realistic multi-file delegation, the 7-arm English-to-spec spectrum, a parity-verified `CL-53` ablation, and official model-card sampling comparisons:
@@ -158,6 +178,9 @@ python3 bench/verify_js.py && python3 bench/verify_sql.py
 # 3. Regenerate every statistical audit, Markdown ledger, and PROMPT_FORMAT_PLAYBOOK.html
 python3 analysis/master_13lang_audit.py
 python3 analysis/v2_master_audit.py
+# 4. Recompute the separate Grok pilot offline, then rebuild both Playbook copies
+python3 grok_pilot/analyze.py > grok_pilot/RESULTS.md
+python3 grok_pilot/cache_check.py > grok_pilot/CACHE.md
 python3 analysis/build_html_report.py
 ```
 
@@ -176,6 +199,7 @@ spec-prompting/
 ├── bench/                             # Verified 13-language benchmark suites & real-toolchain verifiers
 ├── runner/                            # Evaluation runners & harnesses (scrubbed local/API defaults)
 ├── v2/                                # V2 controlled-suite tasks, runners, fact renderer & preregistration
+├── grok_pilot/                       # Grok follow-up prompts, responses, tests, metrics and cache check
 ├── analysis/                          # Statistical permutation tests, V2 audit, code-quality & HTML builder
 ├── probe/                             # Live 48-layer 3-loop MoE router C++ tracer & analysis scripts
 ├── specs/RUST_WINNING_PROMPT_SPECS.md # Deep-dive Rust prompt specification guide
