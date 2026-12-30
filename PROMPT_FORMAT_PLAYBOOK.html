@@ -582,6 +582,7 @@
       <button class="tab-btn" data-tab="ex-f26" type="button">F26: Semantic-Router (Exact)</button>
       <button class="tab-btn" data-tab="ex-f14" type="button">F14: TRS Rewrite (Exact)</button>
       <button class="tab-btn" data-tab="ex-f29" type="button">F29: Diff-Patch Bugfix (Exact)</button>
+      <button class="tab-btn" data-tab="ex-f34" type="button">F34: Horn clauses + legend</button>
       <button class="tab-btn" data-tab="ex-f36" type="button">F36: Piecewise Math (Exact)</button>
     </div>
     <p class="section-sub" style="margin-bottom:10px;font-size:12.5px;">Every spec tab below is auto-rendered directly from <code>formats/renderers.py</code> on the exact same task (zero hand-written drift from evaluated wire syntax).</p>
@@ -672,6 +673,30 @@ EDGE raw_pct = 50.0, vip = True -&gt; 0.5
 COST O(1)
 normalize_discount(10.0, True) =&gt; 0.15
 /// [EMIT] normalize_discount</pre></div>
+    <div class="tab-panel" id="ex-f34"><pre class="code-sample">Decode this declarative Prolog Horn-clause specification into runnable Python3 code. Facts define sig/goal/input/output/invariant/edge/cost/verify; clauses `rule(Id, Cond) :- Act.` define mandatory ordered operational rules; headless goals `:- forbid(X).` define strict constraints that must never be violated.
+KIND algo: write fn from scratch | bugfix: repair BASE until it meets the spec | refactor: evolve BASE (v1) into the spec; spec overrides v1 | agent: write fn using the API class in BASE; that class is predefined, never alter it.
+Emit ONLY complete runnable Python3 code with the exact signature.
+
+% PROLOG SPEC -&gt; Python3
+task_kind(algo, &#x27;Write fn from scratch.&#x27;).
+signature(&#x27;def normalize_discount(raw_pct: float, vip: bool = False) -&gt; float:&#x27;).
+goal(&#x27;Convert a percentage discount to a fraction in [0.0, 0.50] with a +0.05 VIP bonus, always clamped to [0.0, 0.50] and rounded to 4 decimals.&#x27;).
+input(&#x27;raw_pct&#x27;, &#x27;float raw percentage in [0, 100]&#x27;).
+input(&#x27;vip&#x27;, &#x27;bool whether customer is VIP&#x27;).
+output(&#x27;float normalized discount fraction in [0.0, 0.50] rounded to 4 decimals&#x27;).
+complexity(&#x27;O(1)&#x27;).
+
+rule(r1, &#x27;math.isnan(raw_pct) or raw_pct &lt;= 0&#x27;) :- action(&#x27;return 0.0 immediately&#x27;).
+rule(r2, &#x27;raw_pct &gt; 0 and vip is True&#x27;) :- action(&#x27;return round(min(0.50, raw_pct / 100.0 + 0.05), 4)&#x27;).
+rule(r3, &#x27;raw_pct &gt; 0 and vip is False&#x27;) :- action(&#x27;return round(min(0.50, raw_pct / 100.0), 4)&#x27;).
+
+invariant(&#x27;Always returns a finite float in [0.0, 0.50]&#x27;).
+edge_case(&#x27;raw_pct = 50.0, vip = True -&gt; 0.5&#x27;).
+:- forbid(&#x27;Raise on negative or NaN inputs&#x27;).
+:- forbid(&#x27;Return values &gt; 0.50&#x27;).
+verify(&#x27;normalize_discount(10.0, True)&#x27;, &#x27;0.15&#x27;).
+
+?- compile_to_python(&#x27;normalize_discount&#x27;).</pre></div>
     <div class="tab-panel" id="ex-f36"><pre class="code-sample">DEF normalize_discount [algo -&gt; Python3] :: def normalize_discount(raw_pct: float, vip: bool = False) -&gt; float:
 INTENT: Convert a percentage discount to a fraction in [0.0, 0.50] with a +0.05 VIP bonus, always clamped to [0.0, 0.50] and rounded to 4 decimals.
 MODE:   Write fn from scratch.
@@ -699,7 +724,7 @@ EVAL normalize_discount(10.0, True)  ===  0.15</pre></div>
 
     <div class="tabs" data-tabgroup="tables">
       <button class="tab-btn active" data-tab="tb-pareto" type="button">All-4-Lab Frontier Efficiency</button>
-      <button class="tab-btn" data-tab="tb-grok" type="button">Grok 4.7 studies</button>
+      <button class="tab-btn" data-tab="tb-grok" type="button">Grok efficiency</button>
       <button class="tab-btn" data-tab="tb-v2" type="button">V2 Delegation &amp; Official Sampling</button>
       <button class="tab-btn" data-tab="tb-poly8" type="button">Poly8 (8 Languages)</button>
       <button class="tab-btn" data-tab="tb-tauri" type="button">Tauri v2 (Rust &harr; TS)</button>
@@ -723,7 +748,7 @@ EVAL normalize_discount(10.0, True)  ===  0.15</pre></div>
         </table>
       </div>
       <p style="margin:-14px 0 20px;font-size:12.5px;color:var(--muted);line-height:1.55;">
-        <strong>Grok 4.7 Medium</strong> used 23.9% less reasoning with F26 on Poly8 and 2.1% more on 17 matched V2 Python tasks. The Grok 4.7 studies tab compares F34 and F26 across 1,728 additional Python calls and explains historical cache accounting.<br>
+        <strong>Grok 4.7 Medium</strong> used 23.9% less reasoning with F26 on Poly8 and 2.1% more on 17 matched V2 Python tasks. The Grok efficiency tab compares F34 and F26 across 1,728 additional Python calls and explains historical cache accounting.<br>
         <strong>CLI scaffolding note:</strong> Each lab ran through its native CLI (<code>claude</code> stripped to <code>~2.3k</code> input tokens via <code>--system-prompt</code> / <code>--setting-sources ""</code>; <code>grok</code>, <code>codex</code>, and <code>helium</code> retained <code>~15&ndash;21k</code> of built-in CLI scaffolding and user skills). Because <code>Input &Delta;</code>, <code>Total (In+Out) &Delta;</code>, and <code>Billed Cost &Delta;</code> depend on that denominator, read every percentage strictly <strong>within</strong> its row &mdash; do not compare raw inputs or dollars across CLIs. In absolute tokens per task, <code>F26</code> adds <code>~+250</code> to <code>+450</code> input tokens (<code>Claude</code> <code>+454</code>, <code>Codex</code> <code>+246</code>), which is easily outweighed by large output cuts on heavy reasoners (<code>Grok-4.7-Med</code> <code>-3,300</code> out, <code>Grok-4.7-Low</code> <code>-1,208</code> out) but exceeds smaller output cuts on concise reasoners (<code>Claude-Opus-5.6-Med</code> <code>-173</code> out, <code>GPT-6.2-Sol-Med</code> <code>-197</code> out).
       </p>
       <h3 style="margin:0 0 10px;font-size:15.5px;">Within-Effort Accuracy + Thinking Tokens + Latency Across Frontier Cloud Suites</h3>
@@ -750,10 +775,27 @@ EVAL normalize_discount(10.0, True)  ===  0.15</pre></div>
     </div>
 
     <div class="tab-panel" id="tb-grok">
+      <h3>Choosing a Grok configuration</h3>
+      <p class="section-sub">For self-contained coding, start with <strong>4.7 Low + F34</strong> for a balance of pass rate and total tokens. On Poly8, 4.6 Low with prose had the lowest estimated total. Medium F26 had the highest observed Grok pass rate. Each of the 48 tasks has equal weight here. Output includes thinking and estimated totals include cache reads.</p>
+      <div class="table-wrap"><table><thead><tr><th>Grok effort</th><th>Format</th><th>Thinking</th><th>Output</th><th>Est. total</th><th>Pass rate</th><th>USD per call</th></tr></thead><tbody><tr><td>4.6 Low</td><td>Prose</td><td>91</td><td>1,064</td><td>24,756</td><td>83.3%</td><td>0.04082</td></tr><tr><td>4.6 Medium</td><td>F26</td><td>2,277</td><td>3,249</td><td>27,199</td><td>88.5%</td><td>0.05519</td></tr><tr><td>4.7 Low</td><td>F34</td><td>3,053</td><td>4,039</td><td>28,056</td><td>91.7%</td><td>0.06126</td></tr><tr><td>4.7 Low</td><td>F26</td><td>3,344</td><td>4,302</td><td>28,254</td><td>92.7%</td><td>0.06129</td></tr><tr><td>4.7 Low</td><td>Prose</td><td>4,527</td><td>5,510</td><td>29,201</td><td>91.7%</td><td>0.06939</td></tr><tr><td>4.7 Medium</td><td>F34</td><td>9,652</td><td>10,647</td><td>35,067</td><td>93.8%</td><td>0.10282</td></tr><tr><td>4.7 Medium</td><td>F26</td><td>10,365</td><td>11,360</td><td>35,722</td><td>94.8%</td><td>0.10651</td></tr><tr><td>4.7 Medium</td><td>Prose</td><td>13,614</td><td>14,660</td><td>38,761</td><td>91.7%</td><td>0.12670</td></tr></tbody></table></div>
+      <p class="section-sub">At fixed 4.7 Low effort, F34 saved <strong>3.9% of total tokens</strong> versus prose. Compared with 4.7 Medium prose, Low F34 saved 77.6% of thinking, 72.4% of output, <strong>27.6% of estimated total tokens</strong> and 51.65% of reported cost. Both passed 91.7%. The latter comparison changes effort and format together.</p>
+      <details>
+        <summary style="cursor:pointer">Task routing and single-turn CLI example</summary>
+        <div class="table-wrap"><table><thead><tr><th>Priority or task</th><th>Model and effort</th><th>Format</th></tr></thead><tbody><tr><td>Minimum total tokens, lower pass rate acceptable</td><td>4.6 Low</td><td>Prose</td></tr><tr><td>General delegation, deterministic rules, data transformations</td><td>4.7 Low</td><td>F34</td></tr><tr><td>More reasoning for a difficult algorithm</td><td>4.7 Medium</td><td>F34</td></tr><tr><td>Highest observed Grok pass rate on Poly8</td><td>4.7 Medium</td><td>F26</td></tr><tr><td>Dense Tauri integration or complete multi-part Python prompt</td><td>4.7 Medium</td><td>Prose</td></tr></tbody></table></div>
+        <p class="section-sub">Save the F34 legend and task together as <code>task.f34</code>. The F34 example tab above shows both parts. Replace the example with your own requirements.</p>
+        <pre class="code-sample">grok -m grok-4.7 --reasoning-effort low \
+  --system-prompt &quot;Implement the supplied specification. Return only complete runnable code.&quot; \
+  --no-memory --no-subagents --disable-web-search \
+  --max-turns 1 --tools &quot;&quot; --verbatim \
+  --output-format json --prompt-file task.f34</pre>
+        <p class="section-sub">This shortened instruction and escalation from Low to Medium after a failed check are proposed practices. Neither was tested end to end. Keep tools and multiple turns available for repository work.</p>
+      </details>
       <h3>Grok 4.7 Medium · 1,728 calls across two controlled studies</h3>
       <p class="section-sub"><strong>F34 Horn clauses used less reasoning on average than both English and F26 transition rules.</strong>
         The tasks covered integer sequences, text and inventories in Python. Each format passed 575 of 576 assignments.
         F34 reduced average CLI-reported cost by about 2.9% versus English in each study.</p>
+      <div class="table-wrap"><table><thead><tr><th>Grok 4.7 Medium</th><th>Thinking</th><th>Output</th><th>Full total</th><th>Passed</th></tr></thead><tbody><tr><td>Prose</td><td>2,292</td><td>2,631</td><td>25,042</td><td>575/576</td></tr><tr><td>F26</td><td>2,124</td><td>2,464</td><td>25,094</td><td>575/576</td></tr><tr><td>F34</td><td>1,939</td><td>2,281</td><td>24,954</td><td>575/576</td></tr></tbody></table></div>
+      <p class="section-sub">These are arithmetic means across the two Medium studies. For F34, input averaged 22,673 tokens, about 91% of the total. F34 saved only 0.35% in full tokens versus prose on these tasks. The Low recommendation draws on Poly8.</p>
       <h3>First study · 96 command sets</h3>
       <p class="section-sub">Each set grew from 4 to 8 to 12 commands. Half the sets read the original input each time. The other half read the last result.
         Changes compare geometric means of reasoning tokens plus one. The last column adjusts for seven tests. The middle contrast tests whether eight commands gave a greater saving than the endpoints. Neither format showed a clear eight-command optimum.</p>

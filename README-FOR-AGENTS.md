@@ -9,6 +9,7 @@
 
 1. **VALIDATED — Poly8 Frontier Reasoning Efficiency (`Neon`, `Helium`, `GPT-6.2/6.1`, `Grok-4.7/4.6`, `Claude Opus/Sonnet 5.6`, `Opus 5.5`):** Emit **`F26_TRS_SEMANTIC_ROUTER`** (or `F28`/`F14`) with its exact system legend (Section 3). Cuts within-effort thinking tokens **`-7.7%` to `-68.1%`** (`15/19` reasoning tiers significant, `14` Holm; `55/95` measurable pairs down, `52` BH / `27` Holm vs `3` up) and output tokens **`-4.7%` to `-22.5%`** (`17/20`, `15` Holm) with a pooled pass-rate difference of `-0.38 pp` (`95% CI [-1.25, +0.44]`, `p=0.42`).
    - **Caveats:** Total `in+out` tokens *rose* on `11/20` tiers (all 8 Claude tiers `+5.7%` to `+12.5%`); `Claude-Sonnet-5.5-Low` billed USD rose `+6.6%` (`p<0.001`); **NEVER emit `F36` on `Claude-Sonnet-5.6` (`+15–17%` thinking)**; keep prose on `Tauri v2` if optimizing thinking tokens.
+   - **Grok delegation.** Start with 4.7 Low + F34 for self-contained code. If absolute token count takes priority and lower pass rates are acceptable, 4.6 Low + prose used the fewest estimated tokens on Poly8. [Routing and CLI](#grok-delegation)
    - **Grok 4.7 Medium on Python command tasks.** Prefer `F34_PROLOG_HORN_CLAUSES` with its native legend when minimizing reasoning. It used 12.7% less reasoning than prose and 6.7% less than F26 in the [first study](grok_complexity/RESULTS.md). Both differences survived Holm correction. Average reported cost fell about 2.9% versus English. The [matched study](grok_complexity/matched/RESULTS.md) found no reliable dependency effect. Avoid switching at a fixed command count.
    - **Other complex Python tasks.** Preserve full English when supplied. On 17 matched [V2 pilot tasks](grok_pilot/RESULTS.md), F26 used 2.1% more reasoning than continuous English (p = 0.786). That panel did not evaluate F34.
 2. **VALIDATED — Messy GitHub Issue / Short Chat → Local Sub-Agent (`4B–27B`, V2 Track 2):** Have a zero-leak frontier lead write a behavioral contract (`D1` Markdown or `D2` Contract or `D3` ASCII Spec) before invoking the local sub-agent. Lifts pass rate by **`+18.1` to `+23.6 pp`** (`T=0.0`: `55.6% → 75.0–79.2%`, `p <= 0.0042`; `T=1.0`: `70.8% → 88.9–91.7%`, `p <= 0.025`). **Use `D1` Markdown as the clean default** — `D3` ASCII spec did not beat `D1` (`+4.2 pp p=0.50` at `T=0.0`; `-2.8 pp p=0.75` at `T=1.0`). Do NOT delegate simple tasks if the lead itself is solving them directly (`Sol-Med` solved `12/12` directly in `~17.3k` tokens vs `~17.4–17.5k` lead tokens just to write a handoff).
@@ -45,14 +46,15 @@ validated_routing_policy:
 
   xai_grok:
     grok_47_med_and_low:  # Poly8 defaults
-      default:            F26_TRS_SEMANTIC_ROUTER  # Poly8 thinking -23.9% Medium and -26.1% Low
+      default:            F34_PROLOG_HORN_CLAUSES  # Lowest estimated 4.7 Poly8 total at Low
+      accuracy_med:       F26_TRS_SEMANTIC_ROUTER  # Highest observed 4.7 Poly8 pass rate
       python_command_tasks_med: F34_PROLOG_HORN_CLAUSES  # Reasoning efficiency on 4, 8 and 12 commands
       complex_python_med: "For other tasks, keep full English when supplied. V2 tested F26 against prose."
       lowest_think:       F34_PROLOG_HORN_CLAUSES  # -29.1% (Med) / -32.6% (Low) think tokens
     grok_46_med:
       default:            F26_TRS_SEMANTIC_ROUTER  # 4/5 sig down! -28.7% think (p<0.001), -22.0% out, -8.0% USD (p=0.001)
     grok_46_low:
-      default:            F26_TRS_SEMANTIC_ROUTER  # cuts output -8.3% (p=0.043); flat latency/cost
+      default:            F0_EN_PROSE              # Lowest estimated total on Poly8
 
   anthropic_claude:
     opus_56_med_and_low:
@@ -80,6 +82,12 @@ validated_routing_policy:
     - "Dense Tauri v2 IPC specs on frontier models if optimizing thinking tokens (structured specs increase Tauri think tokens)"
 
 exploratory_heuristics:
+  grok_one_turn:
+    model: grok-4.7
+    reasoning_effort: low
+    format: F34_PROLOG_HORN_CLAUSES
+    output: code_only
+    on_failed_verification: "Consider Medium after inspecting the failure and retry cost."
   bugfix_with_starter_code:
     worth_trying:         F29_DIFF_PATCH_TRS       # Lower diff churn on Core4/Rust (Neon-Med -14.7% churn, 100% 0-warn); avoid on Qwen2.5-Coder-14B Rust (-33.3pp)
   small_4b_to_8b_single_function:
@@ -88,6 +96,36 @@ exploratory_heuristics:
     official_sampling:    "Run with --reasoning-effort low, T=1.0, top_p=0.95, top_k=64 (95.8% PY20, 89.0% CL-53)"
     worth_trying:         F28_LANG_NATIVE_SPEC     # Highest observed local Poly8 (81.2% vs 77.8% Prose, p=0.27); F26 cuts reasoning chars -26..-30% on Py20
 ```
+
+---
+
+### Grok delegation
+
+For one-turn implementations with all requirements supplied, use the following as a starting policy. [Poly8 token and pass-rate comparisons](README.md#choosing-a-grok-configuration) support the Low recommendation. The 1,728 Python command calls used Medium only.
+
+| Priority or task | Model and effort | Format |
+|---|---|---|
+| Minimum total tokens, lower pass rate acceptable | 4.6 Low | Prose |
+| General delegation, deterministic rules, data transformations | 4.7 Low | F34 |
+| More reasoning for a difficult algorithm | 4.7 Medium | F34 |
+| Highest observed Grok pass rate on Poly8 | 4.7 Medium | F26 |
+| Dense Tauri integration or complete multi-part Python prompt | 4.7 Medium | Prose |
+
+Verify the generated code. If a Low answer fails, inspect the failure before spending tokens on Medium. This escalation policy and the shortened CLI instruction below have not been tested end to end. Account for retries and any lead-agent prompt preparation separately.
+
+#### Single-turn Grok CLI example
+
+Save the F34 decoding legend and task body together as `task.f34`. The [repository renderer](formats/f31_f36_experimental.py) returns them in that order. Use the correct target language.
+
+```bash
+grok -m grok-4.7 --reasoning-effort low \
+  --system-prompt "Implement the supplied specification. Return only complete runnable code." \
+  --no-memory --no-subagents --disable-web-search \
+  --max-turns 1 --tools "" --verbatim \
+  --output-format json --prompt-file task.f34
+```
+
+The JSON envelope carries the code and usage. For interactive repository work, allow the tools and turns needed to read files, edit and test. In Grok CLI 1.0.116, use the reported total including cache reads. Thinking is included in output. The [context pilot](grok_pilot/RESULTS.md) still averaged 22,609 input tokens with the system override.
 
 ---
 

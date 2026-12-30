@@ -947,10 +947,15 @@ def grok_chart(path: str, alt: str) -> str:
 
 
 def grok_table(report: str, heading: str) -> str:
-    """Render a plain pipe table from a generated Grok report, including its header."""
+    """Render the first plain Markdown table following the supplied heading."""
     source = (REPO_ROOT / report).read_text(encoding="utf-8")
-    section = source.split(heading, 1)[1].split("\n## ", 1)[0]
-    rows = [line.strip("|").split("|") for line in section.splitlines() if line.startswith("|")]
+    section = source.split(heading + "\n", 1)[1]
+    rows = []
+    for line in section.splitlines():
+        if line.startswith("|"):
+            rows.append(line.strip("|").split("|"))
+        elif rows or line.startswith("#"):
+            break
     if len(rows) < 3 or any(len(row) != len(rows[0]) for row in rows):
         raise ValueError(f"Invalid Grok table in {report} under {heading}")
 
@@ -1410,6 +1415,10 @@ def main() -> None:
     ex_f26_txt = esc(FORMAT_REGISTRY["F26_TRS_SEMANTIC_ROUTER"](sample_algo)[1])
     ex_f14_txt = esc(FORMAT_REGISTRY["F14_TRS_REWRITE"](sample_algo)[1])
     ex_f29_txt = esc(FORMAT_REGISTRY["F29_DIFF_PATCH_TRS"](sample_bugfix)[1])
+    ex_f34_txt = esc("\n\n".join(FORMAT_REGISTRY["F34_PROLOG_HORN_CLAUSES"](sample_algo)))
+    agent_guide = (REPO_ROOT / "README-FOR-AGENTS.md").read_text(encoding="utf-8")
+    cli_section = agent_guide.split("#### Single-turn Grok CLI example", 1)[1]
+    grok_cli = esc(cli_section.split("```bash\n", 1)[1].split("\n```", 1)[0])
     ex_f36_txt = esc(FORMAT_REGISTRY["F36_MATHEMATICAL_PIECEWISE"](sample_algo)[1])
 
     # Complete Spec Catalog rows (F0..F36 + Optical)
@@ -2016,6 +2025,7 @@ def main() -> None:
       <button class="tab-btn" data-tab="ex-f26" type="button">F26: Semantic-Router (Exact)</button>
       <button class="tab-btn" data-tab="ex-f14" type="button">F14: TRS Rewrite (Exact)</button>
       <button class="tab-btn" data-tab="ex-f29" type="button">F29: Diff-Patch Bugfix (Exact)</button>
+      <button class="tab-btn" data-tab="ex-f34" type="button">F34: Horn clauses + legend</button>
       <button class="tab-btn" data-tab="ex-f36" type="button">F36: Piecewise Math (Exact)</button>
     </div>
     <p class="section-sub" style="margin-bottom:10px;font-size:12.5px;">Every spec tab below is auto-rendered directly from <code>formats/renderers.py</code> on the exact same task (zero hand-written drift from evaluated wire syntax).</p>
@@ -2024,6 +2034,7 @@ def main() -> None:
     <div class="tab-panel" id="ex-f26"><pre class="code-sample">{ex_f26_txt}</pre></div>
     <div class="tab-panel" id="ex-f14"><pre class="code-sample">{ex_f14_txt}</pre></div>
     <div class="tab-panel" id="ex-f29"><pre class="code-sample">{ex_f29_txt}</pre></div>
+    <div class="tab-panel" id="ex-f34"><pre class="code-sample">{ex_f34_txt}</pre></div>
     <div class="tab-panel" id="ex-f36"><pre class="code-sample">{ex_f36_txt}</pre></div>
   </section>
 
@@ -2034,7 +2045,7 @@ def main() -> None:
 
     <div class="tabs" data-tabgroup="tables">
       <button class="tab-btn active" data-tab="tb-pareto" type="button">All-4-Lab Frontier Efficiency</button>
-      <button class="tab-btn" data-tab="tb-grok" type="button">Grok 4.7 studies</button>
+      <button class="tab-btn" data-tab="tb-grok" type="button">Grok efficiency</button>
       <button class="tab-btn" data-tab="tb-v2" type="button">V2 Delegation &amp; Official Sampling</button>
       <button class="tab-btn" data-tab="tb-poly8" type="button">Poly8 (8 Languages)</button>
       <button class="tab-btn" data-tab="tb-tauri" type="button">Tauri v2 (Rust &harr; TS)</button>
@@ -2058,7 +2069,7 @@ def main() -> None:
         </table>
       </div>
       <p style="margin:-14px 0 20px;font-size:12.5px;color:var(--muted);line-height:1.55;">
-        <strong>Grok 4.7 Medium</strong> used 23.9% less reasoning with F26 on Poly8 and 2.1% more on 17 matched V2 Python tasks. The Grok 4.7 studies tab compares F34 and F26 across 1,728 additional Python calls and explains historical cache accounting.<br>
+        <strong>Grok 4.7 Medium</strong> used 23.9% less reasoning with F26 on Poly8 and 2.1% more on 17 matched V2 Python tasks. The Grok efficiency tab compares F34 and F26 across 1,728 additional Python calls and explains historical cache accounting.<br>
         <strong>CLI scaffolding note:</strong> Each lab ran through its native CLI (<code>claude</code> stripped to <code>~2.3k</code> input tokens via <code>--system-prompt</code> / <code>--setting-sources ""</code>; <code>grok</code>, <code>codex</code>, and <code>helium</code> retained <code>~15&ndash;21k</code> of built-in CLI scaffolding and user skills). Because <code>Input &Delta;</code>, <code>Total (In+Out) &Delta;</code>, and <code>Billed Cost &Delta;</code> depend on that denominator, read every percentage strictly <strong>within</strong> its row &mdash; do not compare raw inputs or dollars across CLIs. In absolute tokens per task, <code>F26</code> adds <code>~+250</code> to <code>+450</code> input tokens (<code>Claude</code> <code>+454</code>, <code>Codex</code> <code>+246</code>), which is easily outweighed by large output cuts on heavy reasoners (<code>Grok-4.7-Med</code> <code>-3,300</code> out, <code>Grok-4.7-Low</code> <code>-1,208</code> out) but exceeds smaller output cuts on concise reasoners (<code>Claude-Opus-5.6-Med</code> <code>-173</code> out, <code>GPT-6.2-Sol-Med</code> <code>-197</code> out).
       </p>
       <h3 style="margin:0 0 10px;font-size:15.5px;">Within-Effort Accuracy + Thinking Tokens + Latency Across Frontier Cloud Suites</h3>
@@ -2085,10 +2096,23 @@ def main() -> None:
     </div>
 
     <div class="tab-panel" id="tb-grok">
+      <h3>Choosing a Grok configuration</h3>
+      <p class="section-sub">For self-contained coding, start with <strong>4.7 Low + F34</strong> for a balance of pass rate and total tokens. On Poly8, 4.6 Low with prose had the lowest estimated total. Medium F26 had the highest observed Grok pass rate. Each of the 48 tasks has equal weight here. Output includes thinking and estimated totals include cache reads.</p>
+      {grok_table("README.md", "#### Selected Grok configurations on Poly8")}
+      <p class="section-sub">At fixed 4.7 Low effort, F34 saved <strong>3.9% of total tokens</strong> versus prose. Compared with 4.7 Medium prose, Low F34 saved 77.6% of thinking, 72.4% of output, <strong>27.6% of estimated total tokens</strong> and 51.65% of reported cost. Both passed 91.7%. The latter comparison changes effort and format together.</p>
+      <details>
+        <summary style="cursor:pointer">Task routing and single-turn CLI example</summary>
+        {grok_table("README-FOR-AGENTS.md", "### Grok delegation")}
+        <p class="section-sub">Save the F34 legend and task together as <code>task.f34</code>. The F34 example tab above shows both parts. Replace the example with your own requirements.</p>
+        <pre class="code-sample">{grok_cli}</pre>
+        <p class="section-sub">This shortened instruction and escalation from Low to Medium after a failed check are proposed practices. Neither was tested end to end. Keep tools and multiple turns available for repository work.</p>
+      </details>
       <h3>Grok 4.7 Medium · 1,728 calls across two controlled studies</h3>
       <p class="section-sub"><strong>F34 Horn clauses used less reasoning on average than both English and F26 transition rules.</strong>
         The tasks covered integer sequences, text and inventories in Python. Each format passed 575 of 576 assignments.
         F34 reduced average CLI-reported cost by about 2.9% versus English in each study.</p>
+      {grok_table("README.md", "#### Measured totals on Python command tasks")}
+      <p class="section-sub">These are arithmetic means across the two Medium studies. For F34, input averaged 22,673 tokens, about 91% of the total. F34 saved only 0.35% in full tokens versus prose on these tasks. The Low recommendation draws on Poly8.</p>
       <h3>First study · 96 command sets</h3>
       <p class="section-sub">Each set grew from 4 to 8 to 12 commands. Half the sets read the original input each time. The other half read the last result.
         Changes compare geometric means of reasoning tokens plus one. The last column adjusts for seven tests. The middle contrast tests whether eight commands gave a greater saving than the endpoints. Neither format showed a clear eight-command optimum.</p>

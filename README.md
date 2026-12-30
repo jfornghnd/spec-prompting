@@ -4,6 +4,8 @@
 
 Across **4 frontier labs (20 tiers, 48 polyglot tasks)**, compiling coding prompts into pure-ASCII specs (`F26`) cuts within-effort thinking tokens **-8% to -68%**, output tokens **-5% to -22%**, and latency **-6% to -25%** with a pooled pass-rate difference of (`-0.38 pp`, `p = 0.42`) — though longer spec headers can raise total `input + output` tokens on some models. For weaker local sub-agents on messy issues, having a lead clarify the task into clean Markdown or a contract boosts pass rates **+18 to +24 pp** (while formal notation itself does not beat clean expanded Markdown for local accuracy). Backed by **74,464 retained V1 compiler-verified runs** (`53,374` in the `37 × 13` matrix) + V2 controlled suites across **37 model tiers and 13 languages**.
 
+**[Choosing a Grok configuration](#choosing-a-grok-configuration)** · For self-contained coding tasks, start with **4.7 Low + F34** when balancing token use and pass rate.
+
 **Grok 4.7 Medium · 1,728 new calls.** On Python command tasks, F34 used 12.7% less reasoning than English and 6.7% less than F26 in the first study. The matched replication also favored F34 on average. Neither study established a rule count for switching formats. [Results, charts and data](#grok-47-medium-follow-up)
 
 [![Interactive Playbook](https://img.shields.io/badge/Interactive_Playbook-37_Models_%C3%97_13_Languages-2563eb?style=for-the-badge)](https://jfornghnd.github.io/spec-prompting/)
@@ -65,6 +67,39 @@ On `Poly8` (`48` tasks across 8 languages, paired task-cluster permutation test 
 *CLI scaffolding note: Each lab ran through its native CLI (`claude` stripped to `~2.3k` input tokens via `--system-prompt` / `--setting-sources ""`; `grok`, `codex`, and `helium` retained `~15–21k` of built-in CLI scaffolding and user skills). Because `Input Δ`, `Total (In+Out) Δ`, and `Billed Cost Δ` depend on that denominator, read every percentage strictly **within** its row — do not compare raw inputs or dollars across CLIs. In absolute tokens per task, `F26` adds `~+250` to `+450` input tokens (`Claude` `+454`, `Codex` `+246`), which is easily outweighed by large output cuts on heavy reasoners (`Grok-4.7-Med` `-3,300` out, `Grok-4.7-Low` `-1,208` out) but exceeds smaller output cuts on concise reasoners (`Claude-Opus-5.6-Med` `-173` out, `GPT-6.2-Sol-Med` `-197` out).*
 
 - **Important total-token & billing caveats:** Because `F26` includes a structured prompt header (`+19.4%` input tokens on Claude), **total `input + output` tokens rose significantly on `11/20` tiers** (all 8 Claude tiers `+5.7%` to `+12.5%`, plus `Sol-Low`, `Terra-Low/Med`) and fell significantly on **`3/20` tiers** (`Grok-4.7-Med/Low`, `Helium-Low`). On `Grok`, net billed USD cost dropped `-8.0%` to `-15.9%` (`p <= 0.001`). On `Claude`, billed USD changes were small (`-5.6%` to `-0.2%`) except **`Claude-Sonnet-5.5-Low` (`+6.6%`, `p < 0.001`)**. Avoid `F36` on `Claude-Sonnet-5.6` (`+15–17%` thinking), and note that dense `Tauri v2` contracts saw thinking-token *increases* under structured specs across all 4 labs.
+
+### Choosing a Grok configuration
+
+**For the fewest total tokens on Poly8**, Grok 4.6 Low with prose averaged 24,756 tokens and passed 83.3%. **For the fewest on Grok 4.7**, Low with F34 averaged 28,056 tokens and passed 91.7%. For a higher observed pass rate on the same tasks, 4.7 Medium with F26 reached 94.8% with equal task weights.
+
+#### Selected Grok configurations on Poly8
+
+| Grok effort | Format | Thinking | Output | Est. total | Pass rate | USD per call |
+|---|---|---:|---:|---:|---:|---:|
+| 4.6 Low | Prose | 91 | 1,064 | 24,756 | 83.3% | 0.04082 |
+| 4.6 Medium | F26 | 2,277 | 3,249 | 27,199 | 88.5% | 0.05519 |
+| 4.7 Low | F34 | 3,053 | 4,039 | 28,056 | 91.7% | 0.06126 |
+| 4.7 Low | F26 | 3,344 | 4,302 | 28,254 | 92.7% | 0.06129 |
+| 4.7 Low | Prose | 4,527 | 5,510 | 29,201 | 91.7% | 0.06939 |
+| 4.7 Medium | F34 | 9,652 | 10,647 | 35,067 | 93.8% | 0.10282 |
+| 4.7 Medium | F26 | 10,365 | 11,360 | 35,722 | 94.8% | 0.10651 |
+| 4.7 Medium | Prose | 13,614 | 14,660 | 38,761 | 91.7% | 0.12670 |
+
+Means give each of the 48 tasks equal weight. Output already includes thinking. [Estimated totals](grok_pilot/CACHE.md) include cache reads. Pass rates elsewhere in the V1 tables weight individual runs, which explains the 94.7% versus 94.8% difference for Medium F26.
+
+**How much comes from changing format?** At fixed 4.7 Low effort, switching from prose to F34 saved 3.9% of estimated total tokens. Switching from **4.7 Medium prose to Low F34** saved 77.6% of thinking, 72.4% of output, **27.6% of estimated total tokens** and 51.65% of reported cost. Both configurations passed 91.7%. This second comparison changes effort and format together.
+
+#### Measured totals on Python command tasks
+
+| Grok 4.7 Medium | Thinking | Output | Full total | Passed |
+|---|---:|---:|---:|---:|
+| Prose | 2,292 | 2,631 | 25,042 | 575/576 |
+| F26 | 2,124 | 2,464 | 25,094 | 575/576 |
+| F34 | 1,939 | 2,281 | 24,954 | 575/576 |
+
+Across the two studies below, full input averaged 22,673 tokens for F34, about 91% of the total. That left **0.35% total savings** versus prose. These are arithmetic means across both panels. Only Medium effort was tested here.
+
+For self-contained business rules and data transformations, try F34 with its decoding legend. Keep prose for dense Tauri contracts and complete complex Python requirements where F34 remains untested. [Agent routing and single-turn CLI example](README-FOR-AGENTS.md#grok-delegation).
 
 ### Grok 4.7 Medium follow-up
 
